@@ -11,6 +11,13 @@ the base already carries, so a moved base drops it, and one for a package the ba
 On 2026-11-21 the gate on that raise's own pull request (run 44893108886) blocked on ten
 more: five advisories in OpenSSL 3.5.9-r0, each in libcrypto3 and libssl3, fixed in 3.5.9-r1,
 which Alpine built on 2026-11-19. They are raised the same way.
+
+On 2026-12-01 Alpine replaced OpenSSL 3.5.9-r1 with 3.5.9-r2 and, by 2026-12-03, 3.5.10-r0,
+and keeps one version, so the image no longer built (run 47024555316: `apk add` found no
+3.5.9-r1). The published image's gate in that run blocked on 17 more: seven advisories in
+OpenSSL 3.5.9-r1, each in libcrypto3 and libssl3, fixed in 3.5.9-r2 or 3.5.10-r0, and one in
+BusyBox 1.37.0-r31, in busybox, busybox-binsh and ssl_client, fixed in 1.37.0-r32. The
+OpenSSL raise moves to the version the repository holds, and BusyBox's three are raised.
 """
 
 from __future__ import annotations
@@ -40,6 +47,15 @@ ZLIB = {"CVE-2026-4738"}
 #: both of OpenSSL's packages.
 OPENSSL = {"CVE-2026-88822", "CVE-2026-88823", "CVE-2026-95691", "CVE-2026-95692",
            "CVE-2026-107496"}
+#: The published image's 17 in run 47024555316 (2026-12-03), with the version that fixes each.
+OPENSSL_DECEMBER = {"CVE-2026-124709": "3.5.9-r2", "CVE-2026-107493": "3.5.9-r2",
+                    "CVE-2026-107494": "3.5.10-r0", "CVE-2026-120666": "3.5.10-r0",
+                    "CVE-2026-121482": "3.5.10-r0", "CVE-2026-84786": "3.5.10-r0",
+                    "CVE-2026-84785": "3.5.10-r0"}
+BUSYBOX = {"CVE-2026-140044": "1.37.0-r32"}
+BLOCKED = {**{(i, p): v for i, v in OPENSSL_DECEMBER.items() for p in ("libcrypto3", "libssl3")},
+           **{(i, p): v for i, v in BUSYBOX.items()
+              for p in ("busybox", "busybox-binsh", "ssl_client")}}
 
 
 def _final_stage() -> str:
@@ -85,6 +101,21 @@ def test_the_raise_is_one_transaction_before_any_other_package_is_installed():
     assert code.count("${ALPINE_RAISE}") == 2, "the loop that checks, and the one transaction"
     assert raised < code.index("apk add --no-logfile --no-cache --virtual .build")
     assert raised < code.index("COPY --from=")
+
+
+def _apk_version(version: str) -> tuple[int, ...]:
+    """Enough of apk's ordering for `<digits>.<digits>...-r<digits>`."""
+    return tuple(int(part) for part in re.split(r"[.\-r]+", version) if part)
+
+
+def test_each_package_the_gate_blocked_on_in_december_is_raised_to_its_fix():
+    raised = dict(r.split("=") for r in _raises())
+
+    assert len(BLOCKED) == 17
+    for (advisory, package), fixed in BLOCKED.items():
+        assert package in raised, f"{advisory}: {package} is not raised"
+        assert _apk_version(raised[package]) >= _apk_version(fixed), (advisory, package)
+    assert _apk_version("3.5.10-r0") > _apk_version("3.5.9-r2") > _apk_version("3.5.9-r1")
 
 
 def _build(tmp_path: Path, installed: dict[str, str], compares: str,
@@ -165,7 +196,7 @@ def test_the_image_holds_each_raised_package_at_its_exact_version():
 
 
 @pytest.mark.e2e
-def test_the_image_gate_finds_none_of_the_32_in_krb5_libs_zlib_and_openssl():
+def test_the_image_gate_finds_none_of_the_49_in_krb5_libs_zlib_openssl_and_busybox():
     from valvur import cache
 
     database = cache.root() / "trivy"
@@ -182,3 +213,4 @@ def test_the_image_gate_finds_none_of_the_32_in_krb5_libs_zlib_and_openssl():
     assert not {(i, "krb5-libs") for i in KRB5} & found
     assert not {(i, "zlib") for i in ZLIB} & found
     assert not {(i, package) for i in OPENSSL for package in ("libcrypto3", "libssl3")} & found
+    assert not set(BLOCKED) & found
