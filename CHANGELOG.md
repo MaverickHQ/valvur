@@ -8,6 +8,14 @@ break things, and has.
 
 ## [Unreleased]
 
+### Security
+
+- **OpenSSL 3.5.10-r0 and BusyBox 1.37.0-r32 in the image,** raised past the base by
+  `ALPINE_RAISE`. On 2026-12-01 Alpine replaced OpenSSL 3.5.9-r1, the raised version, and the
+  image stopped building (run 47024555316). The published image's gate blocked on 17 in that
+  run: in libcrypto3 and libssl3 each, CVE-2026-84785, -84786, -107493, -107494, -120666,
+  -121482 and -124709; in busybox, busybox-binsh and ssl_client, CVE-2026-140044.
+
 ### Fixed
 
 - **Alpine's repository index is no longer kept in the image.** apk-tools 3 writes it to
