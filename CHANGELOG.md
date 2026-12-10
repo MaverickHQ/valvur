@@ -15,6 +15,13 @@ break things, and has.
   image stopped building (run 47024555316). The published image's gate blocked on 17 in that
   run: in libcrypto3 and libssl3 each, CVE-2026-84785, -84786, -107493, -107494, -120666,
   -121482 and -124709; in busybox, busybox-binsh and ssl_client, CVE-2026-140044.
+- **Go 1.27.5 for the four Go Scanners, and `golang.org/x/net` v0.64.0 in Trivy, OSV-Scanner
+  and Syft.** On 2026-12-09 the published image's gate blocked on CVE-2026-97044, -97047,
+  -97048, -97049, -97050 and -97053 in the Go standard library each Go Scanner links (1.27.4,
+  fixed in 1.27.5), and on CVE-2026-97044 and -97047 in `golang.org/x/net` v0.62.0 (fixed in
+  0.64.0) in the three that link it (run 48359845206). `x/net` v0.64.0 requires
+  `golang.org/x/crypto` v0.60.0, past the commit GO-2026-5932's raise pinned, so that raise
+  goes from the three.
 
 ### Fixed
 

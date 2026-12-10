@@ -152,6 +152,32 @@ def test_each_raise_is_an_exact_version_and_the_build_refuses_a_stale_or_lower_o
     assert "if grep -q downgraded /raise.log; then" in stage
 
 
+#: What the gate blocked on in `ghcr.io/maverickhq/valvur:latest` on 2026-12-09 (run
+#: 48359845206), with that day's database: the Go standard library every Go Scanner links
+#: (v1.27.4), and `golang.org/x/net` v0.62.0 in the three that link it. Each, its fix.
+GO_BLOCKED = {"CVE-2026-97044": "1.27.5", "CVE-2026-97047": "1.27.5", "CVE-2026-97048": "1.27.5",
+              "CVE-2026-97049": "1.27.5", "CVE-2026-97050": "1.27.5", "CVE-2026-97053": "1.27.5"}
+NET_BLOCKED = {"CVE-2026-97044": "v0.64.0", "CVE-2026-97047": "v0.64.0"}
+LINK_NET = ("trivy", "osv-scanner", "syft")
+
+
+def _semver(version: str) -> tuple[int, ...]:
+    return tuple(int(p) for p in version.lstrip("v").split("-")[0].split("."))
+
+
+def test_each_go_advisory_the_gate_blocked_on_in_december_is_raised_to_its_fix():
+    go = re.search(r"^FROM golang:(\d+\.\d+\.\d+)-", _dockerfile(), re.M)
+    assert go
+    for advisory, fixed in GO_BLOCKED.items():
+        assert _semver(go[1]) >= _semver(fixed), (advisory, go[1])
+    for tool in LINK_NET:
+        raises = dict(r.split("@") for r in
+                      _arg(_stage(_stage_of(tool)), f"{GO_SCANNERS[tool][0]}_RAISE").split())
+        for advisory, fixed in NET_BLOCKED.items():
+            assert _semver(raises.get("golang.org/x/net", "v0")) >= _semver(fixed), \
+                (tool, advisory)
+
+
 def test_every_go_stage_builds_with_one_go_and_no_upstream_image_is_copied():
     text = _dockerfile()
     gos = set(re.findall(r"^FROM (golang:\S+) AS \S+$", text, re.M))
