@@ -18,6 +18,10 @@ and keeps one version, so the image no longer built (run 47024555316: `apk add` 
 OpenSSL 3.5.9-r1, each in libcrypto3 and libssl3, fixed in 3.5.9-r2 or 3.5.10-r0, and one in
 BusyBox 1.37.0-r31, in busybox, busybox-binsh and ssl_client, fixed in 1.37.0-r32. The
 OpenSSL raise moves to the version the repository holds, and BusyBox's three are raised.
+
+On 2026-12-10 the gate on the maintenance branch's image blocked on ten in sqlite-libs
+3.53.4-r0, fixed in 3.54.1-r0, which the repository holds and no digest of the base's tag
+carries. It is raised the same way.
 """
 
 from __future__ import annotations
@@ -53,9 +57,14 @@ OPENSSL_DECEMBER = {"CVE-2026-124709": "3.5.9-r2", "CVE-2026-107493": "3.5.9-r2"
                     "CVE-2026-121482": "3.5.10-r0", "CVE-2026-84786": "3.5.10-r0",
                     "CVE-2026-84785": "3.5.10-r0"}
 BUSYBOX = {"CVE-2026-140044": "1.37.0-r32"}
+#: The gate's ten in sqlite-libs 3.53.4-r0 on the image built on 2026-12-10 for the
+#: maintenance branch, with that day's database: each fixed in 3.54.1-r0.
+SQLITE = {f"CVE-2026-{n}": "3.54.1-r0" for n in (119371, 119372, 119373, 119374, 119375,
+                                                 119376, 119377, 119378, 119379, 119591)}
 BLOCKED = {**{(i, p): v for i, v in OPENSSL_DECEMBER.items() for p in ("libcrypto3", "libssl3")},
            **{(i, p): v for i, v in BUSYBOX.items()
-              for p in ("busybox", "busybox-binsh", "ssl_client")}}
+              for p in ("busybox", "busybox-binsh", "ssl_client")},
+           **{(i, "sqlite-libs"): v for i, v in SQLITE.items()}}
 
 
 def _final_stage() -> str:
@@ -111,7 +120,7 @@ def _apk_version(version: str) -> tuple[int, ...]:
 def test_each_package_the_gate_blocked_on_in_december_is_raised_to_its_fix():
     raised = dict(r.split("=") for r in _raises())
 
-    assert len(BLOCKED) == 17
+    assert len(BLOCKED) == 27
     for (advisory, package), fixed in BLOCKED.items():
         assert package in raised, f"{advisory}: {package} is not raised"
         assert _apk_version(raised[package]) >= _apk_version(fixed), (advisory, package)
@@ -196,7 +205,7 @@ def test_the_image_holds_each_raised_package_at_its_exact_version():
 
 
 @pytest.mark.e2e
-def test_the_image_gate_finds_none_of_the_49_in_krb5_libs_zlib_openssl_and_busybox():
+def test_the_image_gate_finds_none_of_the_59_in_krb5_libs_zlib_openssl_busybox_and_sqlite():
     from valvur import cache
 
     database = cache.root() / "trivy"

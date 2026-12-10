@@ -22,6 +22,9 @@ break things, and has.
   0.64.0) in the three that link it (run 48359845206). `x/net` v0.64.0 requires
   `golang.org/x/crypto` v0.60.0, past the commit GO-2026-5932's raise pinned, so that raise
   goes from the three.
+- **SQLite 3.54.1-r0 in the image,** raised past the base by `ALPINE_RAISE`. The gate blocked
+  on ten in sqlite-libs 3.53.4-r0 on 2026-12-10: CVE-2026-119371 to -119379 and
+  CVE-2026-119591. Alpine 3.24's repository holds 3.54.1-r0; no digest of the base's tag does.
 
 ### Fixed
 

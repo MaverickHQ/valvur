@@ -187,13 +187,14 @@ LABEL org.valvur.protocol="2"
 # more in OpenSSL 3.5.9-r0, fixed the day that scan ran. On 2026-12-01 Alpine replaced
 # 3.5.9-r1, and the published image's gate blocked on 17 in OpenSSL 3.5.9-r1 and BusyBox
 # 1.37.0-r31 (run 47024555316): OpenSSL moves to 3.5.10-r0, BusyBox's three to 1.37.0-r32.
+# On 2026-12-10 the gate blocked on ten more in sqlite-libs 3.53.4-r0, raised to 3.54.1-r0.
 # `ALPINE_RAISE` raises a
 # package of the base to an advisory's fixed version, each at an exact version, and nothing
 # else, as `<SCANNER>_RAISE` raises a Go module: the build refuses a raise the base already
 # carries, so a moved base drops it, and one for a package the base lacks. Alpine keeps one
 # version of a package, so a later one there stops this step too, and the raise moves with
 # it. Before any other package is installed. `tests/test_alpine_raise.py` runs this step.
-ARG ALPINE_RAISE="busybox=1.37.0-r32 busybox-binsh=1.37.0-r32 krb5-libs=1.22.3-r0 libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 ssl_client=1.37.0-r32 zlib=1.4-r0"
+ARG ALPINE_RAISE="busybox=1.37.0-r32 busybox-binsh=1.37.0-r32 krb5-libs=1.22.3-r0 libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 sqlite-libs=3.54.1-r0 ssl_client=1.37.0-r32 zlib=1.4-r0"
 RUN set -eu; \
     for raise in ${ALPINE_RAISE}; do \
       name="${raise%%=*}"; \
