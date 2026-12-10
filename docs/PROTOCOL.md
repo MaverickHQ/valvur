@@ -92,7 +92,7 @@ together.
 | binary | from | pinned at |
 |---|---|---|
 | `gitleaks` | `gitleaks/gitleaks`, built from its release's source | 8.30.1 |
-| `trivy` | `aquasecurity/trivy`, built from its release's source | 0.76.2 |
+| `trivy` | `aquasecurity/trivy`, built from its release's source | 0.77.0 |
 | `osv-scanner` | `google/osv-scanner`, built from its release's source | 2.7.1 |
 | `syft` | `anchore/syft`, built from its release's source | 1.57.1 |
 | `opengrep` | `opengrep/opengrep` | 1.31.0 |

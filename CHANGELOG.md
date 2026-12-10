@@ -8,6 +8,12 @@ break things, and has.
 
 ## [Unreleased]
 
+### Changed
+
+- **Trivy 0.77.0,** from 0.76.2. It requires OpenTelemetry 1.47.0 and `golang.org/x/crypto`
+  v0.59.0, so its OpenTelemetry raises go; `golang.org/x/net` stays raised to v0.64.0. Its
+  report on the fixture lists the same 75 findings as 0.76.2's.
+
 ### Security
 
 - **OpenSSL 3.5.10-r0 and BusyBox 1.37.0-r32 in the image,** raised past the base by

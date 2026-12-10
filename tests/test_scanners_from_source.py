@@ -36,9 +36,10 @@ GO_SCANNERS = {
                     "-s -w -X=github.com/google/osv-scanner/v2/internal/version.OSVVersion="
                     "${OSV_SCANNER_VERSION}"),
 }
-#: `sum.golang.org/lookup/<module>@v<version>`, read 2026-10-31 (Syft's 2026-11-12).
+#: `sum.golang.org/lookup/<module>@v<version>`, read 2026-10-31 (Syft's 2026-11-12, Trivy's
+#: 2026-12-10).
 SUMS = {
-    ("github.com/aquasecurity/trivy", "0.76.2"): "h1:RYBcQklHCFOHg/sfYSfe8v4/W5H2rAZrP5THPWY5F+A=",
+    ("github.com/aquasecurity/trivy", "0.77.0"): "h1:B3EW+sy125g++U1Qp6L4WUd1Yw4JKMM1KI7hQxH+oIA=",
     ("github.com/zricethezav/gitleaks/v8", "8.30.1"):
         "h1:PmEvCfVI7ti9dV3s5aMZUY7sS2GxRvG3yzih7E+cS3w=",
     ("github.com/anchore/syft", "1.57.1"): "h1:lrbWhc8hbZJSKekMdB3PKetO0upE+lv9ihUfv9CXgfU=",
