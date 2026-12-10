@@ -80,3 +80,31 @@ def test_our_real_image_adds_no_gpl_component():
 
     assert added, "the diff found nothing added — the comparison is broken"
     assert offending(added) == []
+
+
+def _apk(name, version, *licence_ids):
+    return {**_component(name, *licence_ids), "version": version,
+            "purl": f"pkg:apk/alpine/{name}@{version}?arch=x86_64"}
+
+
+def test_a_base_package_raised_past_the_base_is_still_the_base_s(monkeypatch):
+    """`ALPINE_RAISE` raises a package the base carries to an advisory's fixed version:
+    BusyBox 1.37.0-r31 to -r32 on 2026-12-03 (ca5a757). It is the base's GPL, disclosed
+    in the SBOM, not a component valvur adds. A GPL package the base lacks still counts."""
+    import check_image_licences
+
+    sboms = {
+        "image": [_apk("busybox", "1.37.0-r32", "GPL-2.0-only"),
+                  _apk("musl", "1.2.5-r21", "MIT"),
+                  _apk("hadolint", "2.12.0-r0", "GPL-3.0"),
+                  _component("busybox", "GPL-2.0-only")],
+        "base": [_apk("busybox", "1.37.0-r31", "GPL-2.0-only"), _apk("musl", "1.2.5-r21", "MIT")],
+    }
+    monkeypatch.setattr(check_image_licences, "sbom",
+                        lambda image, syft=None: {"components": sboms[image]})
+
+    added = check_image_licences.added_components("image", "base")
+
+    assert offending(added) == [("hadolint", "GPL-3.0"), ("busybox", "GPL-2.0-only")]
+    assert [c.get("purl") for c in added] == ["pkg:apk/alpine/hadolint@2.12.0-r0?arch=x86_64",
+                                              None]

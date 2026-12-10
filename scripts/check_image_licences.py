@@ -59,11 +59,22 @@ def licences(component: dict) -> set[str]:
     return out
 
 
+def _apk_name(component: dict) -> str | None:
+    """The package name of an Alpine package, else None."""
+    purl = str(component.get("purl") or "")
+    return component.get("name") if purl.startswith("pkg:apk/") else None
+
+
 def added_components(image: str, base: str) -> list[dict]:
+    """What the image has that the base does not. An Alpine package the base carries
+    is the base's at any version: `ALPINE_RAISE` raises one to an advisory's fixed
+    version (BusyBox 1.37.0-r32, 2026-12-03), and that adds nothing of valvur's."""
     ours = sbom(image).get("components", [])
-    base_keys = {(c.get("name"), c.get("version"))
-                 for c in sbom(base, syft=image).get("components", [])}
-    return [c for c in ours if (c.get("name"), c.get("version")) not in base_keys]
+    theirs = sbom(base, syft=image).get("components", [])
+    base_keys = {(c.get("name"), c.get("version")) for c in theirs}
+    base_apk = {_apk_name(c) for c in theirs} - {None}
+    return [c for c in ours if (c.get("name"), c.get("version")) not in base_keys
+            and _apk_name(c) not in base_apk]
 
 
 def offending(components: list[dict]) -> list[tuple[str, str]]:
