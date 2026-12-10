@@ -8,6 +8,8 @@ break things, and has.
 
 ## [Unreleased]
 
+## [1.6.3] — 2026-12-10
+
 ### Changed
 
 - **Trivy 0.77.0,** from 0.76.2. It requires OpenTelemetry 1.47.0 and `golang.org/x/crypto`
