@@ -13,6 +13,7 @@ break things, and has.
 - **Trivy 0.77.0,** from 0.76.2. It requires OpenTelemetry 1.47.0 and `golang.org/x/crypto`
   v0.59.0, so its OpenTelemetry raises go; `golang.org/x/net` stays raised to v0.64.0. Its
   report on the fixture lists the same 75 findings as 0.76.2's.
+- **zizmor 1.33.1,** from 1.32.0. Its report on the fixture is byte-identical to 1.32.0's.
 
 ### Security
 
