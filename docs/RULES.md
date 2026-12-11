@@ -50,14 +50,14 @@ valvur's own tests and fixtures, and stays active. A corpus cell that reads
 | `valvur.llm.output-to-shell` | valvur | CWE-78 | 0 / 0 | 0 / 0 | unmeasured there | 8 / 0 | 1.0 | active |
 | `valvur.llm.output-to-sql` | valvur | CWE-89 | 0 / 0 | 0 / 0 | unmeasured there | 8 / 0 | 1.0 | active |
 | `valvur.pinning.mutable-git-ref` | valvur | CWE-829 | 0 / 0 | 0 / 0 | 1 / 1, unmeasured there | 0 / 0 | 0.5 | active |
-| `valvur.python.code-injection` | valvur | CWE-95 | 9 / 1 | 0 / 0 | unmeasured there | 0 / 0 | 0.9 | active |
-| `valvur.python.command-injection` | valvur | CWE-78 | 9 / 0 | 0 / 0 | unmeasured there | 0 / 0 | 1.0 | active |
+| `valvur.python.code-injection` | valvur | CWE-95 | 11 / 4 | 0 / 0 | unmeasured there | 0 / 0 | 0.733 | active |
+| `valvur.python.command-injection` | valvur | CWE-78 | 10 / 0 | 0 / 0 | unmeasured there | 0 / 0 | 1.0 | active |
 | `valvur.python.dangerous-eval` | valvur | CWE-95 | 10 / 16 | 0 / 0 | unmeasured there, 12 unjudged | 0 / 0 | 0.385 | inventory: a sink to review (D47a) |
 | `valvur.python.dangerous-exec` | valvur | CWE-95 | 10 / 17 | 0 / 0 | unmeasured there, 28 unjudged | 0 / 0 | 0.37 | inventory: a sink to review (D47a) |
 | `valvur.python.insecure-cookie` | valvur | CWE-614 | 24 / 0 | 0 / 0 | 0 / 8 | 0 / 0 | 0.75 | inventory under a test, fixture, documentation or example path: under the bar on maintained code |
 | `valvur.python.insecure-yaml-load` | valvur | CWE-502 | 0 / 0 | 0 / 0 | unmeasured there | 0 / 0 | - | active, unmeasured |
-| `valvur.python.open-redirect` | valvur | CWE-601 | 9 / 2 | 0 / 0 | 0 / 2, unmeasured there | 0 / 0 | 0.692 | active |
-| `valvur.python.path-traversal` | valvur | CWE-22 | 27 / 7 | 0 / 0 | 0 / 1, unmeasured there | 0 / 0 | 0.771 | active |
+| `valvur.python.open-redirect` | valvur | CWE-601 | 9 / 3 | 0 / 0 | 0 / 2, unmeasured there | 0 / 0 | 0.643 | active |
+| `valvur.python.path-traversal` | valvur | CWE-22 | 29 / 12 | 0 / 0 | 0 / 1, unmeasured there | 0 / 0 | 0.69 | active |
 | `valvur.python.string-built-sql` | valvur | CWE-89 | 0 / 0 | 0 / 0 | unmeasured there | 0 / 0 | - | inventory: a sink to review (D47a) |
 | `valvur.python.subprocess-shell-true` | valvur | CWE-78 | 7 / 7 | 0 / 0 | unmeasured there, 3 unjudged | 0 / 0 | 0.5 | inventory: a sink to review (D47a) |
 | `valvur.python.tls-verification-off` | valvur | CWE-295 | 3 / 0 | 0 / 0 | 1 / 1, unmeasured there | 0 / 0 | 0.8 | active |
@@ -98,13 +98,13 @@ on a safe one. A rule with fewer than 5 judged Findings on the corpus is
 | `artipacked` | zizmor | 25 / 0 | 1 / 0 | sampled: 25 of 76 judged |
 | `bot-conditions` | zizmor | 1 / 0, unmeasured there | 0 / 0 | |
 | `cache-poisoning` | zizmor | 8 / 11 | 0 / 0 | inventory: under the bar on maintained code |
-| `dangerous-triggers` | zizmor | 5 / 7 | 1 / 0 | |
+| `dangerous-triggers` | zizmor | 5 / 7 | 1 / 0 | active by a recorded decision, though under the bar on maintained code |
 | `dependabot-cooldown` | zizmor | 18 / 7 | 0 / 0 | sampled: 25 of 34 judged |
 | `excessive-permissions` | zizmor | 20 / 5 | 1 / 0 | sampled: 25 of 207 judged |
 | `github-env` | zizmor | 0 / 1, unmeasured there | 0 / 0 | |
 | `secrets-inherit` | zizmor | 5 / 0 | 0 / 0 | |
-| `template-injection` | zizmor | 0 / 20 | 1 / 0 | |
+| `template-injection` | zizmor | 0 / 20 | 1 / 0 | active by a recorded decision, though under the bar on maintained code |
 | `unpinned-images` | zizmor | 7 / 0 | 0 / 0 | |
 | `unpinned-uses` | zizmor | 25 / 0 | 1 / 0 | sampled: 25 of 318 judged |
 
-Measured 2026-11-22 on `valvur:dev` (`sha256:1d3e21d236603be1588000f9895dbe9dafbe77bb447ce9a0f42029d9dda885cc`).
+Measured 2026-12-11 on `valvur:dev` (`sha256:22a9bed1743ed85aaa03414b5bd80340b4f1adee10f35c20919de6c982a82c7e`).

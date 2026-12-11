@@ -1,6 +1,6 @@
 {
- "measured": "2026-11-22",
- "image": "sha256:1d3e21d236603be1588000f9895dbe9dafbe77bb447ce9a0f42029d9dda885cc",
+ "measured": "2026-12-11",
+ "image": "sha256:22a9bed1743ed85aaa03414b5bd80340b4f1adee10f35c20919de6c982a82c7e",
  "corpus_projects": 48,
  "rules": {
   "javascript_eval_rule-eval-with-expression": {
@@ -658,8 +658,8 @@
    ],
    "places": {
     "sast-python": {
-     "tp": 9,
-     "fp": 1,
+     "tp": 11,
+     "fp": 4,
      "outside": 0,
      "new": 0,
      "unjudged": 0
@@ -686,10 +686,10 @@
      "unjudged": 0
     }
    },
-   "tp": 9,
-   "fp": 1,
+   "tp": 11,
+   "fp": 4,
    "new": 0,
-   "precision": 0.9
+   "precision": 0.733
   },
   "valvur.python.command-injection": {
    "file": "rules/python-security.yaml",
@@ -701,7 +701,7 @@
    ],
    "places": {
     "sast-python": {
-     "tp": 9,
+     "tp": 10,
      "fp": 0,
      "outside": 0,
      "new": 0,
@@ -729,7 +729,7 @@
      "unjudged": 0
     }
    },
-   "tp": 9,
+   "tp": 10,
    "fp": 0,
    "new": 0,
    "precision": 1.0
@@ -917,7 +917,7 @@
    "places": {
     "sast-python": {
      "tp": 9,
-     "fp": 2,
+     "fp": 3,
      "outside": 0,
      "new": 0,
      "unjudged": 0
@@ -945,9 +945,9 @@
     }
    },
    "tp": 9,
-   "fp": 4,
+   "fp": 5,
    "new": 0,
-   "precision": 0.692
+   "precision": 0.643
   },
   "valvur.python.path-traversal": {
    "file": "rules/python-security.yaml",
@@ -959,8 +959,8 @@
    ],
    "places": {
     "sast-python": {
-     "tp": 27,
-     "fp": 7,
+     "tp": 29,
+     "fp": 12,
      "outside": 0,
      "new": 0,
      "unjudged": 0
@@ -987,10 +987,10 @@
      "unjudged": 0
     }
    },
-   "tp": 27,
-   "fp": 8,
+   "tp": 29,
+   "fp": 13,
    "new": 0,
-   "precision": 0.771
+   "precision": 0.69
   },
   "valvur.python.string-built-sql": {
    "file": "rules/python-security.yaml",

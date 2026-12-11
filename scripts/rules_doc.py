@@ -55,19 +55,23 @@ MARKS = {"valvur.llm.model-call":
 #: What the page says of a rule the tier table names (R49.3, R49.4, ADR-0033), by where
 #: its row applies.
 TIERED = "inventory: under the bar on maintained code"
+#: How `tier_rows` names a rule the table keeps active by a recorded decision (R53.8).
+KEPT = "kept active"
 TIERED_WHERE = {
     "everywhere": TIERED,
     "test material": "inventory under a test, fixture, documentation or example path: under "
                      "the bar on maintained code",
+    KEPT: "active by a recorded decision, though under the bar on maintained code",
 }
 
 
 def tier_rows() -> dict[tuple[str, str], str]:
     """(Scanner, rule) to where its row applies, for each row of the tier table valvur
-    ships."""
+    ships, and to `KEPT` for a rule it keeps active."""
     from valvur import tiers  # deferred: the page's tests render canned tables without it
 
-    return {(row.scanner, row.id): row.where for row in tiers.rows()}
+    return {**{(row.scanner, row.id): row.where for row in tiers.rows()},
+            **{(row.scanner, row.id): KEPT for row in tiers.kept_active()}}
 
 
 def _others(measured: dict, listed: dict[tuple[str, str], str]) -> list[str]:

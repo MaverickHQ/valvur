@@ -116,3 +116,39 @@ def test_track_9_is_a_column_of_its_own():
     assert "| track 1 | track 2 | corpus | track 9 |" in page
     assert _line(page, "valvur.llm").endswith(
         "| 0 / 0 | 0 / 0 | unmeasured there | 30 / 0 | 1.0 | active |")
+
+
+def _other(scanner: str, rule: str, tp: int, fp: int) -> dict:
+    return {"scanner": scanner, "rule": rule,
+            "corpus": {"findings": tp + fp, "judged": tp + fp, "tp": tp, "fp": fp,
+                       "sampled": False},
+            "planted": {"tp": 0, "fp": 0}}
+
+
+def test_a_rule_kept_active_by_a_recorded_decision_says_so_on_its_row():
+    """R53.8: a rule under the bar that stays active is the one row a reader would take
+    for a mistake, so the page says it is a decision, in the note where an inventory
+    row says it is inventory."""
+    doc = _doc()
+    measured = {**_measured(), "others": [_other("zizmor", "template-injection", 0, 20),
+                                          _other("zizmor", "cache-poisoning", 8, 11),
+                                          _other("zizmor", "artipacked", 25, 0)]}
+
+    page = doc.render(measured, {("zizmor", "template-injection"): doc.KEPT,
+                                 ("zizmor", "cache-poisoning"): "everywhere"})
+
+    assert _line(page, "template-injection").endswith(
+        "| active by a recorded decision, though under the bar on maintained code |")
+    assert _line(page, "cache-poisoning").endswith(
+        "| inventory: under the bar on maintained code |")
+    assert _line(page, "artipacked").endswith("| |")
+
+
+def test_the_page_names_the_two_rules_the_owner_kept_active():
+    doc = _doc()
+
+    assert {rule for rule, where in doc.tier_rows().items() if where == doc.KEPT} == {
+        ("zizmor", "dangerous-triggers"), ("zizmor", "template-injection")}
+    page = PAGE.read_text(encoding="utf-8")
+    for rule in ("dangerous-triggers", "template-injection"):
+        assert "active by a recorded decision" in _line(page, rule)

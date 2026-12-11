@@ -129,7 +129,11 @@ def test_the_real_page_is_rendered_with_the_real_table():
     from valvur import tiers
 
     doc = _doc()
-    assert doc.tier_rows() == {(row.scanner, row.id): row.where for row in tiers.rows()}
+    # Both kinds of row: the inventory ones by where they apply, and the ones a recorded
+    # decision keeps active (R53.8).
+    assert doc.tier_rows() == {
+        **{(row.scanner, row.id): row.where for row in tiers.rows()},
+        **{(row.scanner, row.id): doc.KEPT for row in tiers.kept_active()}}
 
 
 def test_the_model_call_mark_is_not_shown_as_a_rule_that_finds_things():

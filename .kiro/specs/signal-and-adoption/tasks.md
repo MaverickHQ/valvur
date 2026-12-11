@@ -1957,12 +1957,26 @@ The workflows and `release.yml` stay the owner's to approve, in manual approve m
     `tier = "active"` with `decided`, read by `tiers.kept_active()`. Such a row makes no
     Finding inventory, is held to the measurement's counts like any other, and is named
     once its rule is no longer under the bar, so it cannot outlive its reason.
-  - **Still to do, in this order:** the Score on the Mac lane and CI's eval run for the
-    Linux lane; the re-base test (the Python and JavaScript tracks, both numbers on both
-    lanes, a reason that names ADR-0033) and the baseline, written once; the eighth
-    track's test at what the owner accepted for 1.7.0, 29.4 with at most 12 false;
-    `docs/RULES.md` regenerated, with the two kept-active rules marked; the README and
-    `docs/HOW-IT-WORKS.md`.
+  - **`docs/RULES.md`, done:** every rule measured again on the image of `59d09dd`
+    (Opengrep 2.1.0), and the page regenerated from it. Four rows moved, all on the Python
+    benchmark and all by the 14 cases R53.5 named: `code-injection` 9 true and 1 false to
+    11 and 4, `command-injection` 9 and 0 to 10 and 0, `open-redirect` 9 and 2 to 9 and 3,
+    `path-traversal` 27 and 7 to 29 and 12. No rule's counts on the corpus moved, and none
+    of the 29 other rules'. The two rules the owner kept active say so on their rows:
+    *active by a recorded decision, though under the bar on maintained code*.
+  - **The Linux lane, measured:** CI's eval run 48764115200 on `59d09dd`: the Score 76.8;
+    sast-python 39.1, sast-js 54.2, real-code 29.4 on 4 true and 12 false; the other six
+    tracks at their baseline.
+  - **The Mac lane, not yet:** run on 2026-12-11 on the same image (CI's arm64 build of
+    `59d09dd`, loaded, since Docker Desktop's 2 GB killed the Go builds). Every track came
+    out as on Linux, 76.8, but the real-code track is *incomplete* there: OSV-Scanner was
+    killed for memory on six JavaScript projects, which valvur reported as it should. A
+    baseline is not written from an incomplete track. It needs Docker Desktop with more
+    memory, the owner's setting, or the new Mac.
+  - **Still to do, once the Mac lane is whole:** the re-base test (the Python and JavaScript
+    tracks, both numbers on both lanes, a reason that names ADR-0033) and the baseline,
+    written once; the eighth track's test at what the owner accepted for 1.7.0, 29.4 with
+    at most 12 false; the README and `docs/HOW-IT-WORKS.md`.
 
 - [ ] **R53.9** **The documents, once, last.** After the owner's first-use sitting (R52.6,
   R51.9): what it found; R46.2; ADR-0032's row; the changelog cut; ROADMAP.
