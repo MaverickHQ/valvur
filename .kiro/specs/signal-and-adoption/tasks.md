@@ -1805,21 +1805,72 @@ The workflows and `release.yml` stay the owner's to approve, in manual approve m
     less. The test first listed `node_modules/` too and was wrong: valvur's own File Set
     leaves that out, so it never reaches a Scanner.
 
-- [ ] **R53.4** **The binary that unpacks nothing.**
+- [x] **R53.4** **The binary that unpacks nothing.**
   **Seam:** the adapter's `command`; the Dockerfile and `docs/PROTOCOL.md` as files.
   Behaviours:
   1. The adapter sets no cache directory, and the image has no unpack step.
   2. `/opt/opengrep` stays, empty, for a shim that still names it.
   3. The pins, the signature check's identity and the golden are 2.0.0's.
+     *Amended 2026-12-10 (D4 of the overnight run): 2.1.0's, published 2026-11-25, the day
+     after 2.0.0 was measured, and past the cooldown.*
+  4. *Added 2026-12-11:* a file named `*.min.js` is read like any other, through the
+     container.
 
-- [ ] **R53.5** **A Scanner upgrade is accepted on the same judged Findings.**
+  **STATUS 2026-12-11:** ✅ 1 to 4, on the stack rebuilt over `release/1.6.3`. Measured on
+  the AWS dev machine (arm64).
+  - **1 and 2** in `tests/test_four_lapses.py`. The image is 819 MB where the same tree
+    with 1.31.0 is 958 MB; `/opt/opengrep` holds nothing.
+  - **3.** `OPENGREP_URL` and both digests are 2.1.0's (`d6a68a84…` and `3abfc87d…`), each
+    binary's signature verified against `rolling-release.yml@refs/heads/main`, the identity
+    `scripts/verify-opengrep.sh` now names. The golden: 42 results where 1.31.0 gave 41,
+    no error, the same 11 paths scanned.
+  - **4. Opengrep 2.x never reads a file named `*.min.js` that it meets in a folder.** It
+    says so in its verbose log alone (*Always skipped by Opengrep*); the JSON's `skipped`
+    is empty, `--no-exclude-minified-files` changes nothing, and the same bytes under
+    another name are read. `--include=*` makes every path a target: on a folder of hidden,
+    test, build and minified files 2.1.0 reads all eight with it and six without, and
+    1.31.0 with it reads the same eight. `tests/test_opengrep_reads_every_directory.py`
+    holds it through the container, and the two evaluation scripts that run Opengrep
+    themselves take the flag.
+  - **The container suite:** 104 passed, 8 skipped, 1 failed, and that one is the base's:
+    OSV-Scanner over this repository reports the four `orjson` advisories of 2026-12-08 and
+    2026-12-10, which have no fixed release (the owner's to accept or not).
+
+- [x] **R53.5** **A Scanner upgrade is accepted on the same judged Findings.**
   **Seam:** `scripts/eval/same_judged.py`'s `main`, over two reports as `eval.py` writes
   them. Behaviours:
   1. Two reports whose judged rules have the same counts, and whose goldens scanned the
      same paths, exit 0.
   2. A rule with fewer judged Findings exits 1 and names it, though the Score rose.
   3. **Proof.** The 2.0.0 image against 1.31.0's report: the same, or each difference
-     explained in the STATUS.
+     explained in the STATUS. *Amended 2026-12-10: the 2.1.0 image.*
+
+  **STATUS 2026-12-11:** ✅ 1 and 2 in `tests/test_same_judged.py`. 3, on one tree with
+  each Opengrep, the same machine and the same data:
+
+  | | 1.31.0 | 2.1.0 as first built | 2.1.0 with `--include=*` |
+  |---|---|---|---|
+  | the Score | 76.8 | 77.0 | 76.8 |
+  | judged on maintained code | 4 true, 12 false | 4 true, 11 false | 4 true, 12 false |
+  | `same_judged.py` | | exit 1 | exit 0 |
+  | sast-python | 39.0 | 39.1 | 39.1 |
+
+  - **The script did its work.** The first 2.1.0 image scored higher and was refused: one
+    judged Finding of `javascript_eval_rule-eval-with-expression` was gone, mkdocs'
+    `html5shiv.min.js`, because the file was no longer read (R53.4's fourth behaviour).
+    With the flag the judged Findings are the same, rule for rule and Scanner for Scanner.
+  - **What does differ, and why.** Neither is on the maintained corpus.
+    1. *The golden has one more result:* `valvur.pinning.mutable-git-ref` on the fixture's
+       `.mcp.json`, line 5, which installs from `git+https://…@main`. True. 1.31.0 read the
+       file and did not apply the rule: its `paths.include: "*.json"` did not match a name
+       that starts with a dot, and 2.1.0's does.
+    2. *The Python benchmark, 14 more cases reported and none fewer:* 5 vulnerable (2 code
+       injection, 2 path traversal, 1 command injection) and 9 safe (5 path traversal, 3
+       code injection, 1 open redirect). Both versions ran the same rules over the same
+       1,230 files. 13 of the 14 hold a `try`, against 507 of all 1,230: 2.1.0 follows
+       taint into the code after a `try` with `catch` or `finally` (its release notes,
+       #924). The track moves from 39.0 to 39.1; the ratchet allows 2 points either way.
+  - The baseline is not moved here: R53.8 re-bases it once, after R53.6 and R53.7.
 
 - [ ] **R53.6** **The taint modes, measured on the engine that ships.** No test seam.
   **Record:** `--taint-intrafile` and `--enable-interfile` against the 34 generated flows,

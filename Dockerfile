@@ -13,13 +13,15 @@
 # child manifest would silently break the multi-arch build from Phase 13 by resolving
 # to one architecture whatever --platform asked for.
 
-# Opengrep publishes signed static musllinux binaries but no image. LGPL-2.1, and the
+# Opengrep publishes signed static Linux binaries but no image (one per architecture since
+# 2.0.0, which dropped the separate musllinux build; it runs on Alpine, measured). LGPL-2.1, and the
 # consortium fork of Semgrep — see ADR-0004 for why not Semgrep itself.
 #
 # Fetched per architecture (task 15.4). Both binaries used to be ADDed and the unused
 # one deleted, but layers are additive so `rm` reclaims nothing: measured at ~98MB of
 # binaries plus a 50MB copy, carried by every image, for a 50MB tool. The stage below
-# downloads the one the platform being built needs, and nothing else.
+# downloads the one the platform being built needs, and nothing else. (2.0.0's binary is
+# 165 MB, and is all there is: nothing is unpacked from it.)
 #
 # One stage, not one per architecture selected by `FROM opengrep-${TARGETARCH}` (R27.3,
 # D63b): Scorecard reads a FROM that names a variable as an image not pinned by hash,
@@ -29,17 +31,17 @@
 # The digests are verified (task 15.2). These were previously fetched over HTTPS and
 # trusted — in the build that signs our releases, where a compromised binary would
 # not merely run but be signed with our identity and logged as authentic. Opengrep
-# signs each release keylessly with sigstore, from its own workflow, on a branch named
-# for the release since 1.30.2 (on `main` before):
-#   identity  https://github.com/opengrep/opengrep/.github/workflows/rolling-release.yml@refs/heads/release-v1.31.0
+# signs each release keylessly with sigstore, from its own workflow: on `main` for 2.0.0,
+# as before 1.30.2, and on a branch named for the release in between:
+#   identity  https://github.com/opengrep/opengrep/.github/workflows/rolling-release.yml@refs/heads/main
 #   issuer    https://token.actions.githubusercontent.com
-# Both signatures checked against their Fulcio certificates 2026-10-25, and these are the
+# Both signatures checked against their Fulcio certificates 2026-12-10, and these are the
 # digests of those artifacts. `scripts/verify-opengrep.sh` re-checks the signatures in CI;
 # the check below is the deterministic half — no network, and it fails the build
 # rather than baking in whatever was served.
-ARG OPENGREP_SHA256_AMD64=02c9fba481611aa0664bc79ccf7ce59e9e334b76af8921c80b2f738d17fabf9b
-ARG OPENGREP_SHA256_ARM64=b7cbedab0b6c9953ea27ce3baa006ad8b6fa1c50ee7433638b63f7fc731519d9
-ARG OPENGREP_URL=https://github.com/opengrep/opengrep/releases/download/v1.31.0
+ARG OPENGREP_SHA256_AMD64=d6a68a84c01a3d8ee933f60847decf1b4d0fd7791a26833b32b95922baf28974
+ARG OPENGREP_SHA256_ARM64=3abfc87d66f208efd143a1b408d489af934cea7d9968ab1f37dca001f9886092
+ARG OPENGREP_URL=https://github.com/opengrep/opengrep/releases/download/v2.1.0
 
 FROM python:3.12-alpine3.24@sha256:e064671ca452259bab50e8e2c7bd896e39e9a343bb06ca25234adf6fe18d0fc7 AS opengrep
 ARG TARGETARCH
@@ -51,8 +53,8 @@ ARG OPENGREP_URL
 # TARGETARCH at all (a builder without BuildKit), fails here, by name.
 RUN set -eu; \
     case "$TARGETARCH" in \
-      amd64) asset=opengrep_musllinux_x86; sha="$OPENGREP_SHA256_AMD64" ;; \
-      arm64) asset=opengrep_musllinux_aarch64; sha="$OPENGREP_SHA256_ARM64" ;; \
+      amd64) asset=opengrep_linux_x86; sha="$OPENGREP_SHA256_AMD64" ;; \
+      arm64) asset=opengrep_linux_aarch64; sha="$OPENGREP_SHA256_ARM64" ;; \
       *) echo "no Opengrep binary for platform '${TARGETARCH}'" >&2; exit 1 ;; \
     esac; \
     python3 -c 'import sys, urllib.request; urllib.request.urlretrieve(sys.argv[1], "/opengrep")' \
@@ -232,12 +234,12 @@ COPY --from=trivy    /trivy                   /usr/local/bin/trivy
 COPY --from=osv      /osv-scanner             /usr/local/bin/osv-scanner
 COPY --from=syft     /syft                    /usr/local/bin/syft
 COPY --from=opengrep /opengrep                /usr/local/bin/opengrep
-# Opengrep is one file that unpacks its core under XDG_CACHE_HOME and runs it from
-# there: 239 MB, on every scan, which needed an executable /tmp for every tool in
-# the Scan Container. Unpacked once here instead, read-only at run time, and the
-# adapter points XDG_CACHE_HOME at it, so /tmp is noexec for all (D54a).
-RUN XDG_CACHE_HOME=/opt/opengrep /usr/local/bin/opengrep --version \
- && chmod -R a+rX /opt/opengrep
+# Until 2.0.0 Opengrep was one file that unpacked 239 MB of itself under XDG_CACHE_HOME,
+# and this image unpacked it here once, so that /tmp could be noexec for every tool
+# (D54a). 2.0.0 is a native binary and unpacks nothing (R53.4): /tmp is noexec all the
+# same, and the image is 139 MB smaller. The directory stays, empty, because a 1.6.x
+# shim running this image still points XDG_CACHE_HOME at it.
+RUN mkdir -p /opt/opengrep && chmod a+rX /opt/opengrep
 
 # Checkov is Python, and the only Scanner that is. It goes into its own virtual
 # environment, hash-locked (task 23.4.1): `requirements-checkov.txt` pins every one

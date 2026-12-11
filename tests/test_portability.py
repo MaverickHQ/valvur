@@ -112,8 +112,9 @@ def test_the_dockerfile_can_build_for_both_architectures():
     assert 'case "$TARGETARCH" in' in dockerfile, (
         "the per-architecture binary is no longer selected by TARGETARCH"
     )
-    assert "opengrep_musllinux_x86" in dockerfile
-    assert "opengrep_musllinux_aarch64" in dockerfile
+    assert "asset=opengrep_linux_x86;" in dockerfile
+    assert "asset=opengrep_linux_aarch64;" in dockerfile
+    assert "musllinux_" not in dockerfile, "2.x publishes no musl build to select"
 
 
 # ------------------------------------------------------- native Windows (13.3)
