@@ -34,9 +34,10 @@ def test_one_checksum_verified_download_per_architecture():
 
     assert "ARG TARGETARCH" in stage
     assert re.search(r'case "\$TARGETARCH" in', stage)
-    assert re.search(r"amd64\)\s*asset=opengrep_musllinux_x86;\s*sha=\"\$OPENGREP_SHA256_AMD64\"",
+    # Since 2.0.0 there is one Linux build for each architecture, static, and no musl one.
+    assert re.search(r"amd64\)\s*asset=opengrep_linux_x86;\s*sha=\"\$OPENGREP_SHA256_AMD64\"",
                      stage)
-    assert re.search(r"arm64\)\s*asset=opengrep_musllinux_aarch64;\s*"
+    assert re.search(r"arm64\)\s*asset=opengrep_linux_aarch64;\s*"
                      r"sha=\"\$OPENGREP_SHA256_ARM64\"", stage)
     assert re.search(r"\*\)[^\n]*exit 1", stage), "an unknown platform must fail the build"
     assert 'sha256sum -c -' in stage

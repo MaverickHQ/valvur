@@ -39,14 +39,21 @@ def test_no_tool_is_granted_an_executable_tmp(tmp_path):
         assert scratch == [f"{SCRATCH}rw,noexec,nosuid,size=512m"], argv
 
 
-def test_opengrep_runs_from_the_tree_the_image_unpacked(tmp_path):
-    from valvur.adapters.opengrep import UNPACKED, OpengrepAdapter
+def test_opengrep_unpacks_nothing_and_is_given_no_cache_directory(tmp_path):
+    """Until 2.0.0 Opengrep was one file that unpacked 239 MB of itself under
+    `XDG_CACHE_HOME` and ran from there, so the image unpacked it once at build (D54a) and
+    the adapter pointed the variable at that tree. 2.0.0 is a native binary that unpacks
+    nothing (R53.4): there is no step and no variable. `/opt/opengrep` stays, empty, for a
+    1.6.x shim on this image, which still names it."""
+    from valvur.adapters.opengrep import OpengrepAdapter
 
     invocation = OpengrepAdapter().command(tmp_path)
 
-    assert ("XDG_CACHE_HOME", UNPACKED) in invocation.env
-    dockerfile = (REPO / "Dockerfile").read_text()
-    assert f"XDG_CACHE_HOME={UNPACKED} /usr/local/bin/opengrep --version" in dockerfile
+    assert dict(invocation.env) == {}
+    code = "\n".join(line for line in (REPO / "Dockerfile").read_text().splitlines()
+                     if not line.lstrip().startswith("#"))
+    assert "XDG_CACHE_HOME" not in code and "opengrep --version" not in code
+    assert "mkdir -p /opt/opengrep" in code
 
 
 @pytest.mark.e2e

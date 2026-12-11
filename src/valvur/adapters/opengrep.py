@@ -15,7 +15,7 @@ from ..findings import Finding, Severity
 from ..invocation import NOTHING_TO_SCAN, Invocation, ScannerOutput
 from .base import ScannerAdapter, container_relative
 
-VERSION = "1.31.0"
+VERSION = "2.1.0"
 
 
 #: A `.semgrepignore` that ignores nothing, so Opengrep's own default list is off.
@@ -29,12 +29,6 @@ _IGNORE_NOTHING = ("# valvur: the File Set decides what a scan reads (ADR-0021);
 RULE_SETS: dict[str, str] = {
     "gitlab-sast-rules": "53bf5cf6df3c51b6c02110f5a638b5e6213666cd",
 }
-
-
-#: Where the image unpacked Opengrep's one-file binary at build (D54a): its core
-#: runs from here, read-only, and nothing is unpacked into `/tmp`, which no tool
-#: may execute from. The binary looks for its unpacked self under XDG_CACHE_HOME.
-UNPACKED = "/opt/opengrep"
 
 
 class OpengrepAdapter(ScannerAdapter):
@@ -61,13 +55,14 @@ class OpengrepAdapter(ScannerAdapter):
                   "--include=*",
                   "/workspace"),
             report="opengrep.json", timeout=600, empty_when=NOTHING_TO_SCAN,
-            # The tree the image unpacked (D54a): until then Opengrep unpacked 243 MB
-            # into an executable `/tmp` on every scan, granted to every tool there.
-            env=(("XDG_CACHE_HOME", UNPACKED),),
-            # With no `.semgrepignore` where it starts, Opengrep skips `build/`,
-            # `dist/`, `vendor/`, `test/` and `tests/` of its own accord: measured
-            # inside the image, a flaw in `mypkg/build/` and one in `tests/` were
-            # both unread (R3.9). The File Set decides what is read (ADR-0021).
+            # No cache directory: since 2.0.0 it is a native binary that unpacks nothing, where
+            # 1.x unpacked 239 MB of itself and the image did it once at build (D54a,
+            # R53.4). `/tmp` is still not executable, for every tool.
+            # With no `.semgrepignore`, Opengrep skips `build/`, `dist/`, `vendor/`,
+            # `test/` and `tests/` of its own accord: measured inside the image, a flaw
+            # in `mypkg/build/` and one in `tests/` were both unread (R3.9). The File
+            # Set decides what is read (ADR-0021). The engine writes this where the
+            # tool starts, which 1.x read, and at the scanned root, which 2.x reads.
             files=((".semgrepignore", _IGNORE_NOTHING),),
         )
 

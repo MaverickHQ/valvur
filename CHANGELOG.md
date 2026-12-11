@@ -45,6 +45,16 @@ break things, and has.
 
 ### Changed
 
+- **Opengrep 2.1.0, from 1.31.0, and an image 139 MB smaller.** Since 2.0.0 Opengrep is a
+  native binary that unpacks nothing, so the image no longer carries 239 MB of it unpacked.
+  The upgrade was accepted on the judged Findings and not on the Score, which had risen for
+  the wrong reason: 2.x reads `.semgrepignore` from the scanned root and never reads a file
+  named `*.min.js`, so it read less. valvur now turns both off, and on the 48 maintained
+  projects every rule reports what it reported before. Two things do change. A rule that
+  names `*.json` now applies to a file whose name starts with a dot, so a mutable git ref
+  in `.mcp.json` is reported by `valvur.pinning.mutable-git-ref` too. And taint is followed
+  into the code after a `try`: on the OWASP Benchmark for Python 14 more cases are
+  reported, 5 of them vulnerable and 9 safe, and none fewer.
 - **SARIF: an ignore valvur did not accept is no longer written as a suppression.** A
   project's own ignore with no reason and no expiry (a `.trivyignore` entry, a `nosemgrep`
   comment) leaves the finding live, and valvur wrote it as a SARIF suppression with

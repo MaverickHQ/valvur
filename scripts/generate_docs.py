@@ -90,8 +90,8 @@ PATHS: dict[str, tuple[str, str]] = {
         'OSV-Scanner on `offline` (`OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY`)'),
     '/tmp': (  # noqa: S108 — a path in the container, documented
         'the shim: a tmpfs (`rw,noexec,nosuid,size=512m`); `HOME` points here',
-        "any tool that needs scratch space; nothing runs from here, since Opengrep's core is "
-        'unpacked in the image at `/opt/opengrep`'),
+        'any tool that needs scratch space; nothing runs from here, and since Opengrep '
+        '2.0.0 no tool unpacks itself anywhere'),
     '/dev/null': (
         'the image, as every Linux system has it: empty',
         "an ignore file or configuration a Scanner would otherwise read from the project "
