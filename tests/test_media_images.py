@@ -148,4 +148,3 @@ def test_the_committed_mark_is_the_one_the_header_is_composed_with():
     assert committed == compose.logo_svg()
     assert json.loads((IMAGES / "media.json").read_text(encoding="utf-8"))["mark"] == \
         hashlib.sha256(committed.encode()).hexdigest()
-
