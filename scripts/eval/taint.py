@@ -43,7 +43,7 @@ def measure(work: Path, benchmark: Path, image: str = "valvur:dev") -> list[dict
                 ["docker", "run", "--rm", "--network=none", "-w", "/src",
                  "-v", f"{REPO / 'rules'}:/rules:ro", "-v", f"{copy}:/src:ro",
                  "--entrypoint", "opengrep", image, "scan", "--config", "/rules", "--json",
-                 "--quiet", "--no-git-ignore", *flags, "/src"],
+                 "--quiet", "--no-git-ignore", "--include=*", *flags, "/src"],
                 capture_output=True, text=True, check=True)
             report = json.loads(done.stdout)
             findings = [{"path": r["path"].removeprefix("/src/"), "status": "new",

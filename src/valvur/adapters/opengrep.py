@@ -54,6 +54,11 @@ class OpengrepAdapter(ScannerAdapter):
                   # hides nothing (R38.2, D77a): valvur reads it and says what it
                   # would have hidden.
                   "--disable-nosem",
+                  # Every path is a target: the File Set decides what is read
+                  # (ADR-0021). Without this Opengrep 2.x never reads a file named
+                  # `*.min.js` that it finds in a folder, and says so only in its
+                  # verbose log (R53.4). 1.31.0 takes the flag and reads what it did.
+                  "--include=*",
                   "/workspace"),
             report="opengrep.json", timeout=600, empty_when=NOTHING_TO_SCAN,
             # The tree the image unpacked (D54a): until then Opengrep unpacked 243 MB
