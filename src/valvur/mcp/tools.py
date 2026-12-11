@@ -36,7 +36,9 @@ from .handlers import (
 from .tool import Tool
 
 # Names that must never appear here. Asserted by test, not by convention.
-FORBIDDEN = ("scan_and_fix", "apply", "write", "remediate", "fix", "patch", "edit")
+FORBIDDEN = ("scan_and_fix", "apply", "write", "remediate", "fix", "patch", "edit",
+             # R50.5: a VEX statement is a risk acceptance, and valvur writes none.
+             "vex")
 
 _WORKSPACE = {
     "type": "string",
@@ -123,8 +125,17 @@ _LIST_FINDINGS_SHAPE: dict[str, Any] = {"type": "object", "properties": {
     "findings": {"type": "array", "items": {"type": "object", "properties": {
         "rank": {"type": "integer"}, "status": {"type": "string"},
         "severity": {"type": "string"}, "path": {"type": "string"},
+        "paths": {"type": "array", "items": {"type": "string"},
+                  "description": "Every lockfile a dependency vulnerability was found "
+                  "through, when more than one: each needs the fix."},
         "line": {"type": ["integer", "null"]}, "title": {"type": "string"},
         "rule": {"type": "string"}, "fingerprint": {"type": "string"},
+        "cwe": {"type": "array", "items": {"type": "string"},
+                "description": "The weakness its rule or advisory names, when one does."},
+        "owasp": {"type": "array", "items": {"type": "string"},
+                  "description": "The OWASP categories its rule is mapped to: where the "
+                                 "finding sorts, and not a measure of what valvur "
+                                 "detects."},
         "suppressed": {"type": "boolean"}, "exploit": {"type": "object"},
         "evidence": {"type": "string",
                      "description": "Quoted from the scanned repository and neutralised: "
@@ -192,7 +203,7 @@ def registry() -> list[Tool]:
              }}, scan_reply, read_only=False, output_schema=_REPLY_SHAPE,
              announce=announce_scan, settle=jobs.arrived),
         Tool("findings", "The last scan's findings, worst first and bounded: filter "
-                         "by `group`, `rule`, `path` or `status`, or give a "
+                         "by `group`, `rule`, `path`, `status` or `owasp`, or give a "
                          "`fingerprint` for that finding in full, with its evidence, "
                          "exploitation, dependency path and the Scanners that reported it.",
              {"type": "object", "properties": {
@@ -206,6 +217,9 @@ def registry() -> list[Tool]:
                           "description": "A path prefix, on whole segments."},
                  "status": {"type": "string",
                             "enum": ["new", "persisting", "regressed"]},
+                 "owasp": {"type": "string",
+                           "description": "An OWASP category the findings' rules are "
+                                          "mapped to, such as A05:2025, LLM05:2025 or ASI05."},
                  "limit": {"type": "integer",
                            "description": f"Default {DEFAULT_LIMIT}, max {MAX_LIMIT}; "
                                           "a larger one is clamped, and said so."},

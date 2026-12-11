@@ -396,8 +396,8 @@ uv run python scripts/eval.py --compare tests/eval/baseline.json # fail on a fal
 
 | track | what it holds |
 |---|---|
-| sast-python | the OWASP Benchmark for Python at a pinned commit: 1,230 cases, 452 real, 14 categories |
-| sast-js | valvur's twins: ten CWEs AI-written JavaScript gets wrong, each vulnerable and fixed |
+| sast-python | the OWASP Benchmark for Python at a pinned commit: 1,230 cases, 452 real, 14 categories; and one generated category, TLS verification, 3 cases and their fixes |
+| sast-js | valvur's twins: twelve CWEs AI-written JavaScript gets wrong, each vulnerable and fixed |
 | secrets | ten formats, in files and in history, against documented placeholders and lookups |
 | dependencies | lockfiles in seven ecosystems pinned to versions with advisories over a year old, against their fixed versions; known-malicious packages |
 | package-reality | nonexistent, near-miss and malicious names against real and privately registered ones |
@@ -587,11 +587,25 @@ with a clean fix at that fix too.
 - **The Score is re-based, not risen.** Tracks 1 to 8 did not move; the mean of nine is
   74.1 against 73.4 for eight, both numbers in `tests/eval/baseline.json` (`rebased`).
 
+**The rule tiers (ADR-0033), re-based on 2026-12-11.** A rule that is wrong more often
+than right on maintained code is listed for review and no longer active, so three tracks
+measure a different set, and each is recorded at what both lanes measured beside the
+number it had:
+
+- **Track 1, 40.9 to 39.1.** Python's weak-hash and `random` rules are listed, which
+  takes their two categories to nothing; a generated category, TLS verification, is added
+  at 3 of 3; and Opengrep 2.1.0 follows a value past a `try`, flagging 14 more cases, 5
+  of them vulnerable and 9 safe.
+- **Track 2, 55.0 to 54.2.** Two categories added: CWE-614 at 2 of 2, CWE-295 at 0 of 2.
+- **Track 8, 2.3 to 29.4.** It counts active findings: 4 true and 12 false on the 48
+  projects, where it counted 3 and 168. Another 147 are listed for review.
+- **The Score, 74.1 to 76.8,** on Linux and through Docker Desktop on a Mac.
+
 **The targets.** `1.2.0`'s targets (D22) were met on five tracks. For SAST-Python,
 SAST-JS and real-code precision, the owner lowered them on 2026-10-02 to what 1.2.0
 measured, 11.1, 15.0 and 3.7, and accepted the gap (D42). R25 brought the rule-writing
-back (D60), with D22's first targets of 25 and 50 as aims: track 1 is at 40.9 and track
-2 at 55.0, past both. Real code still draws false alarms from fixture keys, ranked last
+back (D60), with D22's first targets of 25 and 50 as aims: track 1 is at 39.1 and track
+2 at 54.2, past both. Real code still draws false alarms from fixture keys, ranked last
 since R20, and non-security hashes. What still holds is the ratchet: no track may fall
 more than 2 points under its baseline.
 

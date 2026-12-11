@@ -1,6 +1,6 @@
 {
- "measured": "2026-10-11",
- "image": "sha256:9ac213cea17698cd057c380d736f4f7f8c99f79ec153b105bfe630fa9777dc61",
+ "measured": "2026-12-11",
+ "image": "sha256:22a9bed1743ed85aaa03414b5bd80340b4f1adee10f35c20919de6c982a82c7e",
  "corpus_projects": 48,
  "rules": {
   "javascript_eval_rule-eval-with-expression": {
@@ -117,7 +117,7 @@
      "fp": 23,
      "outside": 0,
      "new": 0,
-     "unjudged": 0
+     "unjudged": 82
     },
     "llm-output": {
      "tp": 0,
@@ -182,6 +182,49 @@
    "demoted": "",
    "cwe": [
     78
+   ],
+   "places": {
+    "sast-python": {
+     "tp": 0,
+     "fp": 0,
+     "outside": 0,
+     "new": 0,
+     "unjudged": 0
+    },
+    "sast-js": {
+     "tp": 2,
+     "fp": 0,
+     "outside": 0,
+     "new": 0,
+     "unjudged": 0
+    },
+    "corpus": {
+     "tp": 0,
+     "fp": 0,
+     "outside": 0,
+     "new": 0,
+     "unjudged": 0
+    },
+    "llm-output": {
+     "tp": 0,
+     "fp": 0,
+     "outside": 0,
+     "new": 0,
+     "unjudged": 0
+    }
+   },
+   "tp": 2,
+   "fp": 0,
+   "new": 0,
+   "precision": 1.0
+  },
+  "valvur.javascript.insecure-cookie": {
+   "file": "rules/javascript-security.yaml",
+   "vendored": false,
+   "inventory": false,
+   "demoted": "",
+   "cwe": [
+    614
    ],
    "places": {
     "sast-python": {
@@ -390,6 +433,49 @@
    "new": 0,
    "precision": 1.0
   },
+  "valvur.llm.model-call": {
+   "file": "rules/llm-output-sinks.yaml",
+   "vendored": false,
+   "inventory": false,
+   "demoted": "",
+   "cwe": [
+    94
+   ],
+   "places": {
+    "sast-python": {
+     "tp": 0,
+     "fp": 0,
+     "outside": 0,
+     "new": 0,
+     "unjudged": 0
+    },
+    "sast-js": {
+     "tp": 0,
+     "fp": 0,
+     "outside": 0,
+     "new": 0,
+     "unjudged": 0
+    },
+    "corpus": {
+     "tp": 0,
+     "fp": 0,
+     "outside": 0,
+     "new": 0,
+     "unjudged": 0
+    },
+    "llm-output": {
+     "tp": 0,
+     "fp": 0,
+     "outside": 0,
+     "new": 0,
+     "unjudged": 0
+    }
+   },
+   "tp": 0,
+   "fp": 0,
+   "new": 0,
+   "precision": 0.0
+  },
   "valvur.llm.output-to-code-execution": {
    "file": "rules/llm-output-sinks.yaml",
    "vendored": false,
@@ -572,8 +658,8 @@
    ],
    "places": {
     "sast-python": {
-     "tp": 9,
-     "fp": 1,
+     "tp": 11,
+     "fp": 4,
      "outside": 0,
      "new": 0,
      "unjudged": 0
@@ -600,10 +686,10 @@
      "unjudged": 0
     }
    },
-   "tp": 9,
-   "fp": 1,
+   "tp": 11,
+   "fp": 4,
    "new": 0,
-   "precision": 0.9
+   "precision": 0.733
   },
   "valvur.python.command-injection": {
    "file": "rules/python-security.yaml",
@@ -615,7 +701,7 @@
    ],
    "places": {
     "sast-python": {
-     "tp": 9,
+     "tp": 10,
      "fp": 0,
      "outside": 0,
      "new": 0,
@@ -643,7 +729,7 @@
      "unjudged": 0
     }
    },
-   "tp": 9,
+   "tp": 10,
    "fp": 0,
    "new": 0,
    "precision": 1.0
@@ -831,7 +917,7 @@
    "places": {
     "sast-python": {
      "tp": 9,
-     "fp": 2,
+     "fp": 3,
      "outside": 0,
      "new": 0,
      "unjudged": 0
@@ -845,7 +931,7 @@
     },
     "corpus": {
      "tp": 0,
-     "fp": 7,
+     "fp": 2,
      "outside": 0,
      "new": 0,
      "unjudged": 0
@@ -859,9 +945,9 @@
     }
    },
    "tp": 9,
-   "fp": 9,
+   "fp": 5,
    "new": 0,
-   "precision": 0.5
+   "precision": 0.643
   },
   "valvur.python.path-traversal": {
    "file": "rules/python-security.yaml",
@@ -873,8 +959,8 @@
    ],
    "places": {
     "sast-python": {
-     "tp": 27,
-     "fp": 7,
+     "tp": 29,
+     "fp": 12,
      "outside": 0,
      "new": 0,
      "unjudged": 0
@@ -888,7 +974,7 @@
     },
     "corpus": {
      "tp": 0,
-     "fp": 6,
+     "fp": 1,
      "outside": 0,
      "new": 0,
      "unjudged": 0
@@ -901,10 +987,10 @@
      "unjudged": 0
     }
    },
-   "tp": 27,
+   "tp": 29,
    "fp": 13,
    "new": 0,
-   "precision": 0.675
+   "precision": 0.69
   },
   "valvur.python.string-built-sql": {
    "file": "rules/python-security.yaml",
@@ -992,6 +1078,49 @@
    "new": 0,
    "precision": 0.5
   },
+  "valvur.python.tls-verification-off": {
+   "file": "rules/python-security.yaml",
+   "vendored": false,
+   "inventory": false,
+   "demoted": "",
+   "cwe": [
+    295
+   ],
+   "places": {
+    "sast-python": {
+     "tp": 3,
+     "fp": 0,
+     "outside": 0,
+     "new": 0,
+     "unjudged": 0
+    },
+    "sast-js": {
+     "tp": 0,
+     "fp": 0,
+     "outside": 0,
+     "new": 0,
+     "unjudged": 0
+    },
+    "corpus": {
+     "tp": 1,
+     "fp": 1,
+     "outside": 0,
+     "new": 0,
+     "unjudged": 0
+    },
+    "llm-output": {
+     "tp": 0,
+     "fp": 0,
+     "outside": 0,
+     "new": 0,
+     "unjudged": 0
+    }
+   },
+   "tp": 4,
+   "fp": 1,
+   "new": 0,
+   "precision": 0.8
+  },
   "valvur.python.weak-hash": {
    "file": "rules/python-security.yaml",
    "vendored": false,
@@ -1020,7 +1149,7 @@
      "fp": 21,
      "outside": 0,
      "new": 0,
-     "unjudged": 0
+     "unjudged": 26
     },
     "llm-output": {
      "tp": 0,
@@ -1078,5 +1207,442 @@
    "new": 0,
    "precision": 0.533
   }
- }
+ },
+ "others": [
+  {
+   "scanner": "checkov",
+   "rule": "CKV2_AWS_12",
+   "corpus": {
+    "findings": 12,
+    "judged": 12,
+    "tp": 0,
+    "fp": 12,
+    "sampled": false
+   },
+   "planted": {
+    "tp": 0,
+    "fp": 0
+   }
+  },
+  {
+   "scanner": "checkov",
+   "rule": "CKV2_AWS_5",
+   "corpus": {
+    "findings": 4,
+    "judged": 4,
+    "tp": 0,
+    "fp": 4,
+    "sampled": false
+   },
+   "planted": {
+    "tp": 0,
+    "fp": 0
+   }
+  },
+  {
+   "scanner": "checkov",
+   "rule": "CKV_AWS_148",
+   "corpus": {
+    "findings": 2,
+    "judged": 2,
+    "tp": 0,
+    "fp": 2,
+    "sampled": false
+   },
+   "planted": {
+    "tp": 0,
+    "fp": 0
+   }
+  },
+  {
+   "scanner": "checkov",
+   "rule": "CKV_AWS_338",
+   "corpus": {
+    "findings": 8,
+    "judged": 8,
+    "tp": 7,
+    "fp": 1,
+    "sampled": false
+   },
+   "planted": {
+    "tp": 0,
+    "fp": 0
+   }
+  },
+  {
+   "scanner": "checkov",
+   "rule": "CKV_AWS_394",
+   "corpus": {
+    "findings": 12,
+    "judged": 12,
+    "tp": 12,
+    "fp": 0,
+    "sampled": false
+   },
+   "planted": {
+    "tp": 0,
+    "fp": 0
+   }
+  },
+  {
+   "scanner": "checkov",
+   "rule": "CKV_DOCKER_2",
+   "corpus": {
+    "findings": 14,
+    "judged": 14,
+    "tp": 7,
+    "fp": 7,
+    "sampled": false
+   },
+   "planted": {
+    "tp": 0,
+    "fp": 0
+   }
+  },
+  {
+   "scanner": "checkov",
+   "rule": "CKV_DOCKER_3",
+   "corpus": {
+    "findings": 14,
+    "judged": 14,
+    "tp": 7,
+    "fp": 7,
+    "sampled": false
+   },
+   "planted": {
+    "tp": 1,
+    "fp": 0
+   }
+  },
+  {
+   "scanner": "checkov",
+   "rule": "CKV_DOCKER_4",
+   "corpus": {
+    "findings": 2,
+    "judged": 2,
+    "tp": 2,
+    "fp": 0,
+    "sampled": false
+   },
+   "planted": {
+    "tp": 1,
+    "fp": 0
+   }
+  },
+  {
+   "scanner": "checkov",
+   "rule": "CKV_DOCKER_7",
+   "corpus": {
+    "findings": 2,
+    "judged": 2,
+    "tp": 2,
+    "fp": 0,
+    "sampled": false
+   },
+   "planted": {
+    "tp": 1,
+    "fp": 0
+   }
+  },
+  {
+   "scanner": "checkov",
+   "rule": "CKV_TF_1",
+   "corpus": {
+    "findings": 4,
+    "judged": 4,
+    "tp": 0,
+    "fp": 4,
+    "sampled": false
+   },
+   "planted": {
+    "tp": 0,
+    "fp": 0
+   }
+  },
+  {
+   "scanner": "dependency-reality",
+   "rule": "valvur.dependency.near-miss",
+   "corpus": {
+    "findings": 1,
+    "judged": 1,
+    "tp": 0,
+    "fp": 1,
+    "sampled": false
+   },
+   "planted": {
+    "tp": 0,
+    "fp": 0
+   }
+  },
+  {
+   "scanner": "gitleaks",
+   "rule": "curl-auth-header",
+   "corpus": {
+    "findings": 6,
+    "judged": 6,
+    "tp": 0,
+    "fp": 6,
+    "sampled": false
+   },
+   "planted": {
+    "tp": 0,
+    "fp": 0
+   }
+  },
+  {
+   "scanner": "gitleaks",
+   "rule": "generic-api-key",
+   "corpus": {
+    "findings": 26,
+    "judged": 26,
+    "tp": 0,
+    "fp": 26,
+    "sampled": false
+   },
+   "planted": {
+    "tp": 2,
+    "fp": 0
+   }
+  },
+  {
+   "scanner": "gitleaks",
+   "rule": "jwt",
+   "corpus": {
+    "findings": 29,
+    "judged": 29,
+    "tp": 0,
+    "fp": 29,
+    "sampled": false
+   },
+   "planted": {
+    "tp": 0,
+    "fp": 0
+   }
+  },
+  {
+   "scanner": "gitleaks",
+   "rule": "pkcs12-file",
+   "corpus": {
+    "findings": 1,
+    "judged": 1,
+    "tp": 0,
+    "fp": 1,
+    "sampled": false
+   },
+   "planted": {
+    "tp": 0,
+    "fp": 0
+   }
+  },
+  {
+   "scanner": "gitleaks",
+   "rule": "private-key",
+   "corpus": {
+    "findings": 35,
+    "judged": 35,
+    "tp": 0,
+    "fp": 35,
+    "sampled": false
+   },
+   "planted": {
+    "tp": 2,
+    "fp": 0
+   }
+  },
+  {
+   "scanner": "gitleaks",
+   "rule": "slack-webhook-url",
+   "corpus": {
+    "findings": 1,
+    "judged": 1,
+    "tp": 0,
+    "fp": 1,
+    "sampled": false
+   },
+   "planted": {
+    "tp": 0,
+    "fp": 0
+   }
+  },
+  {
+   "scanner": "zizmor",
+   "rule": "archived-uses",
+   "corpus": {
+    "findings": 2,
+    "judged": 2,
+    "tp": 2,
+    "fp": 0,
+    "sampled": false
+   },
+   "planted": {
+    "tp": 0,
+    "fp": 0
+   }
+  },
+  {
+   "scanner": "zizmor",
+   "rule": "artipacked",
+   "corpus": {
+    "findings": 76,
+    "judged": 25,
+    "tp": 25,
+    "fp": 0,
+    "sampled": true
+   },
+   "planted": {
+    "tp": 1,
+    "fp": 0
+   }
+  },
+  {
+   "scanner": "zizmor",
+   "rule": "bot-conditions",
+   "corpus": {
+    "findings": 1,
+    "judged": 1,
+    "tp": 1,
+    "fp": 0,
+    "sampled": false
+   },
+   "planted": {
+    "tp": 0,
+    "fp": 0
+   }
+  },
+  {
+   "scanner": "zizmor",
+   "rule": "cache-poisoning",
+   "corpus": {
+    "findings": 19,
+    "judged": 19,
+    "tp": 8,
+    "fp": 11,
+    "sampled": false
+   },
+   "planted": {
+    "tp": 0,
+    "fp": 0
+   }
+  },
+  {
+   "scanner": "zizmor",
+   "rule": "dangerous-triggers",
+   "corpus": {
+    "findings": 12,
+    "judged": 12,
+    "tp": 5,
+    "fp": 7,
+    "sampled": false
+   },
+   "planted": {
+    "tp": 1,
+    "fp": 0
+   }
+  },
+  {
+   "scanner": "zizmor",
+   "rule": "dependabot-cooldown",
+   "corpus": {
+    "findings": 34,
+    "judged": 25,
+    "tp": 18,
+    "fp": 7,
+    "sampled": true
+   },
+   "planted": {
+    "tp": 0,
+    "fp": 0
+   }
+  },
+  {
+   "scanner": "zizmor",
+   "rule": "excessive-permissions",
+   "corpus": {
+    "findings": 207,
+    "judged": 25,
+    "tp": 20,
+    "fp": 5,
+    "sampled": true
+   },
+   "planted": {
+    "tp": 1,
+    "fp": 0
+   }
+  },
+  {
+   "scanner": "zizmor",
+   "rule": "github-env",
+   "corpus": {
+    "findings": 1,
+    "judged": 1,
+    "tp": 0,
+    "fp": 1,
+    "sampled": false
+   },
+   "planted": {
+    "tp": 0,
+    "fp": 0
+   }
+  },
+  {
+   "scanner": "zizmor",
+   "rule": "secrets-inherit",
+   "corpus": {
+    "findings": 5,
+    "judged": 5,
+    "tp": 5,
+    "fp": 0,
+    "sampled": false
+   },
+   "planted": {
+    "tp": 0,
+    "fp": 0
+   }
+  },
+  {
+   "scanner": "zizmor",
+   "rule": "template-injection",
+   "corpus": {
+    "findings": 20,
+    "judged": 20,
+    "tp": 0,
+    "fp": 20,
+    "sampled": false
+   },
+   "planted": {
+    "tp": 1,
+    "fp": 0
+   }
+  },
+  {
+   "scanner": "zizmor",
+   "rule": "unpinned-images",
+   "corpus": {
+    "findings": 7,
+    "judged": 7,
+    "tp": 7,
+    "fp": 0,
+    "sampled": false
+   },
+   "planted": {
+    "tp": 0,
+    "fp": 0
+   }
+  },
+  {
+   "scanner": "zizmor",
+   "rule": "unpinned-uses",
+   "corpus": {
+    "findings": 318,
+    "judged": 25,
+    "tp": 25,
+    "fp": 0,
+    "sampled": true
+   },
+   "planted": {
+    "tp": 1,
+    "fp": 0
+   }
+  }
+ ]
 }

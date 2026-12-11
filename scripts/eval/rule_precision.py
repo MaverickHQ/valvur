@@ -27,6 +27,8 @@ import score  # type: ignore[import-not-found]
 #: The places a rule is measured, in the order `docs/RULES.md` gives them; track 9 holds
 #: the LLM-output rules' cases (R41, D80).
 PLACES = ("sast-python", "sast-js", "corpus", "llm-output")
+#: ADR-0033: with fewer judged Findings on the corpus, a rule is *unmeasured there*.
+MEASURED_FROM = 5
 #: A rule's metadata line that keeps it out of the verdict (D47a).
 _INVENTORY = re.compile(r"^\s+inventory:\s*true\b", re.M)
 #: Why R29.3 demoted it, when it did: one quoted line in its metadata.
@@ -93,6 +95,32 @@ def from_track(cases: list, findings: list[dict], cwe_of, rules: dict[str, dict]
     return tallies
 
 
+#: The Scanners whose Findings are advisories against a pinned version: true by identity
+#: (`CLAUDE.md` §8), counted and never judged, here as on the corpus.
+DEPENDENCY = ("trivy", "osv-scanner")
+
+
+def others_from_track(cases: list, findings: list[dict], cwe_of, rules: dict[str, dict]
+                      ) -> dict[tuple[str, str], Tally]:
+    """(Scanner, rule) to its counts on one track of planted cases, for every rule that is
+    not one of Opengrep's shipped ones (R48.4): Gitleaks', Checkov's, zizmor's and valvur's
+    Checks'. True on a vulnerable case of its kind, false on a safe one."""
+    tallies: dict[tuple[str, str], Tally] = {}
+    for finding in findings:
+        scanner = str((finding.get("sources") or ["?"])[0])
+        if finding.get("rule") in rules or scanner in DEPENDENCY or not _counted(finding):
+            continue
+        tally = tallies.setdefault((scanner, str(finding.get("rule"))), Tally())
+        case = next((c for c in cases if score._lands_on(c, finding)), None)
+        if case is None or not score._of_its_kind(case, finding, cwe_of):
+            tally.outside += 1
+        elif case.vulnerable:
+            tally.tp += 1
+        else:
+            tally.fp += 1
+    return tallies
+
+
 def from_corpus(findings_by_repo: dict[str, list[dict]],
                 labels: dict[tuple[str, str], tuple[str, str]], rules: dict[str, dict]
                 ) -> dict[str, Tally]:
@@ -113,6 +141,58 @@ def from_corpus(findings_by_repo: dict[str, list[dict]],
             else:
                 tally.fp += 1
     return tallies
+
+
+def under_the_bar(tp: int, fp: int) -> bool:
+    """D82d, ADR-0033: measured on the corpus, and fewer than half of it true."""
+    return tp + fp >= MEASURED_FROM and 2 * tp < tp + fp
+
+
+def corpus_counts(measured: dict) -> dict[tuple[str, str], tuple[int, int]]:
+    """(Scanner, rule) to its true and false counts on the corpus, for every rule
+    `rules-measured.json` holds: Opengrep's shipped ones and the others that fired."""
+    counts = {("opengrep", rule): (row["places"]["corpus"]["tp"], row["places"]["corpus"]["fp"])
+              for rule, row in measured.get("rules", {}).items() if "corpus" in row["places"]}
+    counts.update({(row["scanner"], row["rule"]): (row["corpus"]["tp"], row["corpus"]["fp"])
+                   for row in measured.get("others", [])})
+    return counts
+
+
+def tier_disagreements(rows, measured: dict, kept=()) -> list[str]:
+    """Where the tier table and the measurement disagree (R49.2): a rule under the bar
+    with no row, a row whose counts are not the measurement's, and a row for a rule the
+    measurement does not have. `rows` are `valvur.tiers.rows()`.
+
+    `kept` are `valvur.tiers.kept_active()` (R53.8): a rule under the bar that a recorded
+    decision keeps active. Its row answers for it, is held to the measurement's counts
+    like any other, and is named once the rule is no longer under the bar."""
+    counts = corpus_counts(measured)
+    named = {(row.scanner, row.id): row for row in rows}
+    active = {(row.scanner, row.id): row for row in kept}
+    found = []
+    for (scanner, rule), (tp, fp) in counts.items():
+        row, keep = named.get((scanner, rule)), active.get((scanner, rule))
+        if row is not None and keep is not None:
+            found.append(f"{scanner} {rule}: named both as inventory and as kept active")
+        elif row is None and keep is None and under_the_bar(tp, fp):
+            found.append(f"{scanner} {rule}: {tp} true of {tp + fp} on the corpus, under the "
+                         "bar, and has no row")
+        elif row is not None and (row.tp, row.fp) != (tp, fp):
+            found.append(f"{scanner} {rule}: its row says {row.tp} true and {row.fp} false, "
+                         f"and the measurement {tp} and {fp}")
+        elif keep is not None and (keep.tp, keep.fp) != (tp, fp):
+            found.append(f"{scanner} {rule}: its kept-active row says {keep.tp} true and "
+                         f"{keep.fp} false, and the measurement {tp} and {fp}")
+        elif keep is not None and not under_the_bar(tp, fp):
+            found.append(f"{scanner} {rule}: kept active by a row, and no longer under the "
+                         "bar: the row can go")
+    found += [f"{scanner} {rule}: its row says {row.tp} true and {row.fp} false, and the "
+              "measurement has no such rule"
+              for (scanner, rule), row in named.items() if (scanner, rule) not in counts]
+    found += [f"{scanner} {rule}: its kept-active row says {row.tp} true and {row.fp} false, "
+              "and the measurement has no such rule"
+              for (scanner, rule), row in active.items() if (scanner, rule) not in counts]
+    return sorted(found)
 
 
 def measure(places: dict[str, dict[str, Tally]], rules: dict[str, dict],

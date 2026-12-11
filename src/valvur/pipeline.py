@@ -28,13 +28,17 @@ from . import exclusions as _exclusions
 from . import fileset as _fileset
 from . import gitcontext as _gitcontext
 from . import grouping as _grouping
+from . import identifiers as _identifiers
 from . import licence_policy as _licence
+from . import model_output as _model_output
 from . import project_ignores as _project_ignores
 from . import ranking as _ranking
 from . import requirements as _requirements
 from . import results as _results
 from . import state as _state
 from . import suppressions as _suppressions
+from . import tiers as _tiers
+from . import vex as _vex
 from .ecosystems import index_form
 from .findings import Finding, merge
 
@@ -213,6 +217,12 @@ def merged(findings: list[Finding], ctx: Context) -> list[Finding]:
     return merge(findings, index_form)
 
 
+def model_output(findings: list[Finding], ctx: Context) -> list[Finding]:
+    """Where a model is called and a sink is named with no flow between them, one
+    coverage note (R49.7); the marks of the model calls themselves never go further."""
+    return _model_output.apply(findings)
+
+
 def context(findings: list[Finding], ctx: Context) -> list[Finding]:
     """Each Finding's path class (D56), which the class table and every reader of
     `findings.json` and SARIF read."""
@@ -222,9 +232,10 @@ def context(findings: list[Finding], ctx: Context) -> list[Finding]:
 
 def classes(findings: list[Finding], ctx: Context) -> list[Finding]:
     """What a path's class changes (D56): a secret in a test ranks low, `weak-hash`
-    in docs is not reported, and what is removed is counted for `run.json`."""
+    in docs is not reported, and what is removed is counted for `run.json`. Then the
+    tier table (D82c): a rule under the bar on maintained code is inventory."""
     kept, ctx.removed_by_class = _classtable.apply(findings)
-    return kept
+    return _tiers.apply(kept)
 
 
 def gitcontext(findings: list[Finding], ctx: Context) -> list[Finding]:
@@ -254,7 +265,16 @@ def suppress(findings: list[Finding], ctx: Context) -> list[Finding]:
     findings = _suppressions.apply(findings, policy)
     # A project's own ignore with a reason and an expiry is an accepted risk too (D77c).
     findings = _project_ignores.accept(findings)
-    return findings + _suppressions.policy_findings(policy, findings)
+    # And so is a VEX statement in a document the project file accepts until a date
+    # (R50.5, ADR-0035): after the Suppressions, so a Finding accepted twice says the
+    # Suppression's reason, which a person wrote for this project.
+    known = _suppressions.policy_findings(policy, findings)
+    documents = _vex.load(ctx.workspace, ctx.scan.project if ctx.scan is not None else None)
+    return _vex.apply(findings, documents) + known
+
+
+def identifiers(findings: list[Finding], ctx: Context) -> list[Finding]:
+    return _identifiers.apply(findings)
 
 
 def group(findings: list[Finding], ctx: Context) -> list[Finding]:
@@ -262,7 +282,7 @@ def group(findings: list[Finding], ctx: Context) -> list[Finding]:
 
 
 def rank(findings: list[Finding], ctx: Context) -> list[Finding]:
-    return _ranking.apply(findings)
+    return _ranking.apply(findings, ctx.scan.project if ctx.scan is not None else None)
 
 
 def diff(findings: list[Finding], ctx: Context) -> list[Finding]:
@@ -301,6 +321,10 @@ PIPELINE: tuple[Stage, ...] = (
     Stage("merged", merged,
           "After every filter and every source of Findings, so identity is settled "
           "once over the final set."),
+    Stage("model_output", model_output,
+          "After `merged`, so a model call and a flow are each counted once; before "
+          "`context` and `classes`, so the note gets a class and only the sink rules "
+          "are inventory yet, not what the tier table lists."),
     Stage("context", context,
           "After `merged`, so each identity's class is read once; before anything "
           "that decides by class."),
@@ -319,6 +343,11 @@ PIPELINE: tuple[Stage, ...] = (
     Stage("suppress", suppress,
           "After `enrich` and before `rank`: a suppression is a decision about an "
           "enriched Finding, and suppressed Findings rank last."),
+    Stage("identifiers", identifiers,
+          "After `suppress`, the last stage that adds a Finding, so each one there is "
+          "takes the CWE and the OWASP categories its rule is mapped to (R51.3). After "
+          "`merged`, which folds two rules on one line by the CWE their Scanner gave: "
+          "a mapped CWE must not fold anything."),
     Stage("group", group,
           "After `suppress`, so an accepted risk never counts toward a flood; before "
           "`rank`, which ranks a group of machine-written data below every distinct "

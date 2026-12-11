@@ -138,7 +138,8 @@ def opengrep(rules: Path, target: Path, image: str) -> dict:
         # from anywhere else it applies its own default list, which skips `tests/`.
         ["docker", "run", "--rm", "--network=none", "-w", "/src", "-v", f"{rules}:/rules:ro",
          "-v", f"{target}:/src:ro", "--entrypoint", "opengrep", image, "scan",
-         "--config", "/rules", "--json", "--time", "--quiet", "--no-git-ignore", "/src"],
+         "--config", "/rules", "--json", "--time", "--quiet", "--no-git-ignore",
+         "--include=*", "/src"],      # every file, as a scan reads them (R53.4)
         capture_output=True, text=True, check=False, timeout=3600)
     if not done.stdout.strip():
         raise RuntimeError(f"opengrep gave no report: {done.stderr.strip()[-400:]}")

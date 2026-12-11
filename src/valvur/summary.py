@@ -20,7 +20,8 @@ from . import agent_rules as _agent_rules
 from . import coverage as _coverage
 from . import datasets as _datasets
 from . import grouping as _grouping
-from . import hygiene, levers, verdict
+from . import hygiene, levers, tiers, verdict
+from . import identifiers as _identifiers
 from . import profiles as _profiles
 from .findings import Status
 from .findings import exploit_badge as _exploit_badge
@@ -109,6 +110,7 @@ def render(run: ScanRun) -> str:
     lines += _scope(run, active)
     lines += _not_run(run, notes)
     lines += _top(active)
+    lines += _by_owasp(active)
     lines += _hygiene(run)
     lines += _accepted_and_fixed(run, suppressed)
     lines += _ignored(findings)
@@ -219,20 +221,28 @@ def _qualifiers(run: ScanRun, findings) -> list[str]:
 
 def _sinks(run: ScanRun) -> list:
     """The sink inventory (D47a): named for review, not findings by themselves."""
-    return [f for f in run.findings if verdict.inventory(f) and not f.suppressed]
+    return [f for f in run.findings if verdict.inventory(f) and not f.suppressed
+            and tiers.row_for(f) is None]
+
+
+def _listed(run: ScanRun) -> list:
+    """What the tier table made inventory (D82c): a rule under the bar on maintained code."""
+    return [f for f in run.findings if verdict.inventory(f) and not f.suppressed
+            and tiers.row_for(f) is not None]
 
 
 def _status(run: ScanRun, active, suppressed, notes) -> list[str]:
     """The Status and the counts, on two lines. "Findings: 4" for four accepted
     risks read exactly like four live problems; active is the number that means
     "there is work here" (task 19.C.1)."""
-    sinks = _sinks(run)
+    sinks, listed = _sinks(run), _listed(run)
     lines = [
         f"**Status:** {run.status}",
         f"**Active findings:** {len(active)}"
         + (f" · **suppressed:** {len(suppressed)}" if suppressed else "")
         + (f" · **not covered:** {len(notes)}" if notes else "")
         + (f" · **Sinks to review:** {len(sinks)}" if sinks else "")
+        + (f" · **Listed for review:** {len(listed)}" if listed else "")
         + (f" · **fixed since last run:** {len(run.fixed)}" if run.fixed else "")
         + (f" · **not re-checked:** {len(run.not_rechecked)}" if run.not_rechecked else "")
         + (f". {_counts(active)}" if active else ""),
@@ -250,6 +260,13 @@ def _status(run: ScanRun, active, suppressed, notes) -> list[str]:
             f"_{len(sinks)} sink(s) to review: places where code is executed or a query "
             "built from a value, named so a reviewer can check what reaches them. Not "
             "findings by themselves; `findings` with `inventory: true` lists them._",
+            "",
+        ]
+    if listed:
+        lines += [
+            f"_{len(listed)} finding(s) listed for review: reported by a rule that is under "
+            "the bar on maintained code (`docs/RULES.md`), so more often wrong than right "
+            "there. Not active; `findings` with `inventory: true` lists them._",
             "",
         ]
     return lines
@@ -531,6 +548,35 @@ def _top(active) -> list[str]:
         ]
     lines.append("")
     return lines
+
+
+def _by_owasp(active) -> list[str]:
+    """Active Findings counted by the OWASP categories their rules are mapped to
+    (R51.3, ADR-0037). One row per list, so the section is bounded at three rows
+    whatever the run holds. Counts only: a mapping says where a Finding sorts.
+
+    Written when it sorts something: two categories or more, or more Findings than
+    *Most urgent* shows. One category beside the one entry it counts would cost a
+    small repository its one screen (R5.2's measure) and tell its reader nothing."""
+    counted: dict[str, int] = {}
+    for finding in active:
+        for category in finding.owasp:
+            counted[category] = counted.get(category, 0) + 1
+    if len(counted) < 2 and not (counted and len(active) > TOP_N):
+        return []
+    rows = []
+    for one in _identifiers.table().lists.values():
+        cells = [f"{category} {name} {counted[category]:,}"
+                 for category, name in one.categories.items() if category in counted]
+        if cells:
+            rows.append(f"| {one.name} {one.edition} | {'; '.join(cells)} |")
+    unmapped = sum(1 for finding in active if not finding.owasp)
+    return ["## By OWASP category", "",
+            "Active findings, by the categories their rules are mapped to. One finding "
+            "can be mapped to several"
+            + (f"; {unmapped:,} are mapped to none" if unmapped else "")
+            + ". List a category's with `findings --owasp <id>`.", "",
+            "| list | findings by category |", "|---|---|", *rows, ""]
 
 
 def _hygiene(run: ScanRun) -> list[str]:

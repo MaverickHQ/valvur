@@ -4,6 +4,15 @@
   "title": "valvur",
   "description": "Offline security scanning for AI-generated code: seven open-source scanners in one MCP server.",
   "websiteUrl": "https://pypi.org/project/valvur/",
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/MaverickHQ/valvur/main/docs/images/icon.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    }
+  ],
   "repository": {
     "url": "https://github.com/MaverickHQ/valvur",
     "source": "github",

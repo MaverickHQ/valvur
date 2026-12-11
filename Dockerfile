@@ -13,13 +13,15 @@
 # child manifest would silently break the multi-arch build from Phase 13 by resolving
 # to one architecture whatever --platform asked for.
 
-# Opengrep publishes signed static musllinux binaries but no image. LGPL-2.1, and the
+# Opengrep publishes signed static Linux binaries but no image (one per architecture since
+# 2.0.0, which dropped the separate musllinux build; it runs on Alpine, measured). LGPL-2.1, and the
 # consortium fork of Semgrep — see ADR-0004 for why not Semgrep itself.
 #
 # Fetched per architecture (task 15.4). Both binaries used to be ADDed and the unused
 # one deleted, but layers are additive so `rm` reclaims nothing: measured at ~98MB of
 # binaries plus a 50MB copy, carried by every image, for a 50MB tool. The stage below
-# downloads the one the platform being built needs, and nothing else.
+# downloads the one the platform being built needs, and nothing else. (2.0.0's binary is
+# 165 MB, and is all there is: nothing is unpacked from it.)
 #
 # One stage, not one per architecture selected by `FROM opengrep-${TARGETARCH}` (R27.3,
 # D63b): Scorecard reads a FROM that names a variable as an image not pinned by hash,
@@ -29,17 +31,17 @@
 # The digests are verified (task 15.2). These were previously fetched over HTTPS and
 # trusted — in the build that signs our releases, where a compromised binary would
 # not merely run but be signed with our identity and logged as authentic. Opengrep
-# signs each release keylessly with sigstore, from its own workflow, on a branch named
-# for the release since 1.30.2 (on `main` before):
-#   identity  https://github.com/opengrep/opengrep/.github/workflows/rolling-release.yml@refs/heads/release-v1.31.0
+# signs each release keylessly with sigstore, from its own workflow: on `main` for 2.0.0,
+# as before 1.30.2, and on a branch named for the release in between:
+#   identity  https://github.com/opengrep/opengrep/.github/workflows/rolling-release.yml@refs/heads/main
 #   issuer    https://token.actions.githubusercontent.com
-# Both signatures checked against their Fulcio certificates 2026-10-25, and these are the
+# Both signatures checked against their Fulcio certificates 2026-12-10, and these are the
 # digests of those artifacts. `scripts/verify-opengrep.sh` re-checks the signatures in CI;
 # the check below is the deterministic half — no network, and it fails the build
 # rather than baking in whatever was served.
-ARG OPENGREP_SHA256_AMD64=02c9fba481611aa0664bc79ccf7ce59e9e334b76af8921c80b2f738d17fabf9b
-ARG OPENGREP_SHA256_ARM64=b7cbedab0b6c9953ea27ce3baa006ad8b6fa1c50ee7433638b63f7fc731519d9
-ARG OPENGREP_URL=https://github.com/opengrep/opengrep/releases/download/v1.31.0
+ARG OPENGREP_SHA256_AMD64=d6a68a84c01a3d8ee933f60847decf1b4d0fd7791a26833b32b95922baf28974
+ARG OPENGREP_SHA256_ARM64=3abfc87d66f208efd143a1b408d489af934cea7d9968ab1f37dca001f9886092
+ARG OPENGREP_URL=https://github.com/opengrep/opengrep/releases/download/v2.1.0
 
 FROM python:3.12-alpine3.24@sha256:e064671ca452259bab50e8e2c7bd896e39e9a343bb06ca25234adf6fe18d0fc7 AS opengrep
 ARG TARGETARCH
@@ -51,8 +53,8 @@ ARG OPENGREP_URL
 # TARGETARCH at all (a builder without BuildKit), fails here, by name.
 RUN set -eu; \
     case "$TARGETARCH" in \
-      amd64) asset=opengrep_musllinux_x86; sha="$OPENGREP_SHA256_AMD64" ;; \
-      arm64) asset=opengrep_musllinux_aarch64; sha="$OPENGREP_SHA256_ARM64" ;; \
+      amd64) asset=opengrep_linux_x86; sha="$OPENGREP_SHA256_AMD64" ;; \
+      arm64) asset=opengrep_linux_aarch64; sha="$OPENGREP_SHA256_ARM64" ;; \
       *) echo "no Opengrep binary for platform '${TARGETARCH}'" >&2; exit 1 ;; \
     esac; \
     python3 -c 'import sys, urllib.request; urllib.request.urlretrieve(sys.argv[1], "/opengrep")' \
@@ -143,9 +145,9 @@ RUN set -eu; \
       -o /osv-scanner ./cmd/osv-scanner; \
     /osv-scanner --version
 FROM golang:1.27.5-alpine3.24@sha256:b06f2e2c1335c73a9a528db388690cf5190e2d93d1352bfe962ddd2cfc21b968 AS syft
-ARG SYFT_VERSION=1.57.1
-ARG SYFT_SUM=h1:lrbWhc8hbZJSKekMdB3PKetO0upE+lv9ihUfv9CXgfU=
-ARG SYFT_RAISE="go.opentelemetry.io/otel@v1.47.0 go.opentelemetry.io/otel/sdk@v1.47.0 go.opentelemetry.io/otel/trace@v1.47.0 golang.org/x/net@v0.64.0"
+ARG SYFT_VERSION=1.57.2
+ARG SYFT_SUM=h1:Vm+22QHzQfwy9WBlWeGOWBSByH6dt6SEjxrfOvQZsfM=
+ARG SYFT_RAISE="golang.org/x/net@v0.64.0"
 RUN set -eu; \
     module="github.com/anchore/syft@v${SYFT_VERSION}"; \
     go mod download -json "$module" > /module.json; \
@@ -176,7 +178,7 @@ LABEL org.opencontainers.image.version="${VALVUR_VERSION}"
 # same number. A change that breaks anything on that page bumps it here and there.
 LABEL org.valvur.protocol="2"
 
-# `rm -f /var/cache/apk/*`, here and in the step that builds Checkov: apk-tools 3 writes
+# `rm -f /var/cache/apk/*`, in the one step that calls apk: apk-tools 3 writes
 # each repository's index there even under `--no-cache`, and Alpine republishes an index
 # whenever any package moves, so two builds of one tree differed on 2026-11-21 (run
 # 44916424890) and every image since Alpine 3.24 carried 3 MB of it.
@@ -194,7 +196,9 @@ LABEL org.valvur.protocol="2"
 # carries, so a moved base drops it, and one for a package the base lacks. Alpine keeps one
 # version of a package, so a later one there stops this step too, and the raise moves with
 # it. Before any other package is installed. `tests/test_alpine_raise.py` runs this step.
-ARG ALPINE_RAISE="busybox=1.37.0-r32 busybox-binsh=1.37.0-r32 krb5-libs=1.22.3-r0 libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 sqlite-libs=3.54.1-r0 ssl_client=1.37.0-r32 zlib=1.4-r0"
+# `--no-logfile`: Alpine 3.24's apk-tools 3 appends each call, with the time it ran, to
+# the base's `/var/log/apk.log`, the one file two builds of one tree then differed in.
+ARG ALPINE_RAISE="busybox=1.37.0-r32 busybox-binsh=1.37.0-r32 libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 sqlite-libs=3.54.1-r0 ssl_client=1.37.0-r32 zlib=1.4-r0"
 RUN set -eu; \
     for raise in ${ALPINE_RAISE}; do \
       name="${raise%%=*}"; \
@@ -206,18 +210,36 @@ RUN set -eu; \
     done; \
     apk add --no-logfile --no-cache ${ALPINE_RAISE}; \
     rm -f /var/cache/apk/*
+# Only the packages valvur loads (R44.11, D81ac). 22 of the 51 findings that 1.6.2 answered
+# were in krb5-libs, which the image held for one reason: CPython's `nis` module links
+# libtirpc and libnsl, and libtirpc links Kerberos. Nothing in the image imports `nis`
+# (measured: not Checkov, not valvur, not the standard library), and Python 3.13 removed it.
+# So the module goes, and with it the nine packages that hung from it. The base names its
+# libraries through one virtual package, `.python-rundeps`. The ones that stay are named
+# here instead, from what is already installed (`--no-network`), and the virtual is dropped.
+# `musl-utils` goes too, and `scanelf` with it: four programs (`getconf`, `getent`, `iconv`,
+# `ldconfig`) and the ELF scanner the base's build used. The end-to-end suite passes without
+# them, and `ctypes.util.find_library` answers as it did with them: nothing, on musl.
+# A package's bytes remain in the base's layer; its files are gone from the image, which
+# is what the image gate reads. `.github/image-packages.txt` names what the image holds,
+# and `tests/test_image_packages.py` holds the image to it.
+RUN rm -f /usr/local/lib/python3.12/lib-dynload/nis.cpython-312-*.so \
+ && apk add --no-logfile --no-network gdbm libbz2 libcrypto3 libffi libncursesw libpanelw \
+        libssl3 libuuid readline sqlite-libs xz-libs zlib \
+ && apk del --no-logfile --no-network .python-rundeps musl-utils \
+ && rm -f /var/cache/apk/*
 
 COPY --from=gitleaks /gitleaks               /usr/local/bin/gitleaks
 COPY --from=trivy    /trivy                   /usr/local/bin/trivy
 COPY --from=osv      /osv-scanner             /usr/local/bin/osv-scanner
 COPY --from=syft     /syft                    /usr/local/bin/syft
 COPY --from=opengrep /opengrep                /usr/local/bin/opengrep
-# Opengrep is one file that unpacks its core under XDG_CACHE_HOME and runs it from
-# there: 239 MB, on every scan, which needed an executable /tmp for every tool in
-# the Scan Container. Unpacked once here instead, read-only at run time, and the
-# adapter points XDG_CACHE_HOME at it, so /tmp is noexec for all (D54a).
-RUN XDG_CACHE_HOME=/opt/opengrep /usr/local/bin/opengrep --version \
- && chmod -R a+rX /opt/opengrep
+# Until 2.0.0 Opengrep was one file that unpacked 239 MB of itself under XDG_CACHE_HOME,
+# and this image unpacked it here once, so that /tmp could be noexec for every tool
+# (D54a). 2.0.0 is a native binary and unpacks nothing (R53.4): /tmp is noexec all the
+# same, and the image is 139 MB smaller. The directory stays, empty, because a 1.6.x
+# shim running this image still points XDG_CACHE_HOME at it.
+RUN mkdir -p /opt/opengrep && chmod a+rX /opt/opengrep
 
 # Checkov is Python, and the only Scanner that is. It goes into its own virtual
 # environment, hash-locked (task 23.4.1): `requirements-checkov.txt` pins every one
@@ -230,9 +252,15 @@ RUN XDG_CACHE_HOME=/opt/opengrep /usr/local/bin/opengrep --version \
 # package, every hash — and because it carries one deliberate override
 # (`requirements-checkov.overrides`): Checkov pins an asteval with two sandbox-escape
 # advisories, and the lock ships the fixed release instead; pip's resolver would
-# refuse the pair, and the lock is the resolution. No compiler is kept. Before our
-# own files, so that editing a Check or a rule rebuilds only the layers below and
-# never this one.
+# refuse the pair, and the lock is the resolution. Before our own files, so that
+# editing a Check or a rule rebuilds only the layers below and never this one.
+#
+# From wheels alone, with no compiler (R44.10, D81ab). Until then this step added
+# `gcc`, `musl-dev` and `libffi-dev` at whatever version Alpine held that day, and a
+# package compiled here would have differed between two builds of one tree. Measured
+# 2026-11-22: every package in the lock has a musl wheel for both architectures, and
+# the lock holds its hash. `--only-binary=:all:` makes a later one without a wheel
+# fail the build, instead of compiling in silence.
 #
 # Bytecode is compiled here and kept (28.2.1). Until then the layer ended by
 # deleting every `__pycache__` under `/opt/checkov` and `/usr/local` — and the
@@ -251,17 +279,12 @@ RUN XDG_CACHE_HOME=/opt/opengrep /usr/local/bin/opengrep --version \
 # `--no-compile`: pip writes timestamp-mode `.pyc` as it installs, and compileall
 # without `-f` reads their header, finds them "current" and leaves them — which is
 # how the first two fixes changed nothing (measured: flags 0, mtime = wall clock).
-# `--no-logfile`: Alpine 3.24's apk-tools 3 appends each call, with the time it ran, to
-# the base's `/var/log/apk.log`, the one file two builds of one tree then differed in.
 COPY requirements-checkov.txt /opt/checkov-requirements.txt
-RUN apk add --no-logfile --no-cache --virtual .build gcc musl-dev libffi-dev \
- && python3 -m venv --without-pip /opt/checkov \
+RUN python3 -m venv --without-pip /opt/checkov \
  && pip --python /opt/checkov/bin/python install --no-cache-dir --no-deps --no-compile \
-        --require-hashes -r /opt/checkov-requirements.txt \
+        --only-binary=:all: --require-hashes -r /opt/checkov-requirements.txt \
  && test -x /opt/checkov/bin/checkov \
  && ln -s /opt/checkov/bin/checkov /usr/local/bin/checkov \
- && apk del --no-logfile .build \
- && rm -f /var/cache/apk/* \
  && PYTHONHASHSEED=0 /opt/checkov/bin/python -m compileall -q -f --invalidation-mode unchecked-hash /opt/checkov/lib
 
 # zizmor (R4.2, ADR-0023) audits GitHub Actions workflows. One package, a static
@@ -332,7 +355,11 @@ ENV VALVUR_IN_IMAGE=1
 # capability dropped, so it must be writable by anyone, sticky as /tmp is. Under
 # WORKDIR alone it was 10001's and 755, and a large Snapshot could not be unpacked.
 RUN mkdir -p /workspace && chmod 1777 /workspace
-RUN adduser -D -u 10001 valvur
+# `adduser` writes the day it ran into `/etc/shadow`, as the account's last password
+# change: the one file, with Alpine's index, in which `v1.6.2` rebuilt a day later
+# differed from the image published (R44.10). Blanked, which means no password ageing.
+RUN adduser -D -u 10001 valvur \
+ && sed -i -E 's/^(valvur:[^:]*):[0-9]+:/\1::/' /etc/shadow
 USER 10001:10001
 WORKDIR /workspace
 # No ENTRYPOINT: the shim names a specific scanner binary per adapter, and a

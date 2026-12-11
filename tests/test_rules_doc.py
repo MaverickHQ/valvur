@@ -56,11 +56,13 @@ def test_each_rule_has_its_counts_its_precision_and_its_state():
         valvur_d=_row(inventory=True, unjudged=5),
         vendored_e=_row(tp=2, new=0, vendored=True)))
 
-    assert _line(page, "valvur.a").endswith("| 9 / 0 | 0 / 0 | 0 / 3 | 0 / 0 | 0.75 | active |")
+    assert _line(page, "valvur.a").endswith(
+        "| 9 / 0 | 0 / 0 | 0 / 3, unmeasured there | 0 / 0 | 0.75 | active |")
     # Nothing in the three places to measure it on: said so, never shown as perfect.
     assert _line(page, "valvur.b").endswith(
-        "| 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | - | active, unmeasured |")
-    assert "| 0 / 2, 4 unjudged | 0 / 0 | 0.333 | inventory: R29.3: precision 0.333" in \
+        "| 0 / 0 | 0 / 0 | unmeasured there | 0 / 0 | - | active, unmeasured |")
+    assert ("| 0 / 2, unmeasured there, 4 unjudged | 0 / 0 | 0.333 | inventory: R29.3: "
+            "precision 0.333") in \
         _line(page, "valvur.c")
     assert _line(page, "valvur.d").endswith("| inventory: a sink to review (D47a) |")
     # A vendored rule whose every true positive repeats one of valvur's own lines.
@@ -112,4 +114,41 @@ def test_track_9_is_a_column_of_its_own():
     page = _doc().render(_measured(valvur_llm=row))
 
     assert "| track 1 | track 2 | corpus | track 9 |" in page
-    assert _line(page, "valvur.llm").endswith("| 0 / 0 | 0 / 0 | 0 / 0 | 30 / 0 | 1.0 | active |")
+    assert _line(page, "valvur.llm").endswith(
+        "| 0 / 0 | 0 / 0 | unmeasured there | 30 / 0 | 1.0 | active |")
+
+
+def _other(scanner: str, rule: str, tp: int, fp: int) -> dict:
+    return {"scanner": scanner, "rule": rule,
+            "corpus": {"findings": tp + fp, "judged": tp + fp, "tp": tp, "fp": fp,
+                       "sampled": False},
+            "planted": {"tp": 0, "fp": 0}}
+
+
+def test_a_rule_kept_active_by_a_recorded_decision_says_so_on_its_row():
+    """R53.8: a rule under the bar that stays active is the one row a reader would take
+    for a mistake, so the page says it is a decision, in the note where an inventory
+    row says it is inventory."""
+    doc = _doc()
+    measured = {**_measured(), "others": [_other("zizmor", "template-injection", 0, 20),
+                                          _other("zizmor", "cache-poisoning", 8, 11),
+                                          _other("zizmor", "artipacked", 25, 0)]}
+
+    page = doc.render(measured, {("zizmor", "template-injection"): doc.KEPT,
+                                 ("zizmor", "cache-poisoning"): "everywhere"})
+
+    assert _line(page, "template-injection").endswith(
+        "| active by a recorded decision, though under the bar on maintained code |")
+    assert _line(page, "cache-poisoning").endswith(
+        "| inventory: under the bar on maintained code |")
+    assert _line(page, "artipacked").endswith("| |")
+
+
+def test_the_page_names_the_two_rules_the_owner_kept_active():
+    doc = _doc()
+
+    assert {rule for rule, where in doc.tier_rows().items() if where == doc.KEPT} == {
+        ("zizmor", "dangerous-triggers"), ("zizmor", "template-injection")}
+    page = PAGE.read_text(encoding="utf-8")
+    for rule in ("dangerous-triggers", "template-injection"):
+        assert "active by a recorded decision" in _line(page, rule)

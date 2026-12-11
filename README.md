@@ -1,15 +1,15 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
-  <img src="docs/logo-light.svg" alt="valvur" width="280">
-</picture>
+<img src="docs/images/social-preview.gif" width="100%" alt="valvur, the offline security scanner. A terminal plays four of its screens: a check before an install that flags a name one character from requests and a name no registry has; the findings ranked first in a project an agent wrote, in its instruction files; the gate failing on a package published as malicious; and what a scan sent anywhere, left this machine: nothing">
 
-**Offline security scanning for AI-generated code.**<br>
-Seven open-source scanners and AI-specific checks, in one command and one ranked report.
+**Left this machine: nothing.**
+
+Offline security scanning for AI-generated code. Seven open-source scanners and valvur's own checks for what agents write, in one request, one container with no network interface, and one ranked report. No account, no API key, no telemetry.
 
 [![PyPI](https://img.shields.io/pypi/v/valvur)](https://pypi.org/project/valvur/) [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](https://pypi.org/project/valvur/) [![CI](https://github.com/MaverickHQ/valvur/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MaverickHQ/valvur/actions/workflows/ci.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/MaverickHQ/valvur/badge)](https://scorecard.dev/viewer/?uri=github.com/MaverickHQ/valvur) [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue)](LICENSE)
 <br><sub>Scorecard's Code-Review, Branch-Protection and Contributors checks need a second maintainer; valvur has one ([MAINTAINERS.md](MAINTAINERS.md)).</sub>
+
+[Why](#why-valvur) · [What it finds](#what-it-finds) · [How it works](#how-it-works) · [Measured](#measured-not-claimed) · [Use it](#use-it) · [What it does not do](#what-it-does-not-do) · [Platforms](#platforms) · [Privacy](#privacy) · [Documentation](#documentation)
 
 </div>
 
@@ -17,8 +17,6 @@ Seven open-source scanners and AI-specific checks, in one command and one ranked
 
 **In Claude Code:** `/plugin marketplace add MaverickHQ/valvur`, then `/plugin install valvur@valvur`, and ask it to scan the project.<br>
 **From a terminal,** with Docker or Podman running: `uvx valvur scan`.
-
-![valvur scans a project whose lockfile pins a package published as malicious, and lists the findings](docs/demo.svg)
 
 ## Why valvur
 
@@ -55,6 +53,14 @@ Seven open-source scanners and AI-specific checks, in one command and one ranked
 | **CI workflows** | unpinned actions, write permissions, template injection | zizmor |
 | **Licences and SBOM** | a missing or contradictory project licence; a CycloneDX SBOM when asked for | valvur's `licence-file` Check, Syft |
 
+**Listed for review, not active.** A rule that is wrong more often than right on maintained
+code is not silenced. Its Findings stay in `findings.json`, marked `inventory`, and
+`SUMMARY.md` counts them under *Listed for review*; they do not make the verdict `findings`
+and do not fail the gate. A private key, a JWT or a generic high-entropy string under a test,
+fixture, example or documentation path is listed for review too: valvur cannot tell a fixture
+key from a real one in the same place. A key in a provider's own format is active wherever it
+is. Which rules, and each one's measurement: [`docs/RULES.md`](docs/RULES.md).
+
 What it checks, rule by rule, and what it cannot see: [how valvur works](docs/HOW-IT-WORKS.md).
 
 ## How it works
@@ -83,22 +89,22 @@ an uninspected ecosystem or a Scanner that did not finish cannot support it, and
 
 How much of what valvur claims it finds is measured as **the Score**: nine tracks scored
 by the OWASP Benchmark's formula, with a ratchet that no change may fall more than two
-points under. It is **74.1** out of 100, the same on Linux and on macOS.
+points under. It is **76.8** out of 100, the same on Linux and on macOS.
 
 | track | what it holds | score |
 |---|---|---|
-| sast-python | the OWASP Benchmark for Python | 40.9 |
-| sast-js | valvur's JavaScript twins: ten weaknesses, vulnerable and fixed | 55.0 |
+| sast-python | the OWASP Benchmark for Python, and one generated category | 39.1 |
+| sast-js | valvur's JavaScript twins: twelve weaknesses, vulnerable and fixed | 54.2 |
 | secrets | ten formats, in files and in history | 100.0 |
 | dependencies | lockfiles pinned to vulnerable versions; known-malicious packages | 100.0 |
 | package-reality | nonexistent, near-miss and malicious names | 100.0 |
 | agent-configuration | planted directives and hidden Unicode, against real files | 94.3 |
 | infrastructure | Terraform, Kubernetes, Dockerfile and Actions faults | 95.0 |
-| real-code-precision | 48 maintained projects, every finding labelled by hand | 2.3 |
+| real-code-precision | 48 maintained projects, every finding labelled by hand | 29.4 |
 | llm-output | model output reaching code, a shell, a query or the DOM: generated twins and five published advisories | 79.0 |
 
-Track 8 is precision on maintained code, where almost nothing is a vulnerability: 3 of its
-171 findings are real. Track 9 measures the rules for model output reaching a sink: they
+Track 8 is precision on maintained code, where almost nothing is a vulnerability: 4 of its
+16 active findings are real, and 147 more are listed for review. Track 9 measures the rules for model output reaching a sink: they
 catch 30 of 34 generated flows with no false alarm, and none of five published advisories
 in LangChain, LlamaIndex and Vanna, whose flows each cross a function. Each rule's
 precision is in [`docs/RULES.md`](docs/RULES.md), and the method, the gates and what
@@ -208,6 +214,7 @@ it ([how](docs/HOW-IT-WORKS.md#1-it-cannot-exfiltrate-your-code-and-you-can-veri
 | [CI](docs/CI.md) | the gate, the GitHub Action and the image in a pipeline |
 | [Evaluating valvur](docs/EVALUATING.md) | the audit: the Score, the gates and the limits |
 | [Rules](docs/RULES.md) | each static-analysis rule's measured precision |
+| [CWE and OWASP](docs/OWASP-MAPPING.md) | the identifiers each rule is mapped to, and the categories none is |
 | [Air-gapped use](docs/AIR-GAPPED.md) | mirrors for every data source |
 | [Every document](docs/README.md) | the protocol, the decisions, releasing and the records |
 
@@ -222,6 +229,9 @@ it ([how](docs/HOW-IT-WORKS.md#1-it-cannot-exfiltrate-your-code-and-you-can-veri
 - **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md) has the setup and the short list of
   what is refused on principle. [MAINTAINERS.md](MAINTAINERS.md) says who maintains valvur,
   one person today, and what you can rely on. There is no paid tier and no support contract.
+- **How the project is doing:** [the health record](https://github.com/MaverickHQ/valvur/issues?q=is%3Aissue+is%3Aopen+in%3Atitle+%22valvur+health%22+author%3Aapp%2Fgithub-actions),
+  one issue a daily workflow rewrites from recorded runs: the Score by track, what the
+  nightly found in the published image, the mutation score and time to heal.
 
 ## Licence
 

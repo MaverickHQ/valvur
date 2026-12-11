@@ -8,6 +8,109 @@ break things, and has.
 
 ## [Unreleased]
 
+### Added
+
+- **A gate on what a pull request adds.** `valvur gate --new-since REF` fails only on
+  findings REF does not already have. valvur scans REF's tree itself, read with git's
+  plumbing and never checked out, keeps that result in its cache and compares by
+  fingerprint: there is no baseline file to commit. An incomplete scan and a lapsed
+  suppression still fail, and two scans that did not use the same image, Profile and data
+  are not compared. `valvur scan --ref REF --out DIR` is the scan it runs.
+  [`docs/CI.md`](docs/CI.md) has the pipeline and the two limits.
+- **A project's own VEX.** `.security-scan.toml` may name an OpenVEX document and a date it
+  is accepted until, as `[[vex]]`. A statement that a dependency is not affected, with its
+  reason, or has the fix, suppresses that finding, which says so with the document's
+  author and time. valvur reads no document that is not named, and writes none.
+- **Ranking reads a declaration.** `[[context]]` says a path is internet-facing or holds
+  sensitive data, and a finding under it ranks ahead of the others in its own tier. It is
+  the project's statement, and `REMEDIATION.md` calls it a declaration: valvur does not
+  work out what is reachable.
+- **A dependency finding names every lockfile it was found through,** as `paths`, in
+  `findings.json`, in SARIF and in the `findings` reply. It named the first and dropped
+  the others, so fixing the one named left the finding in place.
+- **Every finding names the CWE and the OWASP categories its rule is mapped to,** as `cwe`
+  and `owasp`: in `findings.json`, in SARIF as taxonomies, relationships and tags, and in
+  the `findings` reply. The lists are the OWASP Top 10:2025, the Top 10 for LLM
+  Applications 2025 and the Top 10 for Agentic Applications 2026, each read from OWASP's
+  own pages on 2026-11-23. A dependency finding takes the CWE its advisory gives.
+  `valvur findings --owasp A05:2025` lists a category's, and `SUMMARY.md` counts by
+  category once there is more than one. A mapping says where a finding sorts in a
+  taxonomy other tools use. It is not a statement of what valvur detects.
+  [`docs/OWASP-MAPPING.md`](docs/OWASP-MAPPING.md) lists every rule beside its
+  identifiers, and each list's categories that none is mapped to.
+- **Guides for DefectDojo and Dependency-Track,** each showing your own pipeline's step
+  with your own token and what arrives, measured against the tool itself:
+  [`docs/DEFECTDOJO.md`](docs/DEFECTDOJO.md) and
+  [`docs/DEPENDENCY-TRACK.md`](docs/DEPENDENCY-TRACK.md). valvur uploads nothing.
+
+### Changed
+
+- **The README opens on valvur's own output.** Its header is four screens of the CLI,
+  recorded by `scripts/media/capture.py` on the acceptance set and set by
+  `scripts/media/compose.py`: a check before an install, the findings ranked first in a
+  project an agent wrote, the gate failing on a malicious package, and what a scan sent
+  anywhere. The logo is now two chevrons, a guard's stripes and the two v's of the name;
+  the shield and the earlier demo are gone. The Claude Code plugin carries it as its
+  icon, and the MCP Registry's entry names it from this release.
+- **The Score is 76.8, re-based from 74.1.** With rules under the bar listed for review
+  and no longer active, three tracks measure a different set and are recorded at what
+  both lanes measured: Python 39.1 from 40.9, JavaScript 54.2 from 55.0, and precision on
+  maintained code 29.4 from 2.3, where 4 of 16 active findings are real and 147 more are
+  listed for review. The other six tracks did not move.
+- **Opengrep 2.1.0, from 1.31.0, and an image 139 MB smaller.** Since 2.0.0 Opengrep is a
+  native binary that unpacks nothing, so the image no longer carries 239 MB of it unpacked.
+  The upgrade was accepted on the judged Findings and not on the Score, which had risen for
+  the wrong reason: 2.x reads `.semgrepignore` from the scanned root and never reads a file
+  named `*.min.js`, so it read less. valvur now turns both off, and on the 48 maintained
+  projects every rule reports what it reported before. Two things do change. A rule that
+  names `*.json` now applies to a file whose name starts with a dot, so a mutable git ref
+  in `.mcp.json` is reported by `valvur.pinning.mutable-git-ref` too. And taint is followed
+  into the code after a `try`: on the OWASP Benchmark for Python 14 more cases are
+  reported, 5 of them vulnerable and 9 safe, and none fewer.
+- **Checkov 3.4.14, from 3.3.29, and Syft 1.57.2, from 1.57.1.** On valvur's fixtures both
+  report what they reported: Checkov the same checks on the same resources, Syft the same
+  components. The infrastructure track is where it was.
+- **SARIF: an ignore valvur did not accept is no longer written as a suppression.** A
+  project's own ignore with no reason and no expiry (a `.trivyignore` entry, a `nosemgrep`
+  comment) leaves the finding live, and valvur wrote it as a SARIF suppression with
+  `status: rejected`, which the standard defines as not suppressed. Measured, DefectDojo
+  reads any suppression as accepted and filed that live finding as an inactive false
+  positive. The ignore is now in the result's `properties.ignoredBy`, and a `suppressions`
+  entry always means an accepted risk. `findings.json` is unchanged.
+
+### Fixed
+
+- **The image no longer records the day it was built.** `adduser` writes the day it ran
+  into `/etc/shadow`, as the account's last password change. Rebuilt a day after its
+  release, `v1.6.2`'s tree differed from the published image in two of 17,232 files: this
+  one and Alpine's index above. CI builds its two images on one day, so its check could not
+  see it. The step that makes the account now blanks the day.
+
+### Changed
+
+- **`docs/RULES.md` lists every rule that fired on real code, not valvur's own alone.**
+  Gitleaks', Checkov's and zizmor's rules each have a row with two measurements that are
+  never added together: on the 48 maintained projects of the corpus, labelled by hand, and
+  on the Score's planted cases. Checkov's and zizmor's 776 Findings there were judged for
+  the first time, 241 of them by D82b's sample: 153 true and 88 false. A rule with fewer
+  than five judged Findings on maintained code now reads *unmeasured there*. Nothing valvur
+  reports has changed: this is the measurement the next release's bar is set from.
+- **The image is built with no compiler.** The step that installs Checkov added `gcc`,
+  `musl-dev` and `libffi-dev` at whatever version Alpine held that day. Every package of
+  the Checkov and zizmor locks has a wheel for both architectures, so the three are gone,
+  and a later package with no wheel now fails the build instead of compiling in silence.
+
+### Security
+
+- **The image holds 26 Alpine packages, from 38, and no Kerberos.** On 2026-11-19 the image
+  gate blocked on 21 advisories in `krb5-libs` (run 44475786283), which the image held for
+  one reason: CPython's `nis` module links `libtirpc`, and `libtirpc` links Kerberos. Nothing in the image imports
+  `nis`. The module is gone, with `krb5-libs`, `krb5-conf`, `keyutils-libs`, `libcom_err`,
+  `libverto`, `libtirpc`, `libtirpc-conf`, `libnsl` and `libintl`, and with `musl-utils` and
+  `scanelf`, which nothing runs. `.github/image-packages.txt` names what stays, and a test
+  holds the image to it. The Score is unchanged at 74.1 (eval run 45043469158). A removed
+  package's bytes remain in the base image's layer: `SECURITY.md` says what that means.
+
 ## [1.6.3] — 2026-12-11
 
 A security release for the image. On 2026-12-10 the nightly scan of the published 1.6.2

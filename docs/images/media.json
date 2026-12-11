@@ -1,0 +1,11 @@
+{
+  "composed_by": "scripts/media/compose.py",
+  "mark": "d306ebc27893552127a0a585ddc5318cfdc2dbe8bace5edf30a1c5c519b6aa62",
+  "icon": "19e61f0a5e42bf8852d390c732f38a473b3c202f88edfc29ee614a3ef395635b",
+  "screens": {
+    "check": "544c3f13447a643b9579163e1cf2a543810e2a6ed419e31ca2999ec52244b840",
+    "findings": "2bd59ca807469436ee5ea9015e0d782e85c5d5e44b669dc60f2fb92ba81fe464",
+    "gate": "2a1e5d441ba0291d23d2101ebc122baed286f3f59b70409c794a6f1c283b676e",
+    "offline": "8cb3b1db8e47e3946c400f8895223ca9d4eda0aafc794b2a97220097a673cb17"
+  }
+}

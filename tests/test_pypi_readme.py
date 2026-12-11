@@ -63,18 +63,20 @@ def test_every_link_into_the_repository_names_a_file_at_the_release_s_tag(descri
     assert missing == []
 
 
-def test_the_picture_becomes_its_light_image(description):
-    """PyPI's page is light and its renderer keeps no `<picture>`."""
+def test_the_header_s_animation_is_served_from_the_repository(description):
+    """The header is one image on its own dark ground, so PyPI's light page shows the
+    same one GitHub does."""
     assert "<picture>" not in description and "<source" not in description
     assert re.search(r'<img src="https://raw\.githubusercontent\.com/MaverickHQ/valvur/'
-                     r'[^/]+/docs/logo-light\.svg"', description)
+                     r'[^/]+/docs/images/social-preview\.gif"', description)
 
 
 def test_github_s_readme_keeps_its_relative_links():
     """The tree's README is GitHub's, whose links the link test holds relative."""
     readme = (REPO / "README.md").read_text(encoding="utf-8")
 
-    assert "](docs/HOW-IT-WORKS.md)" in readme and "<picture>" in readme
+    assert "](docs/HOW-IT-WORKS.md)" in readme
+    assert '<img src="docs/images/social-preview.gif"' in readme
 
 
 #: The server's name in the official MCP Registry, as `mcp-publisher init` proposes it from

@@ -11,19 +11,20 @@
 #   sh scripts/verify-opengrep.sh
 set -eu
 
-VERSION="${OPENGREP_VERSION:-v1.31.0}"
+VERSION="${OPENGREP_VERSION:-v2.1.0}"
 BASE="https://github.com/opengrep/opengrep/releases/download/${VERSION}"
-# Since 1.30.2 Opengrep's release workflow runs on a branch named for the release, not
-# on `main` (read from each release's certificate, 2026-10-25): the one identity this
-# version's binaries can carry.
-IDENTITY="https://github.com/opengrep/opengrep/.github/workflows/rolling-release.yml@refs/heads/release-${VERSION}"
+# The one identity this version's binaries can carry, read from each release's
+# certificate. 1.30.2 to 1.33.1 were signed by the release workflow on a branch named for
+# the release (read 2026-10-25). 2.0.0 and 2.1.0 are signed by it on `main` again (read
+# 2026-11-24 and 2026-12-10).
+IDENTITY="https://github.com/opengrep/opengrep/.github/workflows/rolling-release.yml@refs/heads/main"
 ISSUER="https://token.actions.githubusercontent.com"
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 status=0
 
-for asset in opengrep_musllinux_x86 opengrep_musllinux_aarch64; do
+for asset in opengrep_linux_x86 opengrep_linux_aarch64; do
     echo "==> $asset"
     for suffix in "" ".cert" ".sig"; do
         curl -fsSL -o "$work/${asset}${suffix}" "${BASE}/${asset}${suffix}"

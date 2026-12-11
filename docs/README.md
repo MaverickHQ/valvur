@@ -19,6 +19,9 @@
 |---|---|
 | [Evaluating valvur](EVALUATING.md) | the audit: verification commands, the three Statuses, the Score, and what valvur does not claim |
 | [Rules](RULES.md) | each static-analysis rule's true and false positives, measured |
+| [DefectDojo](DEFECTDOJO.md) | importing `results.sarif` in your own pipeline, and what arrives, measured |
+| [Dependency-Track](DEPENDENCY-TRACK.md) | uploading `sbom.cdx.json` in your own pipeline, and what arrives, measured |
+| [CWE and OWASP](OWASP-MAPPING.md) | the identifiers each rule is mapped to, generated from the mapping, and each list's categories none is mapped to |
 | [Acceptance records](acceptance/) | each phase's exit, measured on Linux and on a Mac |
 | [Security policy](../SECURITY.md) | supported versions, and how to report a vulnerability privately |
 
@@ -41,5 +44,7 @@
 | [OpenSSF Best Practices](BEST-PRACTICES.md) | the answers to the badge's criteria |
 | [Listings](LISTING.md) | the GitHub page, and the text the plugin and power directories ask for |
 | [The MCP Registry's entry](mcp-registry/) | `server.json`, which each release moves and publishes |
+| [The README's screens](media/) | the CLI's own output on the acceptance set, as `scripts/media/capture.py` recorded it |
+| [The README's images](images/) | those screens set by `scripts/media/compose.py`: the header and the social preview; the mark, and the icon the listings show |
 | [History](history/) | closed plans, reviews and the parked path to OWASP |
 | [Changelog](../CHANGELOG.md) | what each version changed |

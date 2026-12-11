@@ -10,7 +10,7 @@ verification commands, the three Statuses, and a plain list of what valvur does 
 claim. Read that one sceptically. How much of what valvur claims it actually finds is
 measured as **the Score**: nine tracks scored by the OWASP Benchmark's formula, from
 static analysis to agent configuration, with a ratchet in `tests/eval/` that no change
-may fall under. It is **74.1** out of 100 on both lanes, from 59.3 when first measured;
+may fall under. It is **76.8** out of 100 on both lanes, from 59.3 when first measured;
 `EVALUATING.md` gives each track, and one command reproduces it.
 
 ## 1. It cannot exfiltrate your code, and you can verify it
@@ -69,8 +69,10 @@ must never fetch, `fetch = "never"` turns every fetch off, and
     OpenAI, Gemini, LangChain, litellm and ollama SDKs. On the Score's track 9 they
     catch 30 of 34 generated flows with no false alarm, and none of five published
     advisories in LLM frameworks: each of those flows crosses a function, and
-    Opengrep's taint does not follow it. They have not fired on real code in the
-    48-project corpus.
+    Opengrep's taint does not follow it. So when a project calls a model and valvur
+    lists a sink to review with no flow reported between them, `SUMMARY.md` says so
+    under *What valvur could not read*: a note about valvur's reach, which does not
+    change the verdict. They have not fired on real code in the 48-project corpus.
   - Since R25, **taint rules from request data**: for Python, command and code
     injection, path traversal and open redirects, with insecure cookies and XXE by
     pattern; for JavaScript, SQL and command injection, path traversal and SSRF. On
@@ -80,10 +82,11 @@ must never fetch, `fetch = "never"` turns every fetch off, and
   - GitLab's four were each shipped because they met a measured bar (D29), out of 106
     whose licences allowed it: Python's weak `random`, string-built SQL and unsafe
     `yaml.load`, and JavaScript's `eval` of an expression.
-  - On the Score's track 1, the OWASP Benchmark for Python, this is **40.9** out of
-    100: the true-positive rate minus the false-positive rate, averaged over its 14
-    categories, of which 10 find something. On track 2, valvur's JavaScript twins, it
-    is **55.0**. That is the claim; the checks above carry this section.
+  - On the Score's track 1, the OWASP Benchmark for Python, this is **39.1** out of
+    100: the true-positive rate minus the false-positive rate, averaged over 15
+    categories, the benchmark's 14 and one generated, of which 9 find something. On
+    track 2, valvur's JavaScript twins, it is **54.2**. That is the claim; the checks
+    above carry this section.
 
 What is covered, and what is not, is stated on every scan rather than left to infer:
 

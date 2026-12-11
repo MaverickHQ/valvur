@@ -17,7 +17,7 @@ import re
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-#: The README's first screen, in lines, as `test_demo.py` counts it.
+#: The README's first screen, in lines, as `test_media_images.py` counts it.
 FIRST_SCREEN = 24
 #: What D58b allows: the read-only tools, `scan` and `scan_cancel`. Never `update`.
 ALLOWED = {"check_package", "findings", "scan_status", "doctor", "scan", "scan_cancel"}
