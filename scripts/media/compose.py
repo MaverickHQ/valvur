@@ -8,6 +8,8 @@ changes no character of a screen. It writes:
     docs/images/social-preview.gif  1280x640, the pane playing the reel: the README's header
     docs/images/social-preview.png  the same on its first screen: Settings > Social preview
     docs/images/logo.svg            the mark alone
+    docs/images/icon.png            the mark on the header's ground, square: a listing's icon
+    plugins/valvur/icon.png         the same bytes: the plugin's manifest names a path inside it
     docs/images/media.json          the screens these were composed from, by SHA-256
 
 On a Mac, for its Avenir Next and Menlo, with Pillow:
@@ -28,6 +30,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent.parent
 MEDIA = REPO / "docs" / "media"
 OUT = REPO / "docs" / "images"
+#: The Claude Code plugin, whose manifest names its icon by a path inside the plugin.
+PLUGIN = REPO / "plugins" / "valvur"
 
 AVENIR = "/System/Library/Fonts/Avenir Next.ttc"
 MENLO = "/System/Library/Fonts/Menlo.ttc"
@@ -45,6 +49,9 @@ MARK = (((15, 18), (48, 50), (81, 18)), ((15, 47), (48, 79), (81, 47)))
 MARK_STROKE = 12
 #: The mark's side in the header, and the gap between it and the name.
 MARK_PX, MARK_GAP = 84, 22
+#: The icon: its side, the part of it the mark's own square takes, and its corners'
+#: radius as a part of the side. A directory may crop it to a circle.
+ICON_PX, ICON_MARK, ICON_ROUND = 512, 0.70, 0.22
 
 #: The reel, in order: (screen, milliseconds on the pane). The first is the still.
 REEL = [("check", 5200), ("findings", 4200), ("gate", 4200), ("offline", 3600)]
@@ -143,11 +150,24 @@ def logo_svg() -> str:
 
 
 def manifest() -> dict:
-    """What the images were composed from: the mark and each screen of the reel, by
-    SHA-256."""
+    """What the images were composed from, by SHA-256: the mark and each screen of the
+    reel; and the icon as written, which the listings name or carry."""
     return {"composed_by": "scripts/media/compose.py",
             "mark": hashlib.sha256(logo_svg().encode()).hexdigest(),
+            "icon": hashlib.sha256((OUT / "icon.png").read_bytes()).hexdigest(),
             "screens": {name: digest(name) for name, _ in REEL}}
+
+
+def placed(side: float) -> tuple[list[list[tuple[float, float]]], float]:
+    """The mark's strokes in an icon of `side`, and half their width: the mark reduced
+    to `ICON_MARK` of the square and set on its centre."""
+    scale = ICON_MARK * side / 96
+    xs = [x for chevron in MARK for x, _ in chevron]
+    ys = [y for chevron in MARK for _, y in chevron]
+    left = side / 2 - scale * (min(xs) + max(xs)) / 2
+    top = side / 2 - scale * (min(ys) + max(ys)) / 2
+    return ([[(left + scale * x, top + scale * y) for x, y in chevron] for chevron in MARK],
+            MARK_STROKE * scale / 2)
 
 
 def _font(path: str, size: int, index: int = 0):
@@ -167,6 +187,23 @@ def mark(side: int):
     half = MARK_STROKE * scale / 2
     for chevron in MARK:
         points = [(x * scale, y * scale) for x, y in chevron]
+        draw.line(points, fill=COLOURS["accent"], width=round(2 * half), joint="curve")
+        for x, y in points:
+            draw.ellipse((x - half, y - half, x + half, y + half), fill=COLOURS["accent"])
+    return image.resize((side, side), Image.Resampling.LANCZOS)
+
+
+def icon(side: int = ICON_PX):
+    """The icon: the mark on the header's ground, in a square with round corners. Drawn
+    four times the size and reduced, as the mark is."""
+    from PIL import Image, ImageDraw  # deferred: the tests read this module without Pillow
+
+    big = 4 * side
+    image = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    draw.rounded_rectangle((0, 0, big - 1, big - 1), radius=round(ICON_ROUND * big), fill=BG)
+    chevrons, half = placed(big)
+    for points in chevrons:
         draw.line(points, fill=COLOURS["accent"], width=round(2 * half), joint="curve")
         for x, y in points:
             draw.ellipse((x - half, y - half, x + half, y + half), fill=COLOURS["accent"])
@@ -231,9 +268,11 @@ def main() -> int:
     frames[0].save(OUT / "social-preview.gif", save_all=True, append_images=frames[1:],
                    duration=[ms for _, ms in REEL], loop=0, disposal=1, optimize=True)
     (OUT / "logo.svg").write_text(logo_svg(), encoding="utf-8")
+    icon().save(OUT / "icon.png", optimize=True)
+    (PLUGIN / "icon.png").write_bytes((OUT / "icon.png").read_bytes())
     (OUT / "media.json").write_text(json.dumps(manifest(), indent=2) + "\n", encoding="utf-8")
     print(f"wrote social-preview.gif ({len(REEL)} screens, "
-          f"{sum(ms for _, ms in REEL) / 1000:.1f} s), .png, logo.svg and media.json "
+          f"{sum(ms for _, ms in REEL) / 1000:.1f} s), .png, logo.svg, icon.png and media.json "
           f"in {OUT.relative_to(REPO)}")
     return 0
 

@@ -18,6 +18,19 @@ limits. The website is the PyPI page until there is a documentation site.
 - **Discussions:** on, with GitHub's default categories.
 - **Social preview:** `docs/images/social-preview.png`, composed by `scripts/media/compose.py` and uploaded by the owner (GitHub's API cannot set it).
 
+## The mark, on each listing
+
+Two chevrons, one above the other: `docs/images/logo.svg` is the mark alone and
+`docs/images/icon.png` the mark on the header's ground, in a square a directory can crop
+to a circle. `scripts/media/compose.py` writes both and `tests/test_media_icon.py` holds
+them. Each directory takes the mark in its own way:
+
+- **Anthropic's plugin directory:** `icon` in the plugin's manifest, a path inside the plugin: `plugins/valvur/icon.png`, the same bytes as `docs/images/icon.png`.
+- **The MCP Registry:** `icons` in `docs/mcp-registry/server.json`, the PNG at its address on `main`. A release publishes the entry, so the registry shows it from the next one.
+- **The Actions Marketplace:** it takes no image, only one of GitHub's own icons and a colour. `MaverickHQ/valvur-action`'s `action.yml` names `chevrons-down` on `green`, and its README opens on the icon.
+- **Kiro's catalog:** the power's manifest has no field for one.
+- **The GitHub page:** the social preview, above.
+
 ## Anthropic's plugin directory: the Claude Code plugin
 
 From [`plugins/valvur/.claude-plugin/plugin.json`](../plugins/valvur/.claude-plugin/plugin.json)
@@ -29,6 +42,7 @@ and the marketplace, [`.claude-plugin/marketplace.json`](../.claude-plugin/marke
 - **Repository:** https://github.com/MaverickHQ/valvur
 - **Licence:** Apache-2.0
 - **Author:** MaverickHQ, https://github.com/MaverickHQ
+- **Icon:** `plugins/valvur/icon.png`
 - **Install:** `/plugin marketplace add MaverickHQ/valvur`, then `/plugin install valvur@valvur`
 - **Privacy:** valvur collects nothing. [README, Privacy](../README.md#privacy)
 - **Support:** https://github.com/MaverickHQ/valvur/issues

@@ -2022,7 +2022,16 @@ The workflows and `release.yml` stay the owner's to approve, in manual approve m
     gone. **The mark is two chevrons, one above the other,** a guard's stripes and the
     two v's of the name: the owner's pick of six drawn into the header on 2026-12-11.
     `compose.py` holds its strokes, draws it beside the name and writes it alone as
-    `docs/images/logo.svg`; `media.json` names it too, and a test holds the file to it. The README is 244 lines
+    `docs/images/logo.svg`; `media.json` names it too, and a test holds the file to it.
+    **The mark on the listings** (the owner, 2026-12-11: the plugin's listing, the
+    registry and the action too): `docs/images/icon.png`, the mark on the header's
+    ground in a square of 512 whose strokes keep inside a circle's crop, 24 KB. The
+    plugin's manifest names its own copy (`icon`, which `claude plugin validate
+    --strict` passes); the MCP Registry's entry names the file on `main` (`icons`,
+    valid against the registry's schema of 2025-12-11, shown from the next release);
+    the Actions Marketplace takes no image, so `MaverickHQ/valvur-action` names
+    GitHub's `chevrons-down` on green in its own pull request; Kiro's manifest has no
+    field for one. `tests/test_media_icon.py` holds these. The README is 244 lines
     of its 250. **The owner's:** upload `docs/images/social-preview.png` in Settings,
     General, Social preview (GitHub's API cannot).
 

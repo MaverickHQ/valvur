@@ -45,6 +45,6 @@
 | [Listings](LISTING.md) | the GitHub page, and the text the plugin and power directories ask for |
 | [The MCP Registry's entry](mcp-registry/) | `server.json`, which each release moves and publishes |
 | [The README's screens](media/) | the CLI's own output on the acceptance set, as `scripts/media/capture.py` recorded it |
-| [The README's images](images/) | those screens set by `scripts/media/compose.py`: the header and the social preview |
+| [The README's images](images/) | those screens set by `scripts/media/compose.py`: the header and the social preview; the mark, and the icon the listings show |
 | [History](history/) | closed plans, reviews and the parked path to OWASP |
 | [Changelog](../CHANGELOG.md) | what each version changed |
