@@ -7,6 +7,7 @@ changes no character of a screen. It writes:
 
     docs/images/social-preview.gif  1280x640, the pane playing the reel: the README's header
     docs/images/social-preview.png  the same on its first screen: Settings > Social preview
+    docs/images/logo.svg            the mark alone
     docs/images/media.json          the screens these were composed from, by SHA-256
 
 On a Mac, for its Avenir Next and Menlo, with Pillow:
@@ -37,6 +38,13 @@ NAME = "valvur"
 BESIDE = "the offline security scanner"
 UNDER = "Seven scanners. One ranked report. Nothing leaves your machine."
 TAGS = ["offline", "mcp", "claude-code", "kiro", "docker", "podman", "sarif", "sbom"]
+
+#: The mark, in a square of 96: two chevrons, one above the other. A guard's stripes,
+#: and the two v's of the name (the owner's pick of six, 2026-12-11).
+MARK = (((15, 18), (48, 50), (81, 18)), ((15, 47), (48, 79), (81, 47)))
+MARK_STROKE = 12
+#: The mark's side in the header, and the gap between it and the name.
+MARK_PX, MARK_GAP = 84, 22
 
 #: The reel, in order: (screen, milliseconds on the pane). The first is the still.
 REEL = [("check", 5200), ("findings", 4200), ("gate", 4200), ("offline", 3600)]
@@ -121,9 +129,24 @@ def digest(name: str) -> str:
     return hashlib.sha256((MEDIA / f"{name}.txt").read_bytes()).hexdigest()
 
 
+def logo_svg() -> str:
+    """The mark alone, as `docs/images/logo.svg`: the same strokes the header is drawn with."""
+    accent = "#{:02X}{:02X}{:02X}".format(*COLOURS["accent"])
+    paths = "".join(
+        '<path d="M{} {} L{} {} L{} {}"/>'.format(*(n for point in chevron for n in point))
+        for chevron in MARK)
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" '
+            'role="img" aria-label="valvur">\n'
+            "<!-- Written by scripts/media/compose.py; do not edit by hand. -->\n"
+            f'<g fill="none" stroke="{accent}" stroke-width="{MARK_STROKE}" '
+            f'stroke-linecap="round" stroke-linejoin="round">{paths}</g>\n</svg>\n')
+
+
 def manifest() -> dict:
-    """What the images were composed from: each screen of the reel, by SHA-256."""
+    """What the images were composed from: the mark and each screen of the reel, by
+    SHA-256."""
     return {"composed_by": "scripts/media/compose.py",
+            "mark": hashlib.sha256(logo_svg().encode()).hexdigest(),
             "screens": {name: digest(name) for name, _ in REEL}}
 
 
@@ -131,6 +154,23 @@ def _font(path: str, size: int, index: int = 0):
     from PIL import ImageFont  # deferred: the tests read this module without Pillow
 
     return ImageFont.truetype(path, size, index=index)
+
+
+def mark(side: int):
+    """The mark at `side` pixels, drawn four times the size and reduced, so its round
+    ends and joins are smooth."""
+    from PIL import Image, ImageDraw  # deferred: the tests read this module without Pillow
+
+    scale = 4 * side / 96
+    image = Image.new("RGBA", (4 * side, 4 * side), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    half = MARK_STROKE * scale / 2
+    for chevron in MARK:
+        points = [(x * scale, y * scale) for x, y in chevron]
+        draw.line(points, fill=COLOURS["accent"], width=round(2 * half), joint="curve")
+        for x, y in points:
+            draw.ellipse((x - half, y - half, x + half, y + half), fill=COLOURS["accent"])
+    return image.resize((side, side), Image.Resampling.LANCZOS)
 
 
 def pane(text: str, width: int, height: int):
@@ -163,8 +203,10 @@ def frame(name: str):
     image = Image.new("RGB", (W, H), BG)
     draw = ImageDraw.Draw(image)
     title = _font(AVENIR, 92, AVENIR_BOLD)
-    draw.text((80, 44), NAME, font=title, fill=TEXT)
-    draw.text((80 + draw.textlength(NAME, font=title) + 18, 90), BESIDE,
+    sign, left = mark(MARK_PX), 80 + MARK_PX + MARK_GAP
+    image.paste(sign, (80, 52), sign)
+    draw.text((left, 44), NAME, font=title, fill=TEXT)
+    draw.text((left + draw.textlength(NAME, font=title) + 18, 90), BESIDE,
               font=_font(AVENIR, 34, AVENIR_DEMI), fill=COLOURS["accent"])
     draw.text((82, 160), UNDER, font=_font(AVENIR, 30, AVENIR_MEDIUM), fill=MUTED)
     small, x = _font(MENLO, 19), 80
@@ -188,9 +230,10 @@ def main() -> int:
                                    dither=Image.Dither.NONE) for name, _ in REEL]
     frames[0].save(OUT / "social-preview.gif", save_all=True, append_images=frames[1:],
                    duration=[ms for _, ms in REEL], loop=0, disposal=1, optimize=True)
+    (OUT / "logo.svg").write_text(logo_svg(), encoding="utf-8")
     (OUT / "media.json").write_text(json.dumps(manifest(), indent=2) + "\n", encoding="utf-8")
     print(f"wrote social-preview.gif ({len(REEL)} screens, "
-          f"{sum(ms for _, ms in REEL) / 1000:.1f} s), .png and media.json "
+          f"{sum(ms for _, ms in REEL) / 1000:.1f} s), .png, logo.svg and media.json "
           f"in {OUT.relative_to(REPO)}")
     return 0
 

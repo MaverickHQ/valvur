@@ -126,3 +126,26 @@ def test_the_readme_opens_on_the_animation_and_names_no_image_that_is_not_there(
     for target in re.findall(r'(?:src|srcset)="([^"]+)"|!\[[^\]]*\]\(([^)\s]+)\)', readme):
         path = target[0] or target[1]
         assert path.startswith("https://") or (REPO / path).is_file(), path
+
+
+def test_the_mark_is_two_chevrons_one_above_the_other():
+    """The owner's pick, 2026-12-11: a guard's stripes, and the two v's of the name. It is
+    one colour and two strokes, so it holds at 16 pixels."""
+    compose = _load("compose")
+    svg = compose.logo_svg()
+
+    assert svg.startswith('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"')
+    assert re.findall(r'<path d="([^"]+)"', svg) == ["M15 18 L48 50 L81 18",
+                                                    "M15 47 L48 79 L81 47"]
+    assert svg.count('stroke-linecap="round"') == svg.count('stroke-linejoin="round"') == 1
+    assert 'role="img" aria-label="valvur"' in svg
+
+
+def test_the_committed_mark_is_the_one_the_header_is_composed_with():
+    compose = _load("compose")
+    committed = (IMAGES / "logo.svg").read_text(encoding="utf-8")
+
+    assert committed == compose.logo_svg()
+    assert json.loads((IMAGES / "media.json").read_text(encoding="utf-8"))["mark"] == \
+        hashlib.sha256(committed.encode()).hexdigest()
+

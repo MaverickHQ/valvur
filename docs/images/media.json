@@ -1,5 +1,6 @@
 {
   "composed_by": "scripts/media/compose.py",
+  "mark": "d306ebc27893552127a0a585ddc5318cfdc2dbe8bace5edf30a1c5c519b6aa62",
   "screens": {
     "check": "544c3f13447a643b9579163e1cf2a543810e2a6ed419e31ca2999ec52244b840",
     "findings": "2bd59ca807469436ee5ea9015e0d782e85c5d5e44b669dc60f2fb92ba81fe464",

@@ -2019,7 +2019,10 @@ The workflows and `release.yml` stay the owner's to approve, in manual approve m
     under it, the pane. `docs/images/social-preview.gif` is 174 KB and the still 69 KB;
     `media.json` names the screens they were made from, and a test holds it to them.
     The shield, both logo files, `docs/demo.svg` and the two scripts that made them are
-    gone: the name is the mark and the product is the picture. The README is 244 lines
+    gone. **The mark is two chevrons, one above the other,** a guard's stripes and the
+    two v's of the name: the owner's pick of six drawn into the header on 2026-12-11.
+    `compose.py` holds its strokes, draws it beside the name and writes it alone as
+    `docs/images/logo.svg`; `media.json` names it too, and a test holds the file to it. The README is 244 lines
     of its 250. **The owner's:** upload `docs/images/social-preview.png` in Settings,
     General, Social preview (GitHub's API cannot).
 

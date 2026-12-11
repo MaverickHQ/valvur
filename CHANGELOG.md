@@ -49,7 +49,8 @@ break things, and has.
   recorded by `scripts/media/capture.py` on the acceptance set and set by
   `scripts/media/compose.py`: a check before an install, the findings ranked first in a
   project an agent wrote, the gate failing on a malicious package, and what a scan sent
-  anywhere. The shield logo and the earlier demo are gone.
+  anywhere. The logo is now two chevrons, a guard's stripes and the two v's of the name;
+  the shield and the earlier demo are gone.
 - **The Score is 76.8, re-based from 74.1.** With rules under the bar listed for review
   and no longer active, three tracks measure a different set and are recorded at what
   both lanes measured: Python 39.1 from 40.9, JavaScript 54.2 from 55.0, and precision on
