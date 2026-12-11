@@ -86,6 +86,27 @@ def test_a_screen_holds_what_the_cli_printed_and_not_its_progress(tmp_path, monk
     assert text == "~/acceptance-8 $ valvur scan .\nfindings: 2 active\n"
 
 
+def test_a_screen_is_recorded_as_a_terminal_shows_it_wherever_it_is_recorded(
+        tmp_path, monkeypatch):
+    """Under GitHub Actions the gate prints each failure as a workflow annotation,
+    `::error::`, which no reader's terminal shows. CI's end-to-end lanes record the
+    screens again, so the CLI is run without that variable and with the rest."""
+    capture = _capture()
+    seen = []
+
+    def run(argv, **kwargs):
+        seen.append(kwargs["env"])
+        return subprocess.CompletedProcess([], 0, stdout="gate: passed\n", stderr="")
+
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.setenv("VALVUR_IMAGE", "valvur:dev")
+    monkeypatch.setattr(capture.subprocess, "run", run)
+
+    capture.record(capture.Screen("8", (capture.Step(("gate",)),)), tmp_path / "acceptance-8")
+
+    assert "GITHUB_ACTIONS" not in seen[0] and seen[0]["VALVUR_IMAGE"] == "valvur:dev"
+
+
 def test_a_step_run_to_set_the_scene_is_not_on_the_screen(tmp_path, monkeypatch):
     capture = _capture()
     ran = []

@@ -14,6 +14,7 @@ It needs what a scan needs: a container runtime, the image and the data.
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import subprocess
 import sys
@@ -69,12 +70,15 @@ def neutral(text: str, workspace: Path) -> str:
 
 def record(screen: Screen, workspace: Path) -> str:
     """The screen's text: each shown command behind its prompt, then its stdout.
-    Stdout alone: progress goes to stderr and depends on this machine's cache."""
+    Stdout alone: progress goes to stderr and depends on this machine's cache. Without
+    `GITHUB_ACTIONS`: under it the gate prints workflow annotations, not a terminal's lines."""
     out = []
+    env = {name: value for name, value in os.environ.items() if name != "GITHUB_ACTIONS"}
     for step in screen.steps:
         done = subprocess.run(  # noqa: S603 — this interpreter, the CLI
             [sys.executable, "-c", "from valvur.cli import main; raise SystemExit(main())",
-             *step.args], cwd=workspace, capture_output=True, text=True, check=False)
+             *step.args], cwd=workspace, env=env, capture_output=True, text=True,
+            check=False)
         if not step.shown:
             continue
         typed, printed = "valvur " + " ".join(step.args), neutral(done.stdout, workspace)
