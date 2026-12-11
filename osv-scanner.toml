@@ -19,3 +19,28 @@
 id = "PYSEC-2026-1325"
 ignoreUntil = 2027-09-14T00:00:00Z
 reason = "python-ecdsa's Minerva timing side-channel (CVE-2024-23342) has no fix and will not get one — its maintainers state side-channel resistance is out of scope. It reaches this image only as a transitive dependency of Checkov, which never signs or verifies anything in a valvur scan: Checkov runs read-only over the workspace with no network on offline and no platform integration on full. A timing attack needs an attacker measuring signing operations; nothing here performs any. Revisit if Checkov moves off python-ecdsa, or if a scan ever exercises it. (CVE-2024-23342, python-ecdsa in requirements-checkov.txt.)"
+
+# orjson, through policy-sentry, which Checkov needs. Four advisories of 2026-12-08 and
+# 2026-12-10 with no fixed release: OSV marks every version through 3.13.0, the latest, as
+# affected. Accepted for one month so that 1.6.3 can ship: it holds the same orjson as
+# 1.6.2 and 57 fewer findings that do have a fix. Raise orjson the day a fix is published.
+
+[[IgnoredVulns]]
+id = "PYSEC-2026-4406"
+ignoreUntil = 2027-01-10T00:00:00Z
+reason = "orjson heap buffer overflow in dumps() (CVE-2026-120506) has no fixed release: every version through 3.13.0 is affected. It reaches this image only as a dependency of policy-sentry, which Checkov requires. Reviewed again on the date above, or sooner when a fix is published."
+
+[[IgnoredVulns]]
+id = "PYSEC-2026-4403"
+ignoreUntil = 2027-01-10T00:00:00Z
+reason = "orjson hash collisions in loads() (CVE-2026-111182) have no fixed release: every version through 3.13.0 is affected. It reaches this image only as a dependency of policy-sentry, which Checkov requires. Reviewed again on the date above, or sooner when a fix is published."
+
+[[IgnoredVulns]]
+id = "PYSEC-2026-4404"
+ignoreUntil = 2027-01-10T00:00:00Z
+reason = "orjson heap buffer overflow in dumps() on strings followed by numbers (CVE-2026-111186) has no fixed release: every version through 3.13.0 is affected. It reaches this image only as a dependency of policy-sentry, which Checkov requires. Reviewed again on the date above, or sooner when a fix is published."
+
+[[IgnoredVulns]]
+id = "PYSEC-2026-4405"
+ignoreUntil = 2027-01-10T00:00:00Z
+reason = "orjson use-after-free in loads() on a released memoryview (CVE-2026-111189) has no fixed release: every version through 3.13.0 is affected. It reaches this image only as a dependency of policy-sentry, which Checkov requires. Reviewed again on the date above, or sooner when a fix is published."

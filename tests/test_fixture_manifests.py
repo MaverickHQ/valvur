@@ -73,27 +73,47 @@ def test_every_copy_of_a_fixture_goes_through_the_helper():
         assert not copies.search(path.read_text()), f"{path.name} copies a fixture itself"
 
 
-def test_checkovs_accepted_advisory_is_recorded_once_where_osv_scanner_reads_ignores():
-    """The one real advisory of the 44, accepted since Checkov's lock moved, and now
-    recorded in the file OSV-Scanner, and so Scorecard, reads. valvur runs OSV-Scanner
-    without it and reads the ignore itself (R38, D77), and since it gives a reason and
-    a review date, accepts it as a suppression; a second record in
-    `.security-scan.toml` would be a second decision. One record, then: on its review
-    date it comes back in Scorecard and in valvur's own scan alike, and fails the gate
-    there. Nothing else is ignored there."""
+#: The advisories accepted in `osv-scanner.toml`, each the owner's decision: python-ecdsa's
+#: since Checkov's lock first held it, and orjson's four of 2026-12-08 and 2026-12-10,
+#: which have no fixed release (the owner, 2026-12-11, for one month).
+ACCEPTED = {
+    "PYSEC-2026-1325": "CVE-2024-23342",
+    "PYSEC-2026-4403": "CVE-2026-111182",
+    "PYSEC-2026-4404": "CVE-2026-111186",
+    "PYSEC-2026-4405": "CVE-2026-111189",
+    "PYSEC-2026-4406": "CVE-2026-120506",
+}
+
+
+def test_checkovs_accepted_advisories_are_recorded_once_where_osv_scanner_reads_ignores():
+    """The real advisories in Checkov's lock that the owner has accepted, recorded in the
+    file OSV-Scanner, and so Scorecard, reads. valvur runs OSV-Scanner without it and reads
+    the ignore itself (R38, D77), and since each gives a reason and a review date, accepts
+    it as a suppression; a second record in `.security-scan.toml` would be a second
+    decision. One record each, then: on its review date it comes back in Scorecard and in
+    valvur's own scan alike, and fails the gate there. Nothing else is ignored there, and
+    none is accepted because it has a fix nobody applied: each reason says there is none."""
     import datetime
     import tomllib
 
     ignored = tomllib.loads((REPO / "osv-scanner.toml").read_text())["IgnoredVulns"]
     suppressed = tomllib.loads((REPO / ".security-scan.toml").read_text())["suppress"]
 
-    assert [entry["id"] for entry in ignored] == ["PYSEC-2026-1325"]
-    [entry] = ignored
-    assert "CVE-2024-23342" in entry["reason"] and "requirements-checkov.txt" in entry["reason"]
-    assert "no fix" in entry["reason"] and "Revisit if" in entry["reason"]
-    review = entry["ignoreUntil"].date()
-    assert datetime.date.today() < review <= datetime.date.today() + datetime.timedelta(days=366)
-    assert not [s for s in suppressed if s["rule"] == "CVE-2024-23342"], "recorded twice"
+    assert sorted(entry["id"] for entry in ignored) == sorted(ACCEPTED)
+    today = datetime.date.today()
+    for entry in ignored:
+        cve = ACCEPTED[entry["id"]]
+        assert cve in entry["reason"], entry["id"]
+        assert "no fix" in entry["reason"], f"{entry['id']} is accepted for another reason"
+        review = entry["ignoreUntil"].date()
+        assert today < review <= today + datetime.timedelta(days=366), entry["id"]
+        assert not [s for s in suppressed if s["rule"] == cve], f"{cve} is recorded twice"
+    ecdsa = next(entry for entry in ignored if entry["id"] == "PYSEC-2026-1325")
+    assert "requirements-checkov.txt" in ecdsa["reason"] and "Revisit if" in ecdsa["reason"]
+    orjson = [entry for entry in ignored if "orjson" in entry["reason"]]
+    assert len(orjson) == 4
+    assert all((entry["ignoreUntil"].date() - datetime.date(2026, 12, 11)).days <= 31
+               for entry in orjson), "accepted for one month, not for a year"
 
 
 @pytest.mark.e2e
