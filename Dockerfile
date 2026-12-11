@@ -145,9 +145,9 @@ RUN set -eu; \
       -o /osv-scanner ./cmd/osv-scanner; \
     /osv-scanner --version
 FROM golang:1.27.5-alpine3.24@sha256:b06f2e2c1335c73a9a528db388690cf5190e2d93d1352bfe962ddd2cfc21b968 AS syft
-ARG SYFT_VERSION=1.57.1
-ARG SYFT_SUM=h1:lrbWhc8hbZJSKekMdB3PKetO0upE+lv9ihUfv9CXgfU=
-ARG SYFT_RAISE="go.opentelemetry.io/otel@v1.47.0 go.opentelemetry.io/otel/sdk@v1.47.0 go.opentelemetry.io/otel/trace@v1.47.0 golang.org/x/net@v0.64.0"
+ARG SYFT_VERSION=1.57.2
+ARG SYFT_SUM=h1:Vm+22QHzQfwy9WBlWeGOWBSByH6dt6SEjxrfOvQZsfM=
+ARG SYFT_RAISE="golang.org/x/net@v0.64.0"
 RUN set -eu; \
     module="github.com/anchore/syft@v${SYFT_VERSION}"; \
     go mod download -json "$module" > /module.json; \
