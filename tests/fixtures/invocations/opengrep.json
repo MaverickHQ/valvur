@@ -10,6 +10,7 @@
     "--quiet",
     "--no-git-ignore",
     "--disable-nosem",
+    "--include=*",
     "/workspace"
   ],
   "timeout": 600,
