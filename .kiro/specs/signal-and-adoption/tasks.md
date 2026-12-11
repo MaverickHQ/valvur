@@ -1877,8 +1877,34 @@ The workflows and `release.yml` stay the owner's to approve, in manual approve m
   the five advisories and the corpus, with the time each costs. Adopted only by
   Requirement 6.2's condition.
 
-- [ ] **R53.7** **Checkov at its current version,** through R44.7's one writer. The golden
+- [x] **R53.7** **Checkov at its current version,** through R44.7's one writer. The golden
   recaptured, the infrastructure track unmoved or its change explained.
+  *Amended 2026-12-10: Syft too, which the watchdog asked for (#312); its earlier pull
+  request, #313, no longer applies to the base.*
+
+  **STATUS 2026-12-11:** ✅ Checkov 3.4.14, from 3.3.29, and Syft 1.57.2, from 1.57.1. One
+  image, measured on the AWS dev machine against the image of R53.4.
+  - **Checkov.** 3.4.14 was published on 2026-12-01 and is past the cooldown.
+    `scripts/lock-checkov.sh` moved five of the lock's 97 packages: `checkov`,
+    `bc-detect-secrets` 1.5.52 to 1.5.55, `bc-python-hcl2` 0.4.3 to 0.4.5,
+    `cyclonedx-python-lib` 7.6.2 to 11.14.0 and `py-serializable` 1.1.2 to 2.2.0, all pure
+    Python. It still requires `asteval==1.0.6`, so the override to 1.0.10 stays, and its
+    comment now says through which version that was read. `scanner_upgrade.py` moved the
+    adapter, the test pin and `docs/PROTOCOL.md`.
+  - **Its golden:** the same 12 failed and 6 passed checks, each on the same resource.
+  - **Syft.** `SYFT_SUM` is the checksum database's own line for 1.57.2. It requires
+    OpenTelemetry 1.47.0 itself now, so those three raises are gone, as the build insists;
+    `golang.org/x/net` stays raised to 0.64.0. Its golden: the same 4 components.
+  - **The Score: 76.8, every track where it was,** the infrastructure track at 95.0;
+    `same_judged.py` exit 0 against R53.4's report, Checkov's rules among the ones compared.
+  - **The image gate:** 0 blocking, 2 with no fix, the two the base has (`ecdsa`, and
+    `blakesmith/ar` in Syft).
+  - **The container suite:** 103 passed and 2 failed in the first run. One is the base's
+    `orjson` test. The other, `test_the_host_scratch_is_removed_after_a_scan`, reads the
+    machine's temporary folder for `valvur-*` and other jobs were writing there; alone on a
+    quiet machine it passes.
+  - **`orjson` does not move:** Checkov 3.4.14 needs `policy-sentry` as 3.3.29 did, so the
+    four advisories with no fixed release stand as they were.
 
 - [ ] **R53.8** **The baseline, once** (R49.8, which this closes). The re-base test, the
   baseline on both lanes, `docs/RULES.md` regenerated, the README's and

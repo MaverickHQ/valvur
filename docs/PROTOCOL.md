@@ -96,7 +96,7 @@ together.
 | `osv-scanner` | `google/osv-scanner`, built from its release's source | 2.7.1 |
 | `syft` | `anchore/syft`, built from its release's source | 1.57.2 |
 | `opengrep` | `opengrep/opengrep` | 2.1.0 |
-| `checkov` | `/opt/checkov`, from `requirements-checkov.txt` | 3.3.29 |
+| `checkov` | `/opt/checkov`, from `requirements-checkov.txt` | 3.4.14 |
 | `zizmor` | `/opt/zizmor`, from `requirements-zizmor.txt`, the musl wheel by hash (R4.2) | 1.33.1 |
 | `python` | the base image's Python 3.12 | with the Checks |
 | `valvur` | `/usr/local/bin/valvur`, which runs `python3 -m valvur.cli`: the image as a pipeline step (R8.1) | the image's own version |

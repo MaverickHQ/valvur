@@ -15,7 +15,7 @@ from .base import ScannerAdapter, container_relative
 if TYPE_CHECKING:
     from ..scancontext import ScanContext
 
-VERSION = "3.3.29"
+VERSION = "3.4.14"
 
 
 class CheckovAdapter(ScannerAdapter):

@@ -55,6 +55,9 @@ break things, and has.
   in `.mcp.json` is reported by `valvur.pinning.mutable-git-ref` too. And taint is followed
   into the code after a `try`: on the OWASP Benchmark for Python 14 more cases are
   reported, 5 of them vulnerable and 9 safe, and none fewer.
+- **Checkov 3.4.14, from 3.3.29, and Syft 1.57.2, from 1.57.1.** On valvur's fixtures both
+  report what they reported: Checkov the same checks on the same resources, Syft the same
+  components. The infrastructure track is where it was.
 - **SARIF: an ignore valvur did not accept is no longer written as a suppression.** A
   project's own ignore with no reason and no expiry (a `.trivyignore` entry, a `nosemgrep`
   comment) leaves the finding live, and valvur wrote it as a SARIF suppression with
