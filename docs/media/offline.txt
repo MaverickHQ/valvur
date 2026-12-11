@@ -1,0 +1,5 @@
+~/acceptance-8 $ valvur scan .
+findings: 2 active
+results: ~/acceptance-8/.security-scan
+~/acceptance-8 $ valvur status | grep 'left this machine'
+left this machine: nothing

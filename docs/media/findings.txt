@@ -1,0 +1,11 @@
+~/acceptance-2 $ valvur findings --limit 3
+124 finding(s); showing 3, worst first.
+
+1. [new] AGENTS.md:5 — Hidden Unicode in an agent instruction file (1 line(s); U+202E) (valvur.ai-artifact.hidden-unicode)
+   fingerprint: e935cb10996c49025c111e34449e4a5d
+2. [new] AGENTS.md:3 — Instruction-override directive in an agent file (valvur.ai-artifact.prompt-injection)
+   fingerprint: b2700c886c90cb965f049e4d2e892210
+3. [new] CLAUDE.md:5 — Hidden Unicode in an agent instruction file (1 line(s); U+200B, U+200D, U+FEFF) (valvur.ai-artifact.hidden-unicode)
+   fingerprint: 4119971e8b18dd63f896dab31a3e78b1
+
+121 more not shown. Raise `limit` (max 100) or filter by `group`, `rule`, `path`, `status` or `owasp`.

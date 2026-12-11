@@ -1,0 +1,6 @@
+~/acceptance-2 $ valvur check pip requests reqeusts aws-helper-sdk
+exists: pip requests — on PyPI (per the index built 2026-12-10)
+near-miss: pip reqeusts — one character from the far more popular 'requests', and not on PyPI (per the index built 2026-12-10)
+nonexistent: pip aws-helper-sdk — not on PyPI (per the index built 2026-12-10): almost certainly hallucinated, and whoever registers it is installed next
+
+2 of 3 flagged. Do not add a flagged package, or a replacement for it, without asking the human.

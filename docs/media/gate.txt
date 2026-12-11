@@ -1,0 +1,7 @@
+~/acceptance-8 $ valvur scan .
+findings: 2 active
+results: ~/acceptance-8/.security-scan
+~/acceptance-8 $ valvur gate
+critical: valvur.dependency.malicious in package-lock.json — @hyperion-util/cookies was published as malicious (MAL-2023-1)
+gate: 1 finding(s) at or above high; 1 below the threshold; 0 suppressed; 0 excluded by .security-scan.toml; generation 530d67b0-5b32-4f33-b859-1eeb8efcd7d8
+gate: FAILED — 1 reason(s) above
