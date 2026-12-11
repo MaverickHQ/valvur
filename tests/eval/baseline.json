@@ -1,56 +1,70 @@
 {
   "schema": 1,
   "note": "The Score's baseline (ADR-0026). Recorded by R9.6 from the Linux lane, eval run 36620261451 on R9's branch; only ever raised, at a phase commit, with the reason, or re-based when a track's cases change or a track is added, with both numbers (`rebased`). The Mac lane is beside it.",
-  "recorded": "2026-10-03, R25.5 on the image built from its branch; R20, R13 (eval run 36655021422), R11, R10 and R9.6 before",
+  "recorded": "2026-12-11, R53.8: the Linux lane, eval run 48764115200 on 59d09dd; 2026-10-03, R25.5 on the image built from its branch; R20, R13 (eval run 36655021422), R11, R10 and R9.6 before",
   "tracks": {
-    "sast-python": 40.9,
-    "sast-js": 55.0,
+    "sast-python": 39.1,
+    "sast-js": 54.2,
     "secrets": 100.0,
     "dependencies": 100.0,
     "package-reality": 100.0,
     "agent-configuration": 94.3,
     "infrastructure": 95.0,
-    "real-code-precision": 2.3,
+    "real-code-precision": 29.4,
     "llm-output": 79.0
   },
-  "score": 74.1,
+  "score": 76.8,
+  "maintained": {
+    "projects": 48,
+    "active": 16,
+    "true": 4,
+    "false": 12,
+    "listed": 147
+  },
   "recorded_on": {
     "image": {
       "name": "valvur:dev",
-      "id": "sha256:913257ee79d7b3f61ab6da9e78eb697defc5dba4c5cb2d12ed24407e1417d220"
+      "id": "sha256:366648eb4c3d413cd2c9f9092504d04fd8107827a8e0323886c09290305c957b"
     },
     "data": {
-      "database_age_days": 0.53,
-      "name_index_age_days": 1.35,
-      "malicious_age_days": 1.35,
-      "kev_age_days": 2.09,
-      "epss_age_days": 1.33,
-      "osv_age_days": 2.95,
-      "kev_checked_days": 0.39
+      "database_age_days": 0.15,
+      "name_index_age_days": 0.68,
+      "malicious_age_days": 0.68,
+      "kev_age_days": 0.58,
+      "epss_age_days": 0.95,
+      "osv_age_days": 0.49,
+      "kev_checked_days": 0.01
     },
     "seed": 20260929
   },
   "mac": {
     "tracks": {
-      "sast-python": 40.9,
-      "sast-js": 55.0,
+      "sast-python": 39.1,
+      "sast-js": 54.2,
       "secrets": 100.0,
       "dependencies": 100.0,
       "package-reality": 100.0,
       "agent-configuration": 94.3,
       "infrastructure": 95.0,
-      "real-code-precision": 2.3,
+      "real-code-precision": 29.4,
       "llm-output": 79.0
     },
-    "score": 74.1,
+    "score": 76.8,
+    "maintained": {
+      "projects": 48,
+      "active": 16,
+      "true": 4,
+      "false": 12,
+      "listed": 147
+    },
     "image": {
       "name": "valvur:dev",
-      "id": "sha256:1439a4942efd1e5934cb9e7be3fd4965606c8c22fef102abb020982575a1c8df"
+      "id": "sha256:43d49628de5131439ff7191243187bfc9ac6232c66992c87f78c9801a9104238"
     },
-    "duration_s": 337.4,
-    "at": "R26 and R27, landed at d9a1487 (2026-10-04)"
+    "duration_s": 424.2,
+    "at": "R53.8, 2026-12-11 at 59d09dd: through Docker Desktop, CI's arm64 image (run 48764115614) loaded, the Score run one scan at a time"
   },
-  "linux_duration_s": 206.7,
+  "linux_duration_s": 620.6,
   "speed": {
     "linux": 4.8,
     "mac": 5.6,
@@ -170,6 +184,52 @@
           74.1
         ]
       }
+    },
+    {
+      "at": "R53.8",
+      "why": "ADR-0033 (D82g): a rule under the bar on maintained code is inventory, so tracks 1, 2 and 8 measure the rules that stay active. sast-python: `weak-hash` and `random` are listed, and a generated category, TLS verification, is added at 3 of 3: 39.0 (R49); Opengrep 2.1.0 follows a value past a `try` and flags 14 more cases, 5 vulnerable and 9 safe: 39.1 (R53.5). sast-js: two categories added, CWE-614 at 2 of 2 and CWE-295 at 0 of 2 (R49). real-code-precision counts active Findings: 4 true and 12 false, where it counted 3 and 168; 147 more are listed for review. The owner accepted 29.4 with 12 false for 1.7.0. Linux: eval run 48764115200 at 59d09dd, valvur:dev sha256:366648eb4c3d; the Mac: 2026-12-11 through Docker Desktop, CI's arm64 image of 59d09dd (run 48764115614), valvur:dev sha256:43d49628de51.",
+      "tracks": {
+        "sast-python": {
+          "linux": [
+            40.9,
+            39.1
+          ],
+          "mac": [
+            40.9,
+            39.1
+          ]
+        },
+        "sast-js": {
+          "linux": [
+            55.0,
+            54.2
+          ],
+          "mac": [
+            55.0,
+            54.2
+          ]
+        },
+        "real-code-precision": {
+          "linux": [
+            2.3,
+            29.4
+          ],
+          "mac": [
+            2.3,
+            29.4
+          ]
+        }
+      },
+      "score": {
+        "linux": [
+          74.1,
+          76.8
+        ],
+        "mac": [
+          74.1,
+          76.8
+        ]
+      }
     }
   ],
   "labels": {
@@ -230,6 +290,8 @@
       "httpie 0852497252f170a4cbec1c22ffd8e0ca": "fp",
       "httpie 0c00725c98cfc06a1d9cfd13fc684076": "fp",
       "httpie 0f74de14b08247f2c8de9b7cfc22974b": "fp",
+      "httpie ed7c0dfa841c21681cd97e44dda0d824": "tp",
+      "httpx 68c32b2f0c3693461a180cc440c35d7f": "fp",
       "httpx 73a977c04d7d3845826258fff68adcae": "fp",
       "itsdangerous 8fa1161d32af9d2a969319f884a059b0": "fp",
       "jinja 031b57e8ad618e2ef12a1e5e77cc3cf8": "fp",

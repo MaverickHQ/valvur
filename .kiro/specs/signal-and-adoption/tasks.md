@@ -796,7 +796,7 @@ that fired on the corpus; the three hygiene tests hold.
     README, `docs/` or the rule files, and a claim planted in a copy is seen.
     `docs/HOW-IT-WORKS.md` says what the note is.
 
-- [ ] **R49.8** **The target, the baseline and the README** (D82g, D82h).
+- [x] **R49.8** **The target, the baseline and the README** (D82g, D82h). Closed by R53.8.
   **Seam:** the committed `tests/eval/baseline.json` and `rules-measured.json`, read as
   `tests/test_eval_rebased.py` and `tests/test_rules_doc.py` read them; `eval.scorecard`.
   Behaviours:
@@ -831,6 +831,11 @@ that fired on the corpus; the three hygiene tests hold.
     zizmor rules; the re-base test and the baseline, once, on both lanes; the target's
     test at whatever the owner sets; the README and `docs/HOW-IT-WORKS.md`; the exit, the
     phase commit and the pull request out of draft.
+
+  **STATUS 2026-12-11: closed by R53.8.** The owner answered both: the two zizmor rules
+  stay active, as rows of the tier table (5 names nothing), and 29.4 with 12 false is
+  accepted for 1.7.0 (4, restated at that). 3 and 6 are R53.8's: the baseline is written
+  once, on both lanes, and the README is held to it.
 
 **Exit:** the eighth track at its target on both lanes; no measured rule under the bar is
 active; no track more than 2 points under its new baseline; the acceptance set passes.
@@ -1945,11 +1950,11 @@ The workflows and `release.yml` stay the owner's to approve, in manual approve m
   - **`orjson` does not move:** Checkov 3.4.14 needs `policy-sentry` as 3.3.29 did, so the
     four advisories with no fixed release stand as they were.
 
-- [ ] **R53.8** **The baseline, once** (R49.8, which this closes). The re-base test, the
+- [x] **R53.8** **The baseline, once** (R49.8, which this closes). The re-base test, the
   baseline on both lanes, `docs/RULES.md` regenerated, the README's and
   `docs/HOW-IT-WORKS.md`'s numbers.
 
-  **STATUS 2026-12-11:** in hand. One part is done; the rest waits for the Mac lane's run.
+  **STATUS 2026-12-11: done.** The Score is **76.8** on both lanes, re-based from 74.1.
   - **R49.8's fifth behaviour, done:** `tier_disagreements` on the real table and the real
     measurement names nothing (`tests/test_tier_kept_active.py`). It named zizmor's
     `dangerous-triggers` (5 true of 12) and `template-injection` (0 of 20), which the owner
@@ -1967,16 +1972,29 @@ The workflows and `release.yml` stay the owner's to approve, in manual approve m
   - **The Linux lane, measured:** CI's eval run 48764115200 on `59d09dd`: the Score 76.8;
     sast-python 39.1, sast-js 54.2, real-code 29.4 on 4 true and 12 false; the other six
     tracks at their baseline.
-  - **The Mac lane, not yet:** run on 2026-12-11 on the same image (CI's arm64 build of
-    `59d09dd`, loaded, since Docker Desktop's 2 GB killed the Go builds). Every track came
-    out as on Linux, 76.8, but the real-code track is *incomplete* there: OSV-Scanner was
-    killed for memory on six JavaScript projects, which valvur reported as it should. A
-    baseline is not written from an incomplete track. It needs Docker Desktop with more
-    memory, the owner's setting, or the new Mac.
-  - **Still to do, once the Mac lane is whole:** the re-base test (the Python and JavaScript
-    tracks, both numbers on both lanes, a reason that names ADR-0033) and the baseline,
-    written once; the eighth track's test at what the owner accepted for 1.7.0, 29.4 with
-    at most 12 false; the README and `docs/HOW-IT-WORKS.md`.
+  - **The Mac lane, measured:** 2026-12-11 through Docker Desktop on CI's arm64 image of
+    `59d09dd` (run 48764115614, loaded: the Mac's 2 GB Docker Desktop cannot build it).
+    The first run, four scans at a time, left the real-code track *incomplete*:
+    OSV-Scanner was killed for memory on six JavaScript projects, which valvur reported
+    as it should, and no baseline was written from it. Run again one scan at a time,
+    within the same 2 GB, it is complete: 76.8, every track and every count equal to
+    Linux's, in 424 s. The owner, the same day: builds and tests go to the dev machine,
+    and Docker Desktop's memory stays as it is.
+  - **The re-base, and the baseline written once:** `rebased` gains *R53.8*, with both
+    numbers on both lanes and a reason that names ADR-0033: sast-python 40.9 to 39.1,
+    sast-js 55.0 to 54.2, real-code-precision 2.3 to 29.4, the Score 74.1 to 76.8.
+    `tests/test_eval_rebased.py` holds it, and a new test that each re-basing starts
+    from the number the one before it left. The two earlier tests no longer read the
+    current baseline for a number a later entry moved.
+  - **The eighth track's target:** `tests/test_eval_maintained_code.py`, at what the
+    owner accepted for 1.7.0: 29.4 or more with at most 12 false active Findings, on both
+    lanes. The baseline records the counts beside the number, as `maintained`: 48
+    projects, 16 active, 4 true, 12 false, 147 listed for review.
+  - **The documents' numbers:** the README's Score, its three rows and what track 8
+    counts, held to the baseline by a test (R49.8's sixth behaviour);
+    `docs/HOW-IT-WORKS.md`'s Score and its static-analysis paragraph, 39.1 over 15
+    categories of which 9 find something, and 54.2; `docs/EVALUATING.md`'s two rows and
+    a paragraph for this re-basing.
 
 - [ ] **R53.9** **The documents, once, last.** After the owner's first-use sitting (R52.6,
   R51.9): what it found; R46.2; ADR-0032's row; the changelog cut; ROADMAP.

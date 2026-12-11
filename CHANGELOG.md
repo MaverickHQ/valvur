@@ -50,6 +50,11 @@ break things, and has.
   `scripts/media/compose.py`: a check before an install, the findings ranked first in a
   project an agent wrote, the gate failing on a malicious package, and what a scan sent
   anywhere. The shield logo and the earlier demo are gone.
+- **The Score is 76.8, re-based from 74.1.** With rules under the bar listed for review
+  and no longer active, three tracks measure a different set and are recorded at what
+  both lanes measured: Python 39.1 from 40.9, JavaScript 54.2 from 55.0, and precision on
+  maintained code 29.4 from 2.3, where 4 of 16 active findings are real and 147 more are
+  listed for review. The other six tracks did not move.
 - **Opengrep 2.1.0, from 1.31.0, and an image 139 MB smaller.** Since 2.0.0 Opengrep is a
   native binary that unpacks nothing, so the image no longer carries 239 MB of it unpacked.
   The upgrade was accepted on the judged Findings and not on the Score, which had risen for

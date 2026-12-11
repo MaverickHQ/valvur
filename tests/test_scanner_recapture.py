@@ -134,8 +134,10 @@ def test_the_score_is_run_against_the_baseline_and_each_track_s_delta_is_in_the_
 
     body = upgrade.body({"scanner": "trivy", "from": "0.75.0", "to": "0.76.0"}, deltas=deltas)
     assert "Trivy 0.75.0 → 0.76.0" in body
-    assert "| sast-js | 55.0 | 56.5 | +1.5 |" in body
-    assert "| infrastructure | 95.0 | 92.5 | -2.5 |" in body
+    # Each row is the baseline's own number, whatever a re-basing has made it (R53.8).
+    js, infra = baseline["sast-js"], baseline["infrastructure"]
+    assert f"| sast-js | {js} | {round(js + 1.5, 1)} | +1.5 |" in body
+    assert f"| infrastructure | {infra} | {round(infra - 2.5, 1)} | -2.5 |" in body
     # More than 2 points under its baseline stops the move, and the body says which.
     assert "more than 2 points under its baseline: infrastructure" in body
 

@@ -89,22 +89,22 @@ an uninspected ecosystem or a Scanner that did not finish cannot support it, and
 
 How much of what valvur claims it finds is measured as **the Score**: nine tracks scored
 by the OWASP Benchmark's formula, with a ratchet that no change may fall more than two
-points under. It is **74.1** out of 100, the same on Linux and on macOS.
+points under. It is **76.8** out of 100, the same on Linux and on macOS.
 
 | track | what it holds | score |
 |---|---|---|
-| sast-python | the OWASP Benchmark for Python | 40.9 |
-| sast-js | valvur's JavaScript twins: ten weaknesses, vulnerable and fixed | 55.0 |
+| sast-python | the OWASP Benchmark for Python, and one generated category | 39.1 |
+| sast-js | valvur's JavaScript twins: twelve weaknesses, vulnerable and fixed | 54.2 |
 | secrets | ten formats, in files and in history | 100.0 |
 | dependencies | lockfiles pinned to vulnerable versions; known-malicious packages | 100.0 |
 | package-reality | nonexistent, near-miss and malicious names | 100.0 |
 | agent-configuration | planted directives and hidden Unicode, against real files | 94.3 |
 | infrastructure | Terraform, Kubernetes, Dockerfile and Actions faults | 95.0 |
-| real-code-precision | 48 maintained projects, every finding labelled by hand | 2.3 |
+| real-code-precision | 48 maintained projects, every finding labelled by hand | 29.4 |
 | llm-output | model output reaching code, a shell, a query or the DOM: generated twins and five published advisories | 79.0 |
 
-Track 8 is precision on maintained code, where almost nothing is a vulnerability: 3 of its
-171 findings are real. Track 9 measures the rules for model output reaching a sink: they
+Track 8 is precision on maintained code, where almost nothing is a vulnerability: 4 of its
+16 active findings are real, and 147 more are listed for review. Track 9 measures the rules for model output reaching a sink: they
 catch 30 of 34 generated flows with no false alarm, and none of five published advisories
 in LangChain, LlamaIndex and Vanna, whose flows each cross a function. Each rule's
 precision is in [`docs/RULES.md`](docs/RULES.md), and the method, the gates and what
