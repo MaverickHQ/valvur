@@ -1981,6 +1981,30 @@ The workflows and `release.yml` stay the owner's to approve, in manual approve m
 - [ ] **R53.9** **The documents, once, last.** After the owner's first-use sitting (R52.6,
   R51.9): what it found; R46.2; ADR-0032's row; the changelog cut; ROADMAP.
 
+- [x] **R53.10** **The README's first screen, composed from the CLI's own output** (the
+  owner, 2026-12-11: the logo and the README in the manner of herdr-pager and llm-bar,
+  whose headers are their own screens, set by a script; not one of R53.9's documents).
+  Seams: `scripts/media/capture.py`'s `record`; `scripts/media/compose.py`'s `runs` and
+  `pieces`; the committed screens and images; the README's first screen. In test order:
+  a screen is each command as typed and its stdout, the path neutral; a step that sets the
+  scene is not on it; a step piped to `grep` shows the pipe; the committed screens show
+  what the README says of them and nothing private; recording again gives the same
+  screens (end to end); a wide line wraps at a space and loses no character; a line's
+  colour is decided on the whole line; every committed screen is set whole; the images
+  are GitHub's sizes and composed from the screens as committed; the README opens on
+  the animation.
+  - **STATUS (2026-12-11): done.** Four screens recorded on the dev machine from the
+    stack's image, in `docs/media/`: `check` (a real name, one a character from it, one
+    no registry has), `findings` (an agent's instruction files ranked first), `gate`
+    (failing on a package published as malicious) and `offline` (`left this machine:
+    nothing`). `compose.py` sets them at 1280 by 640: the name in Avenir Next, a line
+    under it, the pane. `docs/images/social-preview.gif` is 174 KB and the still 69 KB;
+    `media.json` names the screens they were made from, and a test holds it to them.
+    The shield, both logo files, `docs/demo.svg` and the two scripts that made them are
+    gone: the name is the mark and the product is the picture. The README is 244 lines
+    of its 250. **The owner's:** upload `docs/images/social-preview.png` in Settings,
+    General, Social preview (GitHub's API cannot).
+
 **Exit:** the Score at or above the stack's on every track, on the same judged Findings;
 the acceptance set and the container suite pass; the baseline re-based once.
 

@@ -16,7 +16,7 @@ limits. The website is the PyPI page until there is a documentation site.
 - **Website:** https://pypi.org/project/valvur/
 - **Topics:** `security`, `security-scanner`, `sast`, `static-analysis`, `secrets-detection`, `vulnerability-scanner`, `supply-chain-security`, `sbom`, `devsecops`, `offline`, `mcp`, `mcp-server`, `claude-code`, `kiro`, `ai-security`, `llm-security`, `ai-generated-code`, `slopsquatting`, `agentic-ai`, `python`
 - **Discussions:** on, with GitHub's default categories.
-- **Social preview:** `docs/social-preview.png`, uploaded by the owner (GitHub's API cannot set it).
+- **Social preview:** `docs/images/social-preview.png`, composed by `scripts/media/compose.py` and uploaded by the owner (GitHub's API cannot set it).
 
 ## Anthropic's plugin directory: the Claude Code plugin
 

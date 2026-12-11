@@ -1,15 +1,15 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
-  <img src="docs/logo-light.svg" alt="valvur" width="280">
-</picture>
+<img src="docs/images/social-preview.gif" width="100%" alt="valvur, the offline security scanner. A terminal plays four of its screens: a check before an install that flags a name one character from requests and a name no registry has; the findings ranked first in a project an agent wrote, in its instruction files; the gate failing on a package published as malicious; and what a scan sent anywhere, left this machine: nothing">
 
-**Offline security scanning for AI-generated code.**<br>
-Seven open-source scanners and AI-specific checks, in one command and one ranked report.
+**Left this machine: nothing.**
+
+Offline security scanning for AI-generated code. Seven open-source scanners and valvur's own checks for what agents write, in one request, one container with no network interface, and one ranked report. No account, no API key, no telemetry.
 
 [![PyPI](https://img.shields.io/pypi/v/valvur)](https://pypi.org/project/valvur/) [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](https://pypi.org/project/valvur/) [![CI](https://github.com/MaverickHQ/valvur/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MaverickHQ/valvur/actions/workflows/ci.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/MaverickHQ/valvur/badge)](https://scorecard.dev/viewer/?uri=github.com/MaverickHQ/valvur) [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue)](LICENSE)
 <br><sub>Scorecard's Code-Review, Branch-Protection and Contributors checks need a second maintainer; valvur has one ([MAINTAINERS.md](MAINTAINERS.md)).</sub>
+
+[Why](#why-valvur) · [What it finds](#what-it-finds) · [How it works](#how-it-works) · [Measured](#measured-not-claimed) · [Use it](#use-it) · [What it does not do](#what-it-does-not-do) · [Platforms](#platforms) · [Privacy](#privacy) · [Documentation](#documentation)
 
 </div>
 
@@ -17,8 +17,6 @@ Seven open-source scanners and AI-specific checks, in one command and one ranked
 
 **In Claude Code:** `/plugin marketplace add MaverickHQ/valvur`, then `/plugin install valvur@valvur`, and ask it to scan the project.<br>
 **From a terminal,** with Docker or Podman running: `uvx valvur scan`.
-
-![valvur scans a project whose lockfile pins a package published as malicious, and lists the findings](docs/demo.svg)
 
 ## Why valvur
 

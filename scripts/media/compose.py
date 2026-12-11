@@ -1,0 +1,199 @@
+"""Compose the README's images from the recorded screens (R53.10).
+
+Every screen is the CLI's own output, recorded by `scripts/media/capture.py` into
+`docs/media/`. This script only sets it: the name, a line under it, and the screen in a
+terminal's pane, wrapped at the pane's width and coloured by what a line starts with. It
+changes no character of a screen. It writes:
+
+    docs/images/social-preview.gif  1280x640, the pane playing the reel: the README's header
+    docs/images/social-preview.png  the same on its first screen: Settings > Social preview
+    docs/images/media.json          the screens these were composed from, by SHA-256
+
+On a Mac, for its Avenir Next and Menlo, with Pillow:
+
+    uv run --with pillow python scripts/media/compose.py
+
+Adapted from `tools/media/compose.py` in herdr-pager and llm-bar (the owner's own,
+Apache-2.0), which compose theirs from their firmware's screens the same way.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import textwrap
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent.parent
+MEDIA = REPO / "docs" / "media"
+OUT = REPO / "docs" / "images"
+
+AVENIR = "/System/Library/Fonts/Avenir Next.ttc"
+MENLO = "/System/Library/Fonts/Menlo.ttc"
+AVENIR_BOLD, AVENIR_DEMI, AVENIR_MEDIUM = 0, 2, 5  # faces in the collection
+MENLO_REGULAR, MENLO_BOLD = 0, 1
+
+NAME = "valvur"
+BESIDE = "the offline security scanner"
+UNDER = "Seven scanners. One ranked report. Nothing leaves your machine."
+TAGS = ["offline", "mcp", "claude-code", "kiro", "docker", "podman", "sarif", "sbom"]
+
+#: The reel, in order: (screen, milliseconds on the pane). The first is the still.
+REEL = [("check", 5200), ("findings", 4200), ("gate", 4200), ("offline", 3600)]
+
+W, H = 1280, 640
+PANE_X, PANE_Y, PANE_PAD, MONO_PX = 80, 290, 30, 21
+#: Columns of the pane: its width less its padding, in Menlo's advance at `MONO_PX`.
+COLUMNS = 81
+#: A wrapped line's later pieces start here, so a reader sees which line they belong to.
+HANG = "   "
+
+BG = (20, 18, 17)
+PANEL = (27, 24, 22)
+GLASS = (8, 7, 7)
+EDGE = (52, 47, 44)
+TEXT = (237, 228, 219)
+MUTED = (150, 138, 128)
+COLOURS = {
+    "accent": (123, 216, 143),  # a terminal's green, lifted for a dark ground
+    "bad": (240, 113, 103),
+    "warn": (232, 176, 75),
+    "out": (214, 205, 196),
+    "dim": (104, 96, 89),
+    "path": MUTED,
+    "typed": TEXT,
+}
+#: What a line starts with, before its first colon, and the colour that word takes.
+LABELS = {"exists": "accent", "near-miss": "warn", "nonexistent": "bad",
+          "critical": "bad", "high": "warn"}
+
+
+def wrap(line: str, columns: int = COLUMNS) -> list[str]:
+    """The line as a pane that wide shows it: broken at spaces, later pieces hanging."""
+    if len(line) <= columns:
+        return [line]
+    return textwrap.wrap(line, columns, subsequent_indent=HANG, break_on_hyphens=False)
+
+
+def runs(line: str) -> list[tuple[str, str, bool]]:
+    """One line of a screen as (text, colour, bold) runs. The runs joined are the line."""
+    path, dollar, typed = line.partition(" $ ")
+    if dollar and path.startswith("~/"):
+        return [(path + " ", "path", False), ("$ ", "accent", True), (typed, "typed", True)]
+    if line.lstrip().startswith("fingerprint:"):
+        return [(line, "dim", False)]
+    if line.startswith("gate: FAILED"):
+        return [(line, "bad", True)]
+    if line.startswith(("gate: passed", "left this machine: nothing")):
+        return [(line, "accent", True)]
+    word, colon, rest = line.partition(":")
+    if colon and word in LABELS:
+        return [(word, LABELS[word], True), (colon + rest, "out", False)]
+    return [(line, "out", False)]
+
+
+def pieces(text: str, columns: int = COLUMNS) -> list[list[tuple[str, str, bool]]]:
+    """A screen as the pane's rows, each a list of runs. A line's colours are decided
+    on the whole line and carried onto the pieces it wraps to."""
+    rows = []
+    for line in text.rstrip("\n").split("\n"):
+        styles = [(colour, bold) for run, colour, bold in runs(line) for _ in run]
+        at = 0
+        for n, piece in enumerate(wrap(line, columns) or [""]):
+            body = piece[len(HANG):] if n else piece
+            while n and line[at:at + 1] == " ":  # the spaces the break took
+                at += 1
+            if not line.startswith(body, at):
+                raise ValueError(f"a piece that is not its line's: {piece!r} of {line!r}")
+            row: list[tuple[str, str, bool]] = [(HANG, "out", False)] if n else []
+            for offset, char in enumerate(body):
+                colour, bold = styles[at + offset]
+                if row and row[-1][1:] == (colour, bold) and not (n and len(row) == 1):
+                    row[-1] = (row[-1][0] + char, colour, bold)
+                else:
+                    row.append((char, colour, bold))
+            at += len(body)
+            rows.append(row)
+    return rows
+
+
+def digest(name: str) -> str:
+    return hashlib.sha256((MEDIA / f"{name}.txt").read_bytes()).hexdigest()
+
+
+def manifest() -> dict:
+    """What the images were composed from: each screen of the reel, by SHA-256."""
+    return {"composed_by": "scripts/media/compose.py",
+            "screens": {name: digest(name) for name, _ in REEL}}
+
+
+def _font(path: str, size: int, index: int = 0):
+    from PIL import ImageFont  # deferred: the tests read this module without Pillow
+
+    return ImageFont.truetype(path, size, index=index)
+
+
+def pane(text: str, width: int, height: int):
+    """A terminal's pane showing the screen from its first line; a screen longer than
+    the pane runs off its lower edge, as the pane itself runs off the image's."""
+    from PIL import Image, ImageDraw  # deferred: the tests read this module without Pillow
+
+    faces = {False: _font(MENLO, MONO_PX, MENLO_REGULAR), True: _font(MENLO, MONO_PX, MENLO_BOLD)}
+    image = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    draw.rounded_rectangle((0, 0, width - 1, height + 40), radius=18, fill=GLASS,
+                           outline=EDGE, width=2)
+    advance = draw.textlength("M", font=faces[False])
+    if int((width - 2 * PANE_PAD) // advance) != COLUMNS:
+        raise SystemExit("the pane's width in Menlo's columns is no longer COLUMNS")
+    y = 26
+    for row in pieces(text):
+        x = float(PANE_PAD)
+        for run, colour, bold in row:
+            draw.text((x, y), run, font=faces[bold], fill=COLOURS[colour])
+            x += advance * len(run)
+        y += round(MONO_PX * 1.5)
+    return image
+
+
+def frame(name: str):
+    """The 1280x640 image, its pane showing screen `name`."""
+    from PIL import Image, ImageDraw  # deferred: the tests read this module without Pillow
+
+    image = Image.new("RGB", (W, H), BG)
+    draw = ImageDraw.Draw(image)
+    title = _font(AVENIR, 92, AVENIR_BOLD)
+    draw.text((80, 44), NAME, font=title, fill=TEXT)
+    draw.text((80 + draw.textlength(NAME, font=title) + 18, 90), BESIDE,
+              font=_font(AVENIR, 34, AVENIR_DEMI), fill=COLOURS["accent"])
+    draw.text((82, 160), UNDER, font=_font(AVENIR, 30, AVENIR_MEDIUM), fill=MUTED)
+    small, x = _font(MENLO, 19), 80
+    for tag in TAGS:
+        wide = draw.textlength(tag, font=small) + 26
+        draw.rounded_rectangle((x, 222, x + wide, 256), radius=17, fill=PANEL,
+                               outline=COLOURS["accent"], width=2)
+        draw.text((x + 13, 228), tag, font=small, fill=TEXT)
+        x += wide + 12
+    shown = pane((MEDIA / f"{name}.txt").read_text(encoding="utf-8"), W - 2 * PANE_X, H - PANE_Y)
+    image.paste(shown, (PANE_X, PANE_Y), shown)
+    return image
+
+
+def main() -> int:
+    from PIL import Image  # deferred: the tests read this module without Pillow
+
+    OUT.mkdir(parents=True, exist_ok=True)
+    frame(REEL[0][0]).save(OUT / "social-preview.png", optimize=True)
+    frames = [frame(name).quantize(colors=256, method=Image.Quantize.MEDIANCUT,
+                                   dither=Image.Dither.NONE) for name, _ in REEL]
+    frames[0].save(OUT / "social-preview.gif", save_all=True, append_images=frames[1:],
+                   duration=[ms for _, ms in REEL], loop=0, disposal=1, optimize=True)
+    (OUT / "media.json").write_text(json.dumps(manifest(), indent=2) + "\n", encoding="utf-8")
+    print(f"wrote social-preview.gif ({len(REEL)} screens, "
+          f"{sum(ms for _, ms in REEL) / 1000:.1f} s), .png and media.json "
+          f"in {OUT.relative_to(REPO)}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
