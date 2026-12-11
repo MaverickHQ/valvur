@@ -523,7 +523,7 @@ class CrashingAdapter(ScannerAdapter):
 # parsing behaviour (task 3.4.1).
 PINNED_VERSIONS = {
     "trivy": "0.77.0", "gitleaks": "8.30.1", "osv-scanner": "2.7.1",
-    "checkov": "3.3.29", "syft": "1.57.2", "opengrep": "2.1.0", "zizmor": "1.33.1",
+    "checkov": "3.4.14", "syft": "1.57.2", "opengrep": "2.1.0", "zizmor": "1.33.1",
 }
 
 
