@@ -1872,10 +1872,49 @@ The workflows and `release.yml` stay the owner's to approve, in manual approve m
        #924). The track moves from 39.0 to 39.1; the ratchet allows 2 points either way.
   - The baseline is not moved here: R53.8 re-bases it once, after R53.6 and R53.7.
 
-- [ ] **R53.6** **The taint modes, measured on the engine that ships.** No test seam.
+- [x] **R53.6** **The taint modes, measured on the engine that ships.** No test seam.
   **Record:** `--taint-intrafile` and `--enable-interfile` against the 34 generated flows,
   the five advisories and the corpus, with the time each costs. Adopted only by
   Requirement 6.2's condition.
+
+  **STATUS 2026-12-11:** ✅ Measured, and **neither is adopted**: neither catches one of the
+  five advisories, so Requirement 6.2's condition is not met and no rule changes. Opengrep
+  2.1.0, through valvur's own scan with the flag added to the adapter, on the AWS dev
+  machine with nothing else running, on the image of R53.7:
+
+  | | no flag | `--taint-intrafile` | `--enable-interfile` | `--enable-interfile`, and `interfile: true` on valvur's twelve taint rules |
+  |---|---|---|---|---|
+  | the five advisories | 0 of 5 | **0 of 5** | 0 of 5 | **0 of 5** |
+  | the generated flows | 30 of 34 | 34 of 34 | 30 of 34 | 34 of 34 |
+  | a safe generated case flagged | none | none | none | none |
+  | the ninth track | 79.0 | 89.8 | 79.0 | 89.8 |
+  | the Python and JavaScript tracks | 39.1 and 54.2 | 39.1 and 54.2 | 39.1 and 54.2 | 39.1 and 54.2 |
+  | Opengrep's Findings on the corpus | 12, all judged | 22: 10 new and unjudged | 12 | 42: 30 new and unjudged |
+  | the 16 judged Findings | 4 true, 12 false | the same | the same | the same |
+  | the four tracks, in all | 243 s | 255 s | 245 s | 436 s |
+  | the Python track | 18.9 s | 18.9 s | 18.6 s | 35.4 s |
+  | the acceptance set | 116 s | 116 s | 116 s | 146 s |
+
+  - **`--enable-interfile` alone changes nothing,** as its help says: it acts only on a
+    taint rule whose options ask for it, and none of valvur's does. So the fourth column is
+    a measurement image whose twelve taint rules carry `interfile: true`, built for this
+    and discarded. That the option works was checked first on two files, a source in one
+    and its sink in the other: one result with the flag, none without.
+  - **`--taint-intrafile`** catches the four generated flows valvur misses, as on 1.31.0,
+    and costs no time. Its new Findings on the corpus are 10 where 1.31.0 gave 5, and none
+    of the 16 judged is lost where 3 were: in `axios`, `got`, `litestar`, `llm` and
+    `scrapy`, of `valvur.javascript.ssrf`, `valvur.python.path-traversal`,
+    `valvur.python.code-injection` and the vendored `hardcoded-sql-expression`; six of the
+    ten are in test files. None is of a model-output rule: the flag is for the whole run.
+  - **Between files** adds nothing over one file on what was measured, the same 34 of 34
+    and 0 of 5, for 30 unjudged Findings (19 of them `valvur.javascript.ssrf`, 20 in test
+    or example files), a Python track that takes twice as long and an acceptance set a
+    quarter longer. And Requirement 6.4 and `CLAUDE.md` §2 would have to be reopened before
+    any document could say what it does.
+  - **For the owner, unchanged in kind from R49.7:** `--taint-intrafile` would raise the
+    ninth track by 10.8 points, and the price is now ten Findings to judge first, not five.
+    The design's condition was the five advisories, so it is left, and
+    `valvur.llm.output-not-followed` still says in `SUMMARY.md` where valvur did not look.
 
 - [x] **R53.7** **Checkov at its current version,** through R44.7's one writer. The golden
   recaptured, the infrastructure track unmoved or its change explained.
@@ -1929,7 +1968,7 @@ R48.1 adds one row to the main list's §8 that points here. Nothing here blocks 
 | the edit to `release.yml` | R52.3 | approve the diff, shown first |
 | the target of the real-code track | R49.8 | 33 with at most 8 false was set (D82h); 29.4 with 12 is reached, each of the 12 from a rule with one or two Findings. Accept it, set another, or say which single Findings to act on. `docs/acceptance/r49.md` lists them |
 | the JavaScript TLS rule | R49.6 | not shipped, 0 true of 307 on maintained code. Say whether `benchmark/` and `benchmarks/` are test material, with which it could ship listed in tests |
-| `--taint-intrafile` | R49.7 | not adopted by Requirement 6.2's condition. It catches all 34 generated flows; say whether that is worth five Findings to judge |
+| `--taint-intrafile` | R49.7, R53.6 | not adopted by Requirement 6.2's condition, on Opengrep 2.1.0 as on 1.31.0. It catches all 34 generated flows; say whether that is worth ten Findings to judge (five on 1.31.0) |
 | two of zizmor's rules under the bar | R49.1 | decide `dangerous-triggers` and `template-injection`: re-base the infrastructure track (95.0 to 85.0), leave them active, or overrule the labels. R49.1's STATUS has the numbers |
 | one line of `release.yml` | R48.6 | line 157 drops its second argument, `python:3.12-alpine3.24`, as `ci.yml`'s step did; then the entry leaves `tests/test_no_moving_target.py`'s list, which fails until it does |
 | pin the Health issue | R52.5 | pin it in the repository, once |
