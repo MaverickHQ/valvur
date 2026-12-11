@@ -1510,7 +1510,7 @@ R42.1 adds one row to the main list's §8 that points here. Nothing here blocks 
 | the environment `release-security` | before R45.5 | Settings → Environments → New: wait timer 720 minutes, no required reviewers, deployments from tags `v*` and branches `release/*` |
 | PyPI's trusted publisher | before the first real security release | if valvur's publisher on pypi.org names the `release` environment, add a second publisher for `release-security` |
 | the tag ruleset | R44.1 found it: *release tags*, active on `v*` | add the App as a bypass actor on that ruleset, for tags alone |
-| accept ADR-0032 | **ready: written 2026-11-22** (R45.1) | mark it accepted, or choose D81h's fallback: the owner as required reviewer on `release-security` |
+| accept ADR-0032 | **accepted 2026-11-24** | done: the owner accepted it with that day's decisions (`signal-and-adoption/tasks.md`, Phase R53). D81h's fallback is not taken |
 | the owner-session tasks | when reached, if auto mode refused | R44.6, R45.3 and R45.4, in a session in manual approve mode, from each task's STATUS |
 | the first live heal | R44 landed and the App created | nothing: the schedule runs it. Or dispatch `heal` on `main` with `dry_run=true` first |
 | approve `SECURITY.md`'s sentence | R46.2 | read it in R46's pull request |

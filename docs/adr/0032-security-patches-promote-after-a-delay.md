@@ -1,10 +1,13 @@
 # ADR-0032 — Security patches promote after a delay the owner can cancel
 
-**Status:** proposed 2026-11-22, written by R45.1 from D81h, D81i and D81aa in
+**Status:** accepted by the owner on 2026-11-24, with the other decisions of that day
+(the table that opens Phase R53 of
+[the signal-and-adoption tasks](../../.kiro/specs/signal-and-adoption/tasks.md)). Proposed
+2026-11-22, written by R45.1 from D81h, D81i and D81aa in
 [the self-healing design](../../.kiro/specs/self-healing-supply-chain/design.md). The owner
 gave a standing authorisation for this class of release on 2026-11-21, and accepted its
-extension to image patches (D81aa) on 2026-11-22. The ADR itself waits for the owner's
-acceptance, which is a row in that spec's `tasks.md` §3, with D81h's fallback beside it.
+extension to image patches (D81aa) on 2026-11-22. Accepting the decision approves no
+workflow: the ones that carry it out are still the owner's to read and approve.
 Requirements N2.5 and N4.3. Amends ADR-0020, and D62a and D64(e) of the main `tasks.md`,
 for one class of release.
 

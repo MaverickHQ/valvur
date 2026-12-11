@@ -100,7 +100,7 @@ new argument.
 | 0037 | CWE and OWASP identifiers are mapped in one file and worded *mapped to*, never *covers* or *complies* |
 
 **Agreed by the owner:** 0021 to 0025 on 2026-09-27; 0026 to 0031 on 2026-09-29; 0033 to 0037 on
-2026-11-22. **0032 is proposed.** `tasks.md` §5 holds every other decision, with fallbacks.
+2026-11-22; 0032 on 2026-11-24. `tasks.md` §5 holds every other decision, with fallbacks.
 
 ## 7. The Results Folder
 
