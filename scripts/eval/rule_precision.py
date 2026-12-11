@@ -158,24 +158,40 @@ def corpus_counts(measured: dict) -> dict[tuple[str, str], tuple[int, int]]:
     return counts
 
 
-def tier_disagreements(rows, measured: dict) -> list[str]:
+def tier_disagreements(rows, measured: dict, kept=()) -> list[str]:
     """Where the tier table and the measurement disagree (R49.2): a rule under the bar
     with no row, a row whose counts are not the measurement's, and a row for a rule the
-    measurement does not have. `rows` are `valvur.tiers.rows()`."""
+    measurement does not have. `rows` are `valvur.tiers.rows()`.
+
+    `kept` are `valvur.tiers.kept_active()` (R53.8): a rule under the bar that a recorded
+    decision keeps active. Its row answers for it, is held to the measurement's counts
+    like any other, and is named once the rule is no longer under the bar."""
     counts = corpus_counts(measured)
     named = {(row.scanner, row.id): row for row in rows}
+    active = {(row.scanner, row.id): row for row in kept}
     found = []
     for (scanner, rule), (tp, fp) in counts.items():
-        row = named.get((scanner, rule))
-        if row is None and under_the_bar(tp, fp):
+        row, keep = named.get((scanner, rule)), active.get((scanner, rule))
+        if row is not None and keep is not None:
+            found.append(f"{scanner} {rule}: named both as inventory and as kept active")
+        elif row is None and keep is None and under_the_bar(tp, fp):
             found.append(f"{scanner} {rule}: {tp} true of {tp + fp} on the corpus, under the "
                          "bar, and has no row")
         elif row is not None and (row.tp, row.fp) != (tp, fp):
             found.append(f"{scanner} {rule}: its row says {row.tp} true and {row.fp} false, "
                          f"and the measurement {tp} and {fp}")
+        elif keep is not None and (keep.tp, keep.fp) != (tp, fp):
+            found.append(f"{scanner} {rule}: its kept-active row says {keep.tp} true and "
+                         f"{keep.fp} false, and the measurement {tp} and {fp}")
+        elif keep is not None and not under_the_bar(tp, fp):
+            found.append(f"{scanner} {rule}: kept active by a row, and no longer under the "
+                         "bar: the row can go")
     found += [f"{scanner} {rule}: its row says {row.tp} true and {row.fp} false, and the "
               "measurement has no such rule"
               for (scanner, rule), row in named.items() if (scanner, rule) not in counts]
+    found += [f"{scanner} {rule}: its kept-active row says {row.tp} true and {row.fp} false, "
+              "and the measurement has no such rule"
+              for (scanner, rule), row in active.items() if (scanner, rule) not in counts]
     return sorted(found)
 
 

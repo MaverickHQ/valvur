@@ -5,6 +5,11 @@
 # Findings on the corpus, and fewer than half of them are true. `corpus` is that
 # measurement, and a test holds each row to `tests/eval/rules-measured.json`. This is
 # package data: a project cannot change a tier.
+#
+# A rule under the bar that stays active all the same has a row with `tier = "active"`
+# and `decided`, who and when (R53.8). It makes nothing inventory: it is the exception,
+# written where the rule is, and the same test says when the rule is no longer under the
+# bar and the row can go.
 
 [[rule]]
 scanner = "opengrep"
@@ -77,3 +82,21 @@ tier = "inventory"
 where = "everywhere"
 corpus = { tp = 8, fp = 11 }
 reason = "Eleven of nineteen measured were a setup step with no cache configured, or a cache in a test job of a workflow that also publishes."
+
+[[rule]]
+scanner = "zizmor"
+id = "dangerous-triggers"
+tier = "active"
+where = "everywhere"
+corpus = { tp = 5, fp = 7 }
+decided = "the owner, 2026-11-24"
+reason = "Under the bar, and kept active: demoting it takes five points from the infrastructure track, and it is not valvur's rule to narrow."
+
+[[rule]]
+scanner = "zizmor"
+id = "template-injection"
+tier = "active"
+where = "everywhere"
+corpus = { tp = 0, fp = 20 }
+decided = "the owner, 2026-11-24"
+reason = "Under the bar, and kept active: demoting it takes five points from the infrastructure track, and it is not valvur's rule to narrow."

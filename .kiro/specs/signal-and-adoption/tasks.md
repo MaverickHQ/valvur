@@ -1949,6 +1949,21 @@ The workflows and `release.yml` stay the owner's to approve, in manual approve m
   baseline on both lanes, `docs/RULES.md` regenerated, the README's and
   `docs/HOW-IT-WORKS.md`'s numbers.
 
+  **STATUS 2026-12-11:** in hand. One part is done; the rest waits for the Mac lane's run.
+  - **R49.8's fifth behaviour, done:** `tier_disagreements` on the real table and the real
+    measurement names nothing (`tests/test_tier_kept_active.py`). It named zizmor's
+    `dangerous-triggers` (5 true of 12) and `template-injection` (0 of 20), which the owner
+    kept active on 2026-11-24. That decision is now two rows of the one tier table,
+    `tier = "active"` with `decided`, read by `tiers.kept_active()`. Such a row makes no
+    Finding inventory, is held to the measurement's counts like any other, and is named
+    once its rule is no longer under the bar, so it cannot outlive its reason.
+  - **Still to do, in this order:** the Score on the Mac lane and CI's eval run for the
+    Linux lane; the re-base test (the Python and JavaScript tracks, both numbers on both
+    lanes, a reason that names ADR-0033) and the baseline, written once; the eighth
+    track's test at what the owner accepted for 1.7.0, 29.4 with at most 12 false;
+    `docs/RULES.md` regenerated, with the two kept-active rules marked; the README and
+    `docs/HOW-IT-WORKS.md`.
+
 - [ ] **R53.9** **The documents, once, last.** After the owner's first-use sitting (R52.6,
   R51.9): what it found; R46.2; ADR-0032's row; the changelog cut; ROADMAP.
 

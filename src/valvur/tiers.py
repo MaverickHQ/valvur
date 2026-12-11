@@ -6,6 +6,11 @@ zizmor's rules are not valvur's files. So a rule measured on maintained code and
 bar there is named in one table, `data/tiers.toml`, by its Scanner and its ID, and its
 Findings are inventory: in `findings.json`, never active, never counted by the verdict or
 the gate. The table is package data, read once; nothing in a project changes it.
+
+A rule under the bar that the owner keeps active all the same has a row too, `tier =
+"active"`, with who decided and when (R53.8): an exception is written down, never left to
+be found. Such a row makes nothing inventory. `kept_active` returns them, and the
+measurement's check holds each to its counts and says when it can go.
 """
 
 from __future__ import annotations
@@ -54,19 +59,56 @@ class Row:
         return f"{_UNDER[finding.context]} (`{directory}/`): listed for review"
 
 
+@dataclass(frozen=True)
+class Kept:
+    """One rule under the bar that stays active, with who decided it and when."""
+
+    scanner: str
+    id: str
+    tp: int
+    fp: int
+    reason: str
+    decided: str
+
+
+INVENTORY, ACTIVE = "inventory", "active"
+
+
 @cache
-def rows() -> tuple[Row, ...]:
-    """The table. A row it cannot read is an error here, never a rule left active in
-    silence."""
-    found = []
+def _table() -> tuple[tuple[Row, ...], tuple[Kept, ...]]:
+    """The table's two kinds of row. A row it cannot read is an error here, never a rule
+    left active in silence, and a rule is in the table once."""
+    found: list[Row] = []
+    kept: list[Kept] = []
     for entry in toml_input.loads(PATH.read_text(encoding="utf-8")).get("rule", []):
-        if entry["tier"] != "inventory" or entry["where"] not in (EVERYWHERE, TEST_MATERIAL):
+        counts = {"tp": int(entry["corpus"]["tp"]), "fp": int(entry["corpus"]["fp"])}
+        if entry["tier"] == INVENTORY and entry["where"] in (EVERYWHERE, TEST_MATERIAL):
+            found.append(Row(scanner=entry["scanner"], id=entry["id"], where=entry["where"],
+                             reason=entry["reason"], **counts))
+        elif (entry["tier"] == ACTIVE and entry["where"] == EVERYWHERE
+              and str(entry.get("decided", "")).strip()):
+            kept.append(Kept(scanner=entry["scanner"], id=entry["id"], reason=entry["reason"],
+                             decided=entry["decided"], **counts))
+        else:
             raise ValueError(f"{PATH.name}: {entry['id']}: tier {entry['tier']!r} "
-                             f"where {entry['where']!r} is not one this version reads")
-        found.append(Row(scanner=entry["scanner"], id=entry["id"], where=entry["where"],
-                         tp=int(entry["corpus"]["tp"]), fp=int(entry["corpus"]["fp"]),
-                         reason=entry["reason"]))
-    return tuple(found)
+                             f"where {entry['where']!r} is not one this version reads, or "
+                             "an active row does not say who decided it")
+    named = [(row.scanner, row.id) for row in found] + [(k.scanner, k.id) for k in kept]
+    twice = sorted({name for name in named if named.count(name) > 1})
+    if twice:
+        raise ValueError(f"{PATH.name}: named twice: {twice}")
+    return tuple(found), tuple(kept)
+
+
+def rows() -> tuple[Row, ...]:
+    """The rules whose Findings are inventory."""
+    return _table()[0]
+
+
+def kept_active() -> tuple[Kept, ...]:
+    """The rules under the bar that stay active by a recorded decision. None of them is
+    in `rows`, so nothing here ever makes a Finding inventory."""
+    return _table()[1]
 
 
 def row_for(finding: Finding) -> Row | None:
