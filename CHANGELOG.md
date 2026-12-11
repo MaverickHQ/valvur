@@ -8,7 +8,21 @@ break things, and has.
 
 ## [Unreleased]
 
-## [1.6.3] — 2026-12-10
+## [1.6.3] — 2026-12-11
+
+A security release for the image. On 2026-12-10 the nightly scan of the published 1.6.2
+image blocked on 57 findings with a fixed version (run 48621276710): 24 in Go's standard
+library and 6 in `golang.org/x/net`, in the Go Scanners, and 14 in OpenSSL, 10 in SQLite and
+3 in BusyBox, from the base. This image's gate blocks on none of them and accepts nothing,
+the same on both architectures (run 48731127311). Two findings have no fixed version to move
+to, as in the published image: CVE-2024-23342 in `ecdsa`, and GHSA-8r27-mm5g-38ww in
+`blakesmith/ar`, which Syft links. valvur's scan of itself reports four more, in `orjson`
+3.12.0, which Checkov needs through `policy-sentry`: published on 2026-12-08 and 2026-12-10,
+none has a fixed release, and each is accepted until 2027-01-10 in `osv-scanner.toml`, where
+it comes back on that day. Trivy moves to 0.77.0 and zizmor to 1.33.1, and the four Go
+Scanners are built with Go 1.27.5. The Score is 74.1, every track at its baseline. Every
+contract stands: protocol 2, `fp_version` 1, `findings.json`'s schema 1 and the reply's
+schema 2.
 
 ### Changed
 
