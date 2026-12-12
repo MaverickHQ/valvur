@@ -2430,7 +2430,7 @@ rows closed on 2026-09-29 are in [the archive](../../../docs/history/tasks-phase
 | Scorecard's checks one maintainer cannot lift (D63d) | R27 landed | Code-Review, Branch-Protection's required reviews, Contributors, and the Best Practices badge's silver and gold, all of which need a second maintainer |
 | the Mac's speed gate, again, optional | a restart of the build Mac | ask a session to run `scripts/acceptance.py --rescan` and `scripts/eval.py --speed` on the Mac. R29's exit recorded 6.2 s against 5.6 s with 13 GB of swap, under D35. The owner chose on 2026-10-09 not to hold `1.5.0` for it: Linux's end-to-end timing tests passed on #204, and the next phase exit on a healthy Mac judges it again |
 | list the plugin and the power, optional | R21 landed | submit the plugin to Anthropic's plugin directory and the power to Kiro's catalog, with the text in `docs/LISTING.md` |
-| the OpenSSF Best Practices form | R22 landed | sign in at bestpractices.dev, create the project, and paste the answers from `docs/BEST-PRACTICES.md` |
+| the OpenSSF Best Practices form | R22 landed | **done 2026-12-12**: passing, project 18071 (https://www.bestpractices.dev/projects/18071), from the answers in `docs/BEST-PRACTICES.md`; the README shows the badge |
 | the gate with a person (12b.3, 10.1) | now | find someone outside the repository; they follow the README on a project of their own, by `docs/history/usability-gate.md` |
 | Kiro's GUI pass | now; the power's part after R15 | one scan through Kiro, and from R15 the power installed from the repository, recorded in `docs/acceptance/` |
 | a self-hosted Mac runner, optional | now | register one with the label `docker-desktop` |

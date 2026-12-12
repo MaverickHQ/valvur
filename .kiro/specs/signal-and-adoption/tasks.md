@@ -1594,6 +1594,15 @@ the landing.
      them. *Check:* the link check.
   3. `docs/BEST-PRACTICES.md` is current with the tree, and the form is in §3.
 
+  **STATUS 2026-12-12:** the form is submitted and the badge is *passing*, project 18071
+  (https://www.bestpractices.dev/projects/18071): 62 criteria Met, 5 N/A, by the owner with
+  the answers of `docs/BEST-PRACTICES.md`. The README shows the badge beside Scorecard's.
+  The page no longer says *a reviewed pull request* of `repo_interim` (no pull request has
+  had a second person's review), names the advisories with no fix where they are recorded
+  (`osv-scanner.toml`, orjson's four among them), and says what the owner confirmed of
+  the six answers that were theirs. `tests/test_best_practices_badge.py` holds it. Owed:
+  Scorecard's CII-Best-Practices check reads the badge on its next run on `main`.
+
   **STATUS 2026-11-23:** ✅ 1 to 3.
   - **`SECURITY.md`** says *valvur's releases reach SLSA Build L2, and no higher*, with a
     row of evidence for each of the level's six requirements, the command that verifies
@@ -2055,7 +2064,7 @@ R48.1 adds one row to the main list's §8 that points here. Nothing here blocks 
 | two of zizmor's rules under the bar | R49.1 | decide `dangerous-triggers` and `template-injection`: re-base the infrastructure track (95.0 to 85.0), leave them active, or overrule the labels. R49.1's STATUS has the numbers |
 | one line of `release.yml` | R48.6 | line 157 drops its second argument, `python:3.12-alpine3.24`, as `ci.yml`'s step did; then the entry leaves `tests/test_no_moving_target.py`'s list, which fails until it does |
 | pin the Health issue | R52.5 | pin it in the repository, once |
-| the OpenSSF form | R52.4 | paste `docs/BEST-PRACTICES.md` into bestpractices.dev; the badge is added once it passes |
+| the OpenSSF form | R52.4 | **done 2026-12-12**: passing, project 18071; the README shows the badge |
 | a person who has not used valvur | before R52.6 | find one, and an hour |
 | a second maintainer | any time | `MAINTAINERS.md`'s five steps |
 | releases 1.7.0 and 1.8.0 | R49 and R51 landed | the tag and the brake, as always |

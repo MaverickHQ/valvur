@@ -1,13 +1,14 @@
 # OpenSSF Best Practices: the answers
 
 The answers to every criterion of the OpenSSF Best Practices badge's *passing* level,
-each with a link to its evidence, for the owner to paste into the form at
-bestpractices.dev (`tasks.md` §8). The form needs the owner's account; nothing here is
-submitted by the build. `tests/test_best_practices.py` holds this page to the
-criteria's identifiers, and the link check reads it.
+each with a link to its evidence. The owner submitted them at bestpractices.dev on
+2026-12-12 and the badge is *passing*: [project 18071](https://www.bestpractices.dev/projects/18071).
+The form holds these answers with each link written in full; when the tree moves, this
+page is corrected first and the form after it. `tests/test_best_practices.py` holds
+this page to the criteria's identifiers, and the link check reads it.
 
 Each line is the criterion's identifier, the answer (**Met**, **Unmet** or **N/A**),
-and why. Where only the owner can confirm an answer, the line says so.
+and why. Six answers were the owner's to give, and each says what the owner said.
 
 ## Basics
 
@@ -30,7 +31,7 @@ and why. Where only the owner can confirm an answer, the line says so.
 
 - **repo_public**: Met. https://github.com/MaverickHQ/valvur. [README](../README.md)
 - **repo_track**: Met. git records each change, its author and its time; commits on `main` are signed. [MAINTAINERS.md](../MAINTAINERS.md)
-- **repo_interim**: Met. Every change lands through a reviewed pull request between releases. [CONTRIBUTING.md](../CONTRIBUTING.md)
+- **repo_interim**: Met. Every change lands on `main` through a pull request as it is made, not only at a release, so the versions between releases are public. [CONTRIBUTING.md](../CONTRIBUTING.md)
 - **repo_distributed**: Met. git. [CONTRIBUTING.md](../CONTRIBUTING.md)
 - **version_unique**: Met. Each release has one version, held equal on every surface by a test. [RELEASING.md](RELEASING.md)
 - **version_semver**: Met. Semantic Versioning. [CHANGELOG.md](../CHANGELOG.md)
@@ -42,12 +43,12 @@ and why. Where only the owner can confirm an answer, the line says so.
 
 - **report_process**: Met. GitHub issues, with the tarball `valvur doctor --bundle` writes. [README, Community and support](../README.md#community-and-support)
 - **report_tracker**: Met. GitHub issues. [the issue tracker](https://github.com/MaverickHQ/valvur/issues)
-- **report_responses**: Met, for the owner to confirm against the tracker's last 12 months. [the issue tracker](https://github.com/MaverickHQ/valvur/issues)
-- **enhancement_responses**: Met, for the owner to confirm against the tracker's last 12 months. [the issue tracker](https://github.com/MaverickHQ/valvur/issues)
+- **report_responses**: Met. No bug report from a user was filed in the 12 months to 2026-12-12, in the tracker or, the owner confirms, by any other route, so none is unanswered. [the issue tracker](https://github.com/MaverickHQ/valvur/issues)
+- **enhancement_responses**: Met. No enhancement request from a user was filed in the 12 months to 2026-12-12, in the tracker or, the owner confirms, by any other route. [the issue tracker](https://github.com/MaverickHQ/valvur/issues)
 - **report_archive**: Met. Every issue and its replies stay public on GitHub. [the issue tracker](https://github.com/MaverickHQ/valvur/issues?q=is%3Aissue)
 - **vulnerability_report_process**: Met. The security policy, linked from the README. [SECURITY.md](../SECURITY.md)
 - **vulnerability_report_private**: Met. GitHub's private vulnerability reporting. [SECURITY.md](../SECURITY.md)
-- **vulnerability_report_response**: Met. The policy promises acknowledgement within 5 working days; the owner confirms none in the last 6 months went past 14. [SECURITY.md](../SECURITY.md)
+- **vulnerability_report_response**: Met. The policy promises acknowledgement within 5 working days; the owner confirms no vulnerability report was received in the 6 months to 2026-12-12. [SECURITY.md](../SECURITY.md)
 
 ## Quality
 
@@ -67,8 +68,8 @@ and why. Where only the owner can confirm an answer, the line says so.
 
 ## Security
 
-- **know_secure_design**: Met, for the owner to confirm of themselves. The design's security decisions are recorded as ADRs: a sealed container, source copied in and never mounted, no network on the default Profile. [the ADRs](adr/0001-thin-host-shim-read-only-container.md)
-- **know_common_errors**: Met, for the owner to confirm of themselves. The constraint tests hold the mitigations: exfiltration, isolation, supply chain, interruption. [EVALUATING.md](EVALUATING.md)
+- **know_secure_design**: Met, as the owner confirms of themselves. The design's security decisions are recorded as ADRs: a sealed container, source copied in and never mounted, no network on the default Profile. [the ADRs](adr/0001-thin-host-shim-read-only-container.md)
+- **know_common_errors**: Met, as the owner confirms of themselves. The constraint tests hold the mitigations: exfiltration, isolation, supply chain, interruption. [EVALUATING.md](EVALUATING.md)
 - **crypto_published**: Met. valvur uses only published algorithms: SHA-256, and Sigstore's signatures, verified by cosign. [AIR-GAPPED.md](AIR-GAPPED.md)
 - **crypto_call**: Met. valvur implements no cryptography; it calls Python's `hashlib` and `ssl`, and cosign. [PROTOCOL.md](PROTOCOL.md)
 - **crypto_floss**: Met. Python and cosign are FLOSS. [NOTICE](../NOTICE)
@@ -80,7 +81,7 @@ and why. Where only the owner can confirm an answer, the line says so.
 - **crypto_random**: N/A. valvur generates no cryptographic keys or nonces. [README, Privacy](../README.md#privacy)
 - **delivery_mitm**: Met. PyPI and GHCR over HTTPS, with PyPI's attestations and the image's signed provenance. [RELEASING.md](RELEASING.md)
 - **delivery_unsigned**: Met. Every binary the image fetches is checked against a pinned SHA-256, and releases are verified by their provenance. [Dockerfile](../Dockerfile)
-- **vulnerabilities_fixed_60_days**: Met, for the owner to judge. The release gate scans valvur with itself, clean, before each release. Scorecard's count of vulnerabilities is mostly the manifests planted in `tests/fixtures/` to be found, which are not dependencies; the one real advisory is python-ecdsa's CVE-2024-23342, reached only through Checkov, with no fix upstream and no signing in any scan, accepted with its reason until 2027-09-14. [.security-scan.toml](../.security-scan.toml), [RELEASING.md](RELEASING.md)
+- **vulnerabilities_fixed_60_days**: Met, by the owner's judgement. No vulnerability in valvur's own code is open: the release gate scans valvur with itself, clean, before each release, and a nightly run scans the published image. Two dependencies that reach the image only through Checkov carry advisories with no fixed release: python-ecdsa's CVE-2024-23342, which its maintainers will not fix and no scan exercises (valvur signs nothing), and four against orjson published on 2026-12-08 and 2026-12-10. Each is recorded with its reason and the date it expires. [osv-scanner.toml](../osv-scanner.toml), [RELEASING.md](RELEASING.md)
 - **vulnerabilities_critical_fixed**: Met. The self-scan gate blocks a release with an active finding. [RELEASING.md](RELEASING.md)
 - **no_leaked_credentials**: Met. Gitleaks scans the repository and its history on every pull request; planted test credentials are assembled at runtime. [ci.yml](../.github/workflows/ci.yml)
 
