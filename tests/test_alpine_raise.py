@@ -22,6 +22,10 @@ OpenSSL raise moves to the version the repository holds, and BusyBox's three are
 On 2026-12-10 the gate on the maintenance branch's image blocked on ten in sqlite-libs
 3.53.4-r0, fixed in 3.54.1-r0, which the repository holds and no digest of the base's tag
 carries. It is raised the same way.
+
+By 2026-12-16 Alpine had replaced sqlite-libs 3.54.1-r0 with 3.54.1-r1, and BusyBox
+1.37.0-r32 with 1.37.0-r34, so the image no longer built (run 49824276435: `apk add` found
+neither). The four raises move to the versions the repository holds.
 """
 
 from __future__ import annotations
