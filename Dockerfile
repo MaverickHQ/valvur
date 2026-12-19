@@ -74,7 +74,7 @@ RUN set -eu; \
 # action updates since July, so its own modules stay where 8.30.1 left them, and 25
 # advisories with a fix waited in them as acceptances: `GITLEAKS_RAISE` raises them (D81w),
 # `mholt/archives` with `rardecode`, whose new reader it needs to build.
-FROM golang:1.27.5-alpine3.24@sha256:b06f2e2c1335c73a9a528db388690cf5190e2d93d1352bfe962ddd2cfc21b968 AS gitleaks
+FROM golang:1.27.5-alpine3.24@sha256:73ccbb50bd7aee45389a12248d61e76f144a841429551fd6208201b535b09868 AS gitleaks
 ARG GITLEAKS_VERSION=8.30.1
 ARG GITLEAKS_SUM=h1:PmEvCfVI7ti9dV3s5aMZUY7sS2GxRvG3yzih7E+cS3w=
 ARG GITLEAKS_RAISE="github.com/klauspost/compress@v1.20.2 github.com/mholt/archives@v0.1.5 github.com/nwaples/rardecode/v2@v2.4.1 github.com/ulikunitz/xz@v0.5.17 golang.org/x/crypto@v0.58.1-0.20261009181718-2f1f834330b2 golang.org/x/sys@v0.49.0 golang.org/x/text@v0.43.0"
@@ -104,7 +104,7 @@ RUN set -eu; \
 # so an upgrade drops it, and one that would lower a module. A release moves `_VERSION` and
 # `_SUM` together (`docs/MAINTENANCE.md`); the watchdog reports a new one, since Dependabot
 # no longer can. Apache-2.0, each.
-FROM golang:1.27.5-alpine3.24@sha256:b06f2e2c1335c73a9a528db388690cf5190e2d93d1352bfe962ddd2cfc21b968 AS trivy
+FROM golang:1.27.5-alpine3.24@sha256:73ccbb50bd7aee45389a12248d61e76f144a841429551fd6208201b535b09868 AS trivy
 ARG TRIVY_VERSION=0.77.0
 ARG TRIVY_SUM=h1:B3EW+sy125g++U1Qp6L4WUd1Yw4JKMM1KI7hQxH+oIA=
 ARG TRIVY_RAISE="golang.org/x/net@v0.64.0"
@@ -124,7 +124,7 @@ RUN set -eu; \
       -ldflags="-s -w -X=github.com/aquasecurity/trivy/pkg/version/app.ver=${TRIVY_VERSION}" \
       -o /trivy ./cmd/trivy; \
     /trivy --version
-FROM golang:1.27.5-alpine3.24@sha256:b06f2e2c1335c73a9a528db388690cf5190e2d93d1352bfe962ddd2cfc21b968 AS osv
+FROM golang:1.27.5-alpine3.24@sha256:73ccbb50bd7aee45389a12248d61e76f144a841429551fd6208201b535b09868 AS osv
 ARG OSV_SCANNER_VERSION=2.7.1
 ARG OSV_SCANNER_SUM=h1:U7tpL4Gjajxb/laKd9Is1YswSZVu/mbLhReVlUpi57g=
 ARG OSV_SCANNER_RAISE="go.opentelemetry.io/otel@v1.47.0 go.opentelemetry.io/otel/trace@v1.47.0 golang.org/x/net@v0.64.0"
@@ -144,7 +144,7 @@ RUN set -eu; \
       -ldflags="-s -w -X=github.com/google/osv-scanner/v2/internal/version.OSVVersion=${OSV_SCANNER_VERSION}" \
       -o /osv-scanner ./cmd/osv-scanner; \
     /osv-scanner --version
-FROM golang:1.27.5-alpine3.24@sha256:b06f2e2c1335c73a9a528db388690cf5190e2d93d1352bfe962ddd2cfc21b968 AS syft
+FROM golang:1.27.5-alpine3.24@sha256:73ccbb50bd7aee45389a12248d61e76f144a841429551fd6208201b535b09868 AS syft
 ARG SYFT_VERSION=1.57.2
 ARG SYFT_SUM=h1:Vm+22QHzQfwy9WBlWeGOWBSByH6dt6SEjxrfOvQZsfM=
 ARG SYFT_RAISE="golang.org/x/net@v0.64.0"
