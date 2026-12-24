@@ -5,9 +5,9 @@ from __future__ import annotations
 import argparse
 import contextlib
 import sys
-from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from . import coverage as _coverage
 from . import gate as _gate
@@ -15,6 +15,8 @@ from . import locking as _locking
 from . import profiles as _profiles
 from . import reftree as _reftree
 from . import service
+from .commands import check
+from .commands._shared import workspace as _workspace
 from .events import Event, Kind
 from .version import __version__
 
@@ -271,26 +273,10 @@ def _refresh_kev() -> None:
     updating.refresh_kev(print)
 
 
-def _workspace(value: str) -> str:
-    """The `path` argument's type (R1.2): an existing directory, or a usage
-    error at parse time. On a shell a relative path means the current
-    directory, as it always has; nothing is created for a path that is wrong."""
-    import argparse
-
-    # deferred: startup; each command loads only what it runs.
-    from .operations import Refusal, resolve_workspace
-
-    try:
-        return str(resolve_workspace(str(Path(value).resolve())))
-    except Refusal as refused:
-        raise argparse.ArgumentTypeError(str(refused)) from None
-
-
 def build_parser() -> argparse.ArgumentParser:
     """The nine commands and their arguments — what `valvur --help` prints, held
     byte for byte by `tests/test_cli_help_golden.py` across the move that made
     `main` a table (28.4.2)."""
-    parser = argparse.ArgumentParser(prog="valvur", description=__doc__)
     parser = argparse.ArgumentParser(prog="valvur", description=__doc__)
     # One issue template asks people to run this and it did not exist (task 16.4) —
     # the same class as the verification command found in 11.0, and found the same
@@ -530,24 +516,7 @@ def build_parser() -> argparse.ArgumentParser:
         "found here, or Claude Code.",
     )
 
-    check_cmd = sub.add_parser(
-        "check",
-        help="Before installing: does each package exist, is it one edit from a popular "
-        "one, was it published as malicious? Offline; never asks a registry",
-        epilog="Exit status: 0 when no package is flagged, 1 when any is (nonexistent, "
-        "near-miss, malicious or a confusion exposure), 2 on an error.",
-    )
-    check_cmd.add_argument("ecosystem",
-                           help="npm, pip (or pypi), cargo, gem, composer; go and maven "
-                           "answer unknown")
-    check_cmd.add_argument("packages", nargs="+", metavar="NAME[@VERSION]",
-                           help="Up to 50; `@scope/name@1.2.3` for npm, `name==1.2.3` "
-                           "works too")
-    check_cmd.add_argument("--project", default=".", type=_workspace,
-                           help="The project whose registry configuration applies "
-                           "(default: here)")
-    check_cmd.add_argument("--json", action="store_true",
-                           help="The answers as JSON, as the check_package tool gives them")
+    check.register(sub)
 
     sub.add_parser(
         "mcp",
@@ -560,30 +529,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     return parser
-
-
-def _cmd_check(args: argparse.Namespace, runner=None) -> int:
-    """`valvur check` (D28): the `check_package` tool's answer, one computation for
-    both (F9.3), and whether any package should stop an install."""
-    import json
-
-    # deferred: startup; each command loads only what it runs.
-    from . import operations, packages
-
-    # deferred: startup; each command loads only what it runs.
-    from .refusal import Refusal
-
-    asked = [dict(zip(("ecosystem", "name", "version"),
-                      packages.parse(args.ecosystem, spec), strict=True))
-             for spec in args.packages]
-    try:
-        text, answer = operations.check_package_reply(
-            {"packages": asked, "workspace": args.project})
-    except Refusal as refused:
-        print(f"valvur check: {refused}", file=sys.stderr)
-        return 2
-    print(json.dumps(answer, indent=2) if args.json else text)
-    return 1 if answer["flagged"] else 0
 
 
 def _cmd_init(args: argparse.Namespace, runner=None) -> int:
@@ -844,7 +789,7 @@ def _cmd_scan(args: argparse.Namespace, runner=None) -> int:
 #: One command, one function (28.4.2): `main` was 292 lines of parsers and an
 #: `if args.command ==` chain, and the only way to find `doctor`'s behaviour was
 #: to read past `update`'s. A test holds this table to the parser's subcommands.
-COMMANDS: dict[str, Callable[[argparse.Namespace, object], int]] = {
+COMMANDS: dict[str, Any] = {
     "findings": _cmd_read,
     "explain": _cmd_read,
     "status": _cmd_read,
@@ -855,14 +800,14 @@ COMMANDS: dict[str, Callable[[argparse.Namespace, object], int]] = {
     "update": _cmd_update,
     "scan": _cmd_scan,
     "init": _cmd_init,
-    "check": _cmd_check,
+    "check": check,
     "mcp": _cmd_mcp,
 }
 
 
 def main(argv: list[str] | None = None, *, runner=None) -> int:
     args = build_parser().parse_args(argv)
-    return COMMANDS[args.command](args, runner)
+    return getattr(COMMANDS[args.command], "run", COMMANDS[args.command])(args, runner)
 
 
 if __name__ == "__main__":  # pragma: no cover

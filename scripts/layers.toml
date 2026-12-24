@@ -151,6 +151,9 @@ app = [
 surfaces = [
     "valvur",
     "valvur.cli",
+    "valvur.commands",
+    "valvur.commands._shared",
+    "valvur.commands.check",
     "valvur.hook",
     "valvur.mcp",
     "valvur.mcp.handlers",

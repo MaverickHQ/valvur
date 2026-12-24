@@ -1,17 +1,32 @@
-"""`cli.main` is a table (28.4.2, A3): one command, one function.
+"""`cli.main` is a table (28.4.2, A3), and each command is a module (04, D83g).
 
-`main()` was 292 lines — nine parsers built inline, then an `if args.command ==`
-chain — and the only way to find `doctor`'s behaviour was to read past
-`update`'s. `build_parser` builds the parsers (`tests/test_cli_help_golden.py`
-holds their text byte for byte), `COMMANDS` names a function per command, and
-`main` is the two lines between them. This holds the table to the parser.
+`main()` was 292 lines: nine parsers built inline, then an `if args.command ==`
+chain, and the only way to find `doctor`'s behaviour was to read past `update`'s.
+28.4.2 made it a table of functions in one file of 869 lines. Since 04 each command
+is a module under `valvur/commands/` with `register(subparsers)`, called once, and
+`run(args, runner=None)`; `cli.COMMANDS` maps each printed name to its module, in
+the order `--help` prints; and `main` is the two lines that parse and dispatch.
+`tests/test_cli_help_golden.py` holds the text of `--help` byte for byte.
 """
 
 from __future__ import annotations
 
+import ast
 import inspect
+from pathlib import Path
+from types import ModuleType
+
+from tracked import files
 
 from valvur import cli
+
+REPO = Path(__file__).resolve().parents[1]
+
+#: The module each printed name is served by. `read` serves three.
+MODULE = {"findings": "read", "explain": "read", "status": "read"}
+#: Printed names still served by a function in `cli`, while the move is under way.
+NOT_YET = {"scan", "update", "findings", "explain", "status", "doctor", "gate", "suppress",
+           "init", "cache", "mcp"}
 
 
 def _subcommands() -> set[str]:
@@ -21,10 +36,53 @@ def _subcommands() -> set[str]:
     return set(action.choices)
 
 
-def test_every_subcommand_has_exactly_one_function_and_no_function_lacks_a_command():
+def test_every_printed_name_has_exactly_one_entry_and_no_entry_lacks_a_command():
     assert set(cli.COMMANDS) == _subcommands()
-    for name, handler in cli.COMMANDS.items():
-        assert callable(handler) and handler.__name__.startswith("_cmd_"), name
+    for name, command in cli.COMMANDS.items():
+        assert isinstance(command, ModuleType) or callable(command), name
+
+
+def test_every_command_is_registered_from_its_own_module(monkeypatch):
+    moved = {name: command for name, command in cli.COMMANDS.items() if name not in NOT_YET}
+    assert set(moved) == set(cli.COMMANDS) - NOT_YET
+    for name, module in moved.items():
+        assert isinstance(module, ModuleType), f"{name} is still a function in cli"
+        assert module.__name__ == f"valvur.commands.{MODULE.get(name, name)}", name
+        assert name in module.NAMES
+        assert list(inspect.signature(module.run).parameters) == ["args", "runner"]
+        assert inspect.signature(module.run).parameters["runner"].default is None
+        assert list(inspect.signature(module.register).parameters) == ["subparsers"]
+    # A name not yet moved is a function, so this list cannot outlive the move.
+    for name in NOT_YET:
+        assert inspect.isfunction(cli.COMMANDS[name]), name
+
+    # Each module is registered once, however many names it serves.
+    calls: list[str] = []
+    for module in {id(m): m for m in moved.values()}.values():
+        real = module.register
+
+        def counted(subparsers, real=real, name=module.__name__):
+            calls.append(name)
+            return real(subparsers)
+
+        monkeypatch.setattr(module, "register", counted)
+    cli.build_parser()
+    assert sorted(calls) == sorted({m.__name__ for m in moved.values()})
+
+
+def test_no_command_imports_the_entry_module():
+    modules = files(REPO, "src/valvur/commands", "*.py")
+    assert modules, "no command is a module yet"
+    for path in modules:
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.ImportFrom):
+                named = [node.module or "", *(alias.name for alias in node.names)]
+            elif isinstance(node, ast.Import):
+                named = [alias.name for alias in node.names]
+            else:
+                continue
+            assert not any(name.split(".")[-1] == "cli" for name in named), (
+                f"{path.name}:{node.lineno} imports the entry module")
 
 
 def test_main_only_parses_and_dispatches():
