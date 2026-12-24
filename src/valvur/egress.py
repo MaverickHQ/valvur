@@ -47,7 +47,7 @@ DB_REPOSITORY_ENV = _ENVIRONMENT["db_repository"]
 #: its own two defaults (`trivy image --help`, 0.74: this, then ghcr.io), and what
 #: a first scan sizes its "fetching" line from (24.1). Both answered 118.5MB in
 #: under a second, anonymously, measured 2026-09-13.
-DEFAULT_DB_REPOSITORY = "mirror.gcr.io/aquasec/trivy-db:2"
+DEFAULT_DB_REPOSITORY = settings.default("db_repository")
 #: A mirror that speaks plain HTTP, or HTTPS with a certificate the container does
 #: not trust. Measured 2026-09-12 (22.B.3): against an internal `registry:2` the
 #: documented VALVUR_DB_REPOSITORY alone fails with "server gave HTTP response to

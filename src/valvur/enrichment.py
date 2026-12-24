@@ -20,6 +20,7 @@ from typing import Protocol
 
 from . import cache
 from . import epss as _epss
+from . import settings as _settings
 from .findings import Finding
 from .settings import ENVIRONMENT as _ENVIRONMENT
 
@@ -33,7 +34,7 @@ from .settings import ENVIRONMENT as _ENVIRONMENT
 #: run touches. A diagnostic reaching up into the entry point for a constant is the
 #: dependency pointing the wrong way, and it meant `doctor` could not be imported
 #: without the whole CLI behind it.
-KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+KEV_URL = _settings.default("kev_url")
 #: An air-gapped mirror of the catalog above: one JSON file, so any static server
 #: holding a copy of it will do (22.B.3, `docs/AIR-GAPPED.md`).
 KEV_URL_ENV = _ENVIRONMENT["kev_url"]

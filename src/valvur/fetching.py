@@ -190,7 +190,7 @@ def _ensure_kev(say, fetched: list[dict]) -> None:
     refresh keeps the catalog in use, which says why; it costs no Scanner, since
     KEV ranks findings and finds none."""
     # deferred: startup; the registry client and the TLS stack load only for a fetch or a Check.
-    from . import enrichment, updating
+    from . import updating
 
     age = _datasets.KEV.age()
     if not _datasets.KEV.due(age):
@@ -199,7 +199,7 @@ def _ensure_kev(say, fetched: list[dict]) -> None:
     started = time.monotonic()
     if updating.refresh_kev(lambda line: say(_events.fetch_ended("kev", said=line))):
         fetched.append(fetch_record(
-            "KEV catalog", settings.get("kev_url") or enrichment.KEV_URL, None,
+            "KEV catalog", settings.get("kev_url") or settings.default("kev_url"), None,
             time.monotonic() - started))
 
 
@@ -216,7 +216,7 @@ def _ensure_epss(say, fetched: list[dict]) -> None:
     started = time.monotonic()
     if updating.refresh_epss(lambda line: say(_events.fetch_ended("epss", said=line))):
         fetched.append(fetch_record(
-            "EPSS scores", settings.get("epss_url") or epss.URL,
+            "EPSS scores", settings.get("epss_url") or settings.default("epss_url"),
             max(1, round(epss.path().stat().st_size / 1_000_000)),
             time.monotonic() - started))
 

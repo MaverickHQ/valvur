@@ -72,7 +72,7 @@ def refresh(directory: Path, *, ecosystems: Iterable[str] | None = None,
     if mirror:
         return fetch_mirror(mirror, directory, ecosystems=ecosystems, progress=progress)
     if published:
-        named = settings.get("index_repository") or ""
+        named = settings.get("index_repository")
         try:
             return _published.fetch_published(_published.repository(), directory,
                                               ecosystems=ecosystems,

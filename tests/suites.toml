@@ -488,6 +488,11 @@ call = "rglob"
 reason = "the image takes every rule file in this folder, tracked or not, so the test reads what would ship"
 
 [[allowed]]
+file = "test_settings_table.py"
+call = "rglob"
+reason = "the installed package is every file under src/, tracked or not, so the test reads what would run"
+
+[[allowed]]
 file = "test_sink_inventory.py"
 call = "glob"
 reason = "the image takes every rule file in this folder, tracked or not, so the test reads what would ship"

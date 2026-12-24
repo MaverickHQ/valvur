@@ -16,7 +16,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from . import cache, datasets, epss, fileset, locking, name_index, oci, osv_offline, settings
-from .enrichment import KEV_URL, KEV_URL_ENV
+from .enrichment import KEV_URL_ENV
 from .name_index import malicious
 
 Say = Callable[[str], None]
@@ -133,7 +133,7 @@ def refresh_kev(say: Say) -> bool:
     # One JSON file, so an air-gapped mirror is any static server holding a copy
     # (22.B.3). Plain HTTP is accepted because the URL is set by an operator,
     # never derived from anything in a Workspace.
-    url = settings.get("kev_url") or KEV_URL
+    url = settings.get("kev_url") or settings.default("kev_url")
     if not url.startswith(("https://", "http://")):
         say(f"KEV refresh skipped ({KEV_URL_ENV} is not an http(s) URL); "
             "the bundled snapshot remains in use.")
@@ -219,7 +219,7 @@ def refresh_epss(say: Say) -> bool:
     fresh copy was written; a skip is said, and the copy in use, if any, stays."""
     import urllib.error
 
-    url = settings.get("epss_url") or epss.URL
+    url = settings.get("epss_url") or settings.default("epss_url")
     if not url.startswith(("https://", "http://")):
         say(f"EPSS refresh skipped ({epss.URL_ENV} is not an http(s) URL); "
             "findings rank without EPSS until it is fetched.")

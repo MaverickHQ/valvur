@@ -25,7 +25,6 @@ from . import (
     compat,
     datasets,
     egress,
-    epss,
     exclusions,
     fileset,
     name_index,
@@ -40,7 +39,7 @@ from . import runner as _runner
 from . import settings as _settings
 from .egress import DEFAULT_DB_REPOSITORY, db_repository
 from .engine_host import in_image
-from .enrichment import KEV_URL, LocalProvider
+from .enrichment import LocalProvider
 from .mcp import clients as _clients
 from .refusal import Refusal
 from .results import RESULTS_DIR
@@ -766,8 +765,8 @@ def _first_run_hosts() -> list[tuple[str, int]]:
         url(mirror)
     else:
         registry(name_index.published.repository())
-    url(_settings.get("kev_url") or KEV_URL)
-    url(_settings.get("epss_url") or epss.URL)
+    url(_settings.get("kev_url") or _settings.default("kev_url"))
+    url(_settings.get("epss_url") or _settings.default("epss_url"))
     return list(dict.fromkeys(hosts))      # deduplicated, first occurrence's order
 
 

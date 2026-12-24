@@ -22,12 +22,12 @@ from .events import Event
 
 #: OSV's public export, one zip per ecosystem (https://google.github.io/osv.dev/data/).
 #: `VALVUR_OSV_URL` names a mirror for air-gapped use.
-DEFAULT_URL = "https://osv-vulnerabilities.storage.googleapis.com"
+DEFAULT_URL = settings.default("osv_url")
 
 
 def base_url() -> str:
     """OSV's bucket, or the mirror the machine names (`osv_url`, R6.7)."""
-    return settings.get("osv_url") or DEFAULT_URL
+    return settings.get("osv_url") or settings.default("osv_url")
 #: Where OSV-Scanner 2.6 looks under `OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY`.
 LAYOUT = "osv-scalibr"
 #: Where the Scan Container sees the cache.

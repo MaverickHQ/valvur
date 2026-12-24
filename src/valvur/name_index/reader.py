@@ -31,6 +31,7 @@ from pathlib import Path
 
 from .. import cache
 from .. import ecosystems as _ecosystems
+from .. import settings as _settings
 from ..settings import ENVIRONMENT as _ENVIRONMENT
 
 #: An air-gapped site's copy of the index (22.B.3): a URL under which the files of
@@ -41,7 +42,7 @@ from ..settings import ENVIRONMENT as _ENVIRONMENT
 #: is set by an operator, never derived from a package name.
 MIRROR_ENV = _ENVIRONMENT["name_index_url"]
 INDEX_REPOSITORY_ENV = _ENVIRONMENT["index_repository"]
-DEFAULT_INDEX_REPOSITORY = "ghcr.io/maverickhq/valvur-index:latest"
+DEFAULT_INDEX_REPOSITORY = _settings.default("index_repository")
 #: `VALVUR_DB_INSECURE`'s counterpart: TLS without verification, or plain HTTP, for
 #: a mirror registry that has neither a public certificate nor any TLS at all.
 INDEX_INSECURE_ENV = _ENVIRONMENT["index_insecure"]

@@ -366,7 +366,8 @@ def refresh(names: Path, *, build: bool = False, fallback: bool = True,
         try:
             return fetch_published(reference(), names, progress=progress)
         except IndexUnavailable as exc:
-            if settings.get("index_repository") or not fallback:
+            named = settings.get("index_repository")
+            if named or not fallback:
                 raise
             progress(f"the published malicious list is unavailable ({exc}); "
                      "building it from its source instead")

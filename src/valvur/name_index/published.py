@@ -36,7 +36,7 @@ LAYER_TYPE = "application/vnd.valvur.name-index.layer.v1+gzip"
 def repository() -> str:
     """The OCI repository the published index is pulled from: the operator's mirror
     when named, the one this project publishes otherwise."""
-    return settings.get("index_repository") or _reader.DEFAULT_INDEX_REPOSITORY
+    return settings.get("index_repository") or settings.default("index_repository")
 
 
 def published_size_mb() -> int | None:

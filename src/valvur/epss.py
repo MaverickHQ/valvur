@@ -17,6 +17,8 @@ import gzip
 import zlib
 from collections.abc import Callable
 
+from . import settings as _settings
+
 # Where the file is and how old it is are the cache's, beside every other dataset's.
 from .cache import epss_age as age
 from .cache import epss_path as path
@@ -29,7 +31,7 @@ __all__ = ["URL", "URL_ENV", "NotTheFile", "age", "fetch", "path", "scored", "sc
 #: FIRST's documented location (first.org/epss/data_stats). It answers with a 301 to
 #: `epss.empiricalsecurity.com`, then a 302 to the day's dated file on that host:
 #: `egress.EPSS_HOSTS` names both, and nothing else is reached for EPSS.
-URL = "https://epss.cyentia.com/epss_scores-current.csv.gz"
+URL = _settings.default("epss_url")
 #: An air-gapped mirror: one file, so any static server holding a copy will do.
 URL_ENV = _ENVIRONMENT["epss_url"]
 _HEADER = "cve,epss,percentile"

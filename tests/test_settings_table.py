@@ -8,6 +8,7 @@ states each default and what the setting does.
 
 from __future__ import annotations
 
+import ast
 import subprocess
 from pathlib import Path
 
@@ -116,3 +117,88 @@ def test_a_retired_variable_still_works_and_warns_once(nothing_set, monkeypatch,
         f"valvur: {name} is retired; set `{key} = ...` in {settings.path()} instead. "
         "It still works in this release.\n")
     assert settings.RETIRED == {"jobs", "container_network", "selinux_relabel"}
+
+
+#: What each setting falls back to: 1.7.0's value where it is fixed, and None where the
+#: machine works it out.
+DEFAULTS = {
+    "image": None, "cache": None, "runtime": None,
+    "debug": "0",
+    "fetch": "auto",
+    "db_repository": "mirror.gcr.io/aquasec/trivy-db:2",
+    "db_insecure": "0",
+    "index_repository": "ghcr.io/maverickhq/valvur-index:latest",
+    "index_insecure": "0",
+    "name_index_url": None,
+    "kev_url": "https://www.cisa.gov/sites/default/files/feeds/"
+               "known_exploited_vulnerabilities.json",
+    "epss_url": "https://epss.cyentia.com/epss_scores-current.csv.gz",
+    "osv_url": "https://osv-vulnerabilities.storage.googleapis.com",
+    "jobs": None, "container_network": None,
+    "selinux_relabel": "0",
+}
+
+
+def test_every_setting_has_a_default_or_says_how_it_is_found():
+    assert tuple(row.key for row in settings.SETTINGS) == KEYS
+    assert {row.key: row.default for row in settings.SETTINGS} == DEFAULTS
+
+    for row in settings.SETTINGS:
+        # One or the other: a fixed default, or one line on how the machine finds it.
+        assert (row.default is None) == bool(row.default_note), row.key
+        assert "\n" not in row.default_note
+        assert settings.default(row.key) == (row.default or "")
+    # The older names are views of the same rows (D83b).
+    assert settings.ENVIRONMENT == {row.key: row.variable for row in settings.SETTINGS}
+    assert {row.variable for row in settings.SETTINGS} == {
+        f"VALVUR_{key.upper()}" for key in KEYS}
+
+
+def test_every_setting_says_what_it_does_in_one_line():
+    for row in settings.SETTINGS:
+        assert row.meaning.strip() == row.meaning and row.meaning.endswith("."), row.key
+        assert "\n" not in row.meaning and 20 <= len(row.meaning) <= 120, row.key
+
+    assert settings.describe() == [
+        (row.key, row.variable, row.default if row.default is not None else row.default_note,
+         row.meaning) for row in settings.SETTINGS]
+
+
+def _reads_of_a_setting(tree: ast.AST):
+    """Each `<settings>.get("<key>") or <fallback>` in a module: the key and the fallback."""
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.BoolOp) and isinstance(node.op, ast.Or)):
+            continue
+        first, fallback = node.values[0], node.values[1]
+        if (isinstance(first, ast.Call) and isinstance(first.func, ast.Attribute)
+                and first.func.attr == "get" and isinstance(first.func.value, ast.Name)
+                and first.func.value.id in ("settings", "_settings") and first.args
+                and isinstance(first.args[0], ast.Constant)):
+            yield first.args[0].value, fallback
+
+
+def test_no_module_states_a_default_of_its_own():
+    fixed = {key: value for key, value in DEFAULTS.items() if value is not None}
+    sources = {value for value in fixed.values() if len(value) > 4}
+    faults = []
+    for path in sorted(SOURCE.rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        where = path.relative_to(SOURCE).as_posix()
+        if where != "settings.py":
+            # A second copy of a default, as a string of its own.
+            faults += [f"{where}:{node.lineno} writes {node.value!r} again"
+                       for node in ast.walk(tree)
+                       if isinstance(node, ast.Constant) and node.value in sources]
+        # A read that falls back to something other than the table's default.
+        for key, fallback in _reads_of_a_setting(tree):
+            if key not in fixed:
+                continue
+            asked = (isinstance(fallback, ast.Call) and isinstance(fallback.func, ast.Attribute)
+                     and fallback.func.attr == "default" and fallback.args
+                     and isinstance(fallback.args[0], ast.Constant)
+                     and fallback.args[0].value == key)
+            if not asked:
+                faults.append(f"{where}:{fallback.lineno} reads `{key}` and falls back to "
+                              f"`{ast.unparse(fallback)}`")
+
+    assert faults == []
