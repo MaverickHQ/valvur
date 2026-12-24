@@ -23,15 +23,16 @@ from .redact import fingerprint
 KEEP_RUNS = 3
 
 
-def secrets_in(gitleaks_stdout: str) -> set[str]:
-    """The values Gitleaks reports. It tells us exactly what to remove."""
+def secrets_in(gitleaks_stdout: str, keys: tuple[str, ...] = ("Secret", "Match")) -> set[str]:
+    """The values Gitleaks reports. It tells us exactly what to remove. `raw/` loses
+    the whole Match as well; evidence loses the Secret alone, and stays readable."""
     try:
         entries = json.loads(gitleaks_stdout or "[]")
     except json.JSONDecodeError:
         return set()
     found = set()
     for entry in entries:
-        for key in ("Secret", "Match"):
+        for key in keys:
             value = entry.get(key)
             if value and len(str(value)) >= 8:
                 found.add(str(value))

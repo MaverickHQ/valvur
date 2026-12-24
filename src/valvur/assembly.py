@@ -6,7 +6,7 @@ ScanRun, and the Results Folder written as one generation (26.0.3). Moved out of
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -15,6 +15,8 @@ from . import datasets as _datasets
 from . import levers
 from . import pipeline as _pipeline
 from . import profiles as _profiles
+from . import rawoutput as _rawoutput
+from . import redact as _redact
 from . import results as _results
 from . import staleness as _staleness
 from . import state as _state
@@ -49,6 +51,7 @@ def assemble(outcomes: list[ScannerOutcome | None], cut: list[str], *, declaring
     findings = [f for o in completed for f in o.findings]
     artifacts = [o.artifact for o in completed if o.artifact is not None]
     raw_outputs = [(o.scanner.tool, o.raw) for o in completed if o.raw]
+    findings = _without_known_secrets(findings, raw_outputs)
     _refuse_total_failure(scanners, budget_s, files=workspace_files, largest=largest_dirs)
 
     # Everything after the fleet is the named pipeline (22.D.1): each stage says
@@ -201,6 +204,22 @@ def _diff(staged: _pipeline.PipelineResult, scanners: list[ScannerRun], cut: lis
                              for fp, title in carried.items()),
         present_next={**current, **carried}, still_fixed=still_fixed,
         sources_next=sources_next, earlier=earlier, named_next=named_next)
+
+
+def _without_known_secrets(findings: list, raw_outputs: list) -> list:
+    """A line one Scanner quotes as evidence can hold a secret Gitleaks reported in
+    it (F5.7). The adapter that built that Finding knew of no secret, so the value
+    leaves here, where every Scanner's Findings first meet. Its Fingerprint was made
+    from the match as reported and does not move."""
+    secrets: set[str] = set()
+    for tool, body in raw_outputs:
+        if tool == "gitleaks":
+            secrets |= _rawoutput.secrets_in(body, keys=("Secret",))
+    if not secrets:
+        return findings
+    return [replace(f, evidence=_redact.every(f.evidence, secrets))
+            if f.evidence and any(s in f.evidence for s in secrets) else f
+            for f in findings]
 
 
 def _results_written(where: Path, run: ScanRun, diff: _Diff, artifacts, raw_outputs) -> None:

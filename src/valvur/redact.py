@@ -20,3 +20,11 @@ def redact(text: str, secret: str) -> str:
     if not secret or not text:
         return text
     return text.replace(secret, f"[REDACTED:{fingerprint(secret)}]")
+
+
+def every(text: str, secrets) -> str:
+    """`redact` for each known secret, longest first so that one holding another
+    leaves no fragment."""
+    for secret in sorted(secrets, key=len, reverse=True):
+        text = redact(text, secret)
+    return text
