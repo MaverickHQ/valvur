@@ -56,12 +56,12 @@ It runs in three parts:
 
 - [ ] 1. The commit hook, and the gate's lane
   _Lane: foundation · Depends: 0_
-  - [ ] 1.1 The hook accepts a phase subject and still refuses a bare one [auto]
+  - [x] 1.1 The hook accepts a phase subject and still refuses a bare one [auto]
     - RED `test_a_phase_subject_passes_the_hook` (S12): `04: phase 1: the hook` exits 0.
     - RED `test_a_subject_with_no_type_is_still_refused` (S12): `update things` and `4: phase 1: x` exit 1; `feat(r1.1): x` exits 0.
     - **Done when:** both pass.
     - _Requirements: R11.1, R11.2_
-  - [ ] 1.2 `scripts/lane.sh gate` and `run` [auto]
+  - [x] 1.2 `scripts/lane.sh gate` and `run` [auto]
     - RED `test_with_no_runner_set_the_lane_runs_here_and_says_so` (S14).
     - RED `test_gate_sends_the_base_commit_and_one_patch_and_pushes_nothing` (S14): with a recording runner, an unpushed head, an uncommitted change and an untracked file all travel; an ignored file does not; no `git push` is made.
     - RED `test_the_patch_is_applied_to_the_index_in_a_fresh_folder` (S14): the remote script checks the base out into a temporary folder, runs `git apply --index`, and removes the folder at the end.
@@ -70,7 +70,7 @@ It runs in three parts:
     - RED `test_the_script_names_no_machine_account_or_private_path` (S14).
     - **Done when:** `scripts/lane.sh gate` prints the gate's own last line for this branch from a remote machine, with nothing pushed, and that passing count is in the hand-off as the base's, beside the 3,077 measured on 2026-12-24.
     - _Requirements: R7.1, R7.3, R7.4_
-  - [ ] 1.3 1.7.0's help for `init` joins the golden files [auto]
+  - [x] 1.3 1.7.0's help for `init` joins the golden files [auto]
     - RED `test_init_help_is_what_1_7_0_printed` (S6): `tests/fixtures/cli-help/init.txt`, captured from the tree while 0.1 still holds, and `init` added to the golden test's `COMMANDS`.
     - **Done when:** the golden test holds 13 files and passes.
     - _Requirements: R3.1_
