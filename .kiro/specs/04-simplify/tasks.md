@@ -187,23 +187,23 @@ It runs in three parts:
 
 - [ ] 5. A command is one module
   _Lane: host · Depends: 4_
-  - [ ] 5.1 Tracer: one command moved, help unchanged [auto]
+  - [x] 5.1 Tracer: one command moved, help unchanged [auto]
     - Restate `tests/test_cli_commands.py`'s check on handlers' names: every printed name in `COMMANDS` maps to a module with `register` and `run(args, runner=None)`, and each module is registered once.
     - RED `test_every_command_is_registered_from_its_own_module` (S6): fails for all but the one moved (`check`, the smallest).
     - RED `test_no_command_imports_the_entry_module` (S6).
     - **Done when:** `check` is `commands/check.py`, a test that injects a runner through `cli.main` still passes, the layers' file lists the new modules, `tests/fixtures/deferred-imports.txt` holds the new deferred import with its reason, and the golden test passes untouched.
     - _Requirements: R3.1, R3.2_
-  - [ ] 5.2 The other nine [auto]
+  - [x] 5.2 The other nine [auto]
     - One slice per module, in `--help`'s order: `scan`, `update`, `read` (which registers `findings`, `explain` and `status` in its one call), `doctor`, `gate`, `suppress`, `init`, `cache`, `mcp`; what two of them share goes to `commands/_shared.py`. After each: the golden test, `test_cli_commands.py`, and the deferred imports' file.
     - RED `test_the_entry_module_holds_the_table_and_no_commands_logic` (S6): `cli.py` defines no `_cmd_*`, and builds one parser, once.
     - **Done when:** 5.1's tests pass for all ten, and the layers check passes.
     - _Requirements: R3.1, R3.2_
-  - [ ] 5.3 The five wrappers go [auto]
+  - [x] 5.3 The five wrappers go [auto]
     - RED `test_cli_holds_no_function_that_nothing_in_the_package_calls` (S6).
     - Move each test that called one to the function it wrapped; name in the hand-off any test whose only subject was the wrapper.
     - **Done when:** the five names appear nowhere in `src/` or `tests/`, and the passing count is recorded against 1.2's with each deleted test named.
     - _Requirements: R3.3, R5.3_
-  - [ ] 5.4 The guide states one number of commands [auto]
+  - [x] 5.4 The guide states one number of commands [auto]
     - RED `test_the_cli_guide_counts_the_commands_once_from_the_table` (S2).
     - **Done when:** `docs/CLI.md` has no hand-written count, and `generate_docs.py --check` passes.
     - _Requirements: R3.4_
