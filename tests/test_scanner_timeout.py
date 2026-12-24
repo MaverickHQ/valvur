@@ -71,14 +71,14 @@ def test_the_cli_stops_on_sigterm_as_well_as_sigint(monkeypatch):
     """A cancelled CI job sends SIGTERM; until 29.0.2 only Ctrl-C stopped the fleet."""
     import signal
 
-    from valvur import cli
+    from valvur.commands import scan
 
     installed: list[int] = []
     monkeypatch.setattr(signal, "signal", lambda signum, handler: installed.append(signum))
 
     from valvur import service
 
-    cli._stop_on_interrupt(service.Cancellation())
+    scan.stop_on_interrupt(service.Cancellation())
 
     assert {signal.SIGINT, signal.SIGTERM} <= set(installed)
 

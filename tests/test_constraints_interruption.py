@@ -29,7 +29,8 @@ def test_interrupting_a_scan_stops_the_containers(monkeypatch, tmp_path):
     import socket
     from pathlib import Path
 
-    from valvur import cli, owner, service
+    from valvur import owner, service
+    from valvur.commands import scan
 
     fake = Path(__file__).parent / "fixtures" / "fake-runtime" / "docker"
     state = tmp_path / "runtime.json"
@@ -48,7 +49,7 @@ def test_interrupting_a_scan_stops_the_containers(monkeypatch, tmp_path):
     try:
         cancellation = service.Cancellation()
         cancellation.attach(Runtime())         # the scan's runner, as the service holds it
-        cli._stop_on_interrupt(cancellation)
+        scan.stop_on_interrupt(cancellation)
         with pytest.raises(SystemExit) as stopped:
             signal.getsignal(signal.SIGINT)(signal.SIGINT, None)
     finally:

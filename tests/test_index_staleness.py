@@ -118,9 +118,9 @@ def test_both_stale_at_once_are_both_reported():
 # ------------------------------------------------------------------ the terminal
 
 def test_the_cli_warns_about_a_stale_index(capsys):
-    from valvur.cli import _warn_if_name_index_stale
+    from valvur.commands.scan import warn_if_name_index_stale
 
-    _warn_if_name_index_stale(ScanRun(findings=[], profile="offline", name_index_age_days=STALE))
+    warn_if_name_index_stale(ScanRun(findings=[], profile="offline", name_index_age_days=STALE))
 
     err = capsys.readouterr().err
     assert f"package-name index is {STALE:.0f} days old" in err
@@ -128,10 +128,10 @@ def test_the_cli_warns_about_a_stale_index(capsys):
 
 
 def test_the_cli_stays_quiet_when_the_index_is_fresh_or_absent(capsys):
-    from valvur.cli import _warn_if_name_index_stale
+    from valvur.commands.scan import warn_if_name_index_stale
 
-    _warn_if_name_index_stale(ScanRun(findings=[], profile="offline", name_index_age_days=1.0))
-    _warn_if_name_index_stale(ScanRun(findings=[], profile="offline"))
+    warn_if_name_index_stale(ScanRun(findings=[], profile="offline", name_index_age_days=1.0))
+    warn_if_name_index_stale(ScanRun(findings=[], profile="offline"))
 
     assert capsys.readouterr().err == ""
 

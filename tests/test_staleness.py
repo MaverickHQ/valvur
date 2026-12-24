@@ -164,9 +164,9 @@ def test_the_cli_warns_about_a_stale_database(capsys):
     """A user running `valvur scan` reads the terminal. They may never open
     SUMMARY.md, and the one case where that matters most is the one where there is
     nothing in it to draw them there."""
-    from valvur.cli import _warn_if_database_stale
+    from valvur.commands.scan import warn_if_database_stale
 
-    _warn_if_database_stale(ScanRun(findings=[], profile="offline", db_age_days=9.0))
+    warn_if_database_stale(ScanRun(findings=[], profile="offline", db_age_days=9.0))
 
     err = capsys.readouterr().err
     assert "9 days old" in err
@@ -174,9 +174,9 @@ def test_the_cli_warns_about_a_stale_database(capsys):
 
 
 def test_the_cli_stays_quiet_when_the_database_is_fresh(capsys):
-    from valvur.cli import _warn_if_database_stale
+    from valvur.commands.scan import warn_if_database_stale
 
-    _warn_if_database_stale(ScanRun(findings=[], profile="offline", db_age_days=1.0))
+    warn_if_database_stale(ScanRun(findings=[], profile="offline", db_age_days=1.0))
 
     assert capsys.readouterr().err == ""
 

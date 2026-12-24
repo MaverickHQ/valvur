@@ -73,7 +73,7 @@ def test_every_scan_entry_point_requires_an_explicit_call():
     }
 
     assert callers <= {
-        "src/valvur/api.py", "src/valvur/service.py", "src/valvur/cli.py",
+        "src/valvur/api.py", "src/valvur/service.py", "src/valvur/commands/scan.py",
         "src/valvur/mcp/handlers.py",
     }, f"something other than the CLI or the MCP surface starts scans: {callers}"
 
