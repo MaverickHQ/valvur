@@ -161,7 +161,8 @@ def test_the_new_findings_job_fails_a_pull_request_that_adds_a_secret(mountable_
     fails, and one that adds nothing passes though the base has a key already."""
     import os
     import subprocess
-    import sys
+
+    import beside
 
     from valvur.runner import IMAGE
 
@@ -187,9 +188,7 @@ def test_the_new_findings_job_fails_a_pull_request_that_adds_a_secret(mountable_
     # holds. The release runs the suite as `$VENV/bin/python -m pytest` with that folder off
     # the PATH, where the command was not found (rehearsal 51570237688); and on a
     # developer's machine PATH may hold another valvur than this tree's.
-    beside = str(Path(sys.executable).parent)
-    env = {**os.environ, "PATH": beside + os.pathsep + os.environ.get("PATH", ""),
-           "GITHUB_BASE_REF": "main", "VALVUR_IMAGE": IMAGE}
+    env = {**beside.first_on_path(), "GITHUB_BASE_REF": "main", "VALVUR_IMAGE": IMAGE}
     scan, gate = _run_blocks(GITHUB_EXAMPLE, "new-findings")
 
     def job() -> subprocess.CompletedProcess[str]:

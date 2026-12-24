@@ -226,6 +226,7 @@ pipeline = [
     "test_alpine_raise.py",
     "test_apk_index_not_in_image.py",
     "test_base_heal.py",
+    "test_beside_the_interpreter.py",
     "test_build_status.py",
     "test_build_status_specs.py",
     "test_check_layers.py",
