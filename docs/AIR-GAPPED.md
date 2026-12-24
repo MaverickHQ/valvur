@@ -81,9 +81,51 @@ export VALVUR_NAME_INDEX_URL=http://mirror.internal/valvur-mirror
 
 Either way the index's `metadata.json` travels with its `built_at`, so the age a scan
 reports is the age of the *data*, not of your copy. A copy taken this morning of a
-list built in March is a March list, and `run.json` will say so. A signature cannot
-travel with plain files; a static mirror is verified by the digests of what it
-serves and by being yours.
+list built in March is a March list, and `run.json` will say so.
+
+A signature cannot travel with plain files, and a static mirror's files are compared
+with no digest. Of a static mirror valvur checks two things: that no file of the index
+holds far fewer names than its registry is known to hold, and that each file of the
+malicious list is sorted. A file altered in place is taken as served, and so is one
+shortened but still over that count: a name the mirror dropped then reads as a package
+that does not exist. What protects a static mirror is that it is yours (measured
+2026-12-24, `tests/test_what_a_fetch_checks.py`).
+
+## What each fetch checks
+
+`run.json` records every fetch under `network.fetched`, and each record's `checked`
+lists the checks that fetch made. A word is there only when the check was made:
+
+- `signature`: the cosign signature of what was published was verified.
+- `digests`: what arrived hashed to the digest that named it.
+- `count`: no file held far fewer names than its registry is known to hold.
+- `order`: each file was sorted, as the lookup needs.
+- `format`: what arrived was the kind of file expected.
+- `tls`: the transport was verified TLS.
+- `puller`: what Trivy's own pull of its database verifies.
+- `runtime`: what the container runtime's own pull of the image verifies.
+
+The first rows are what a fetch says when every check can be made; the last four are
+the conditions that take a word away.
+
+| what is fetched | from | `checked` |
+|---|---|---|
+| the database | a registry (`db_repository`) | `tls`, `puller` |
+| the index | a registry (`index_repository`) | `signature`, `digests`, `count`, `order`, `format`, `tls` |
+| the index | a static mirror (`name_index_url`) | `count`, `format`, `tls` |
+| the malicious list | a registry (`index_repository`) | `signature`, `digests`, `order`, `format`, `tls` |
+| the malicious list | a static mirror (`name_index_url`) | `order`, `format`, `tls` |
+| KEV | `kev_url` | `format`, `tls` |
+| EPSS | `epss_url` | `format`, `tls` |
+| OSV's databases | `osv_url` | `tls` |
+| the image | the container runtime | `runtime` |
+| any of them, over `http://` or with its `_insecure` setting on | | the same, without `tls` |
+| the index or the list, from a registry, on a machine without `cosign` | | the same, without `signature` |
+| the index or the list, from a registry, when the copy held is already the published one | | `digests`, `format` and `tls`: no file is fetched, so neither order nor count is checked again. The index adds `signature` when this fetch is the one that verified it |
+| KEV, when its host answers that the catalog has not changed | | `tls`: nothing arrived to check |
+
+OSV's databases are kept as they arrive and read by OSV-Scanner in the Scan Container;
+valvur checks nothing of them but the transport.
 
 ## The settings
 

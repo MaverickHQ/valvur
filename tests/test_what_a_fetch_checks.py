@@ -11,6 +11,7 @@ the words a fetch record carries are held to the same results.
 from __future__ import annotations
 
 import ast
+import re
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -325,3 +326,74 @@ def test_osvs_records_gain_the_field_where_they_are_made(sources):
                 for alias in node.names}
     assert not {"fetching", "updating"} & imported
     settings.reset()
+
+
+# ------------------------------------ the guide says what is checked (Requirement 9.2)
+
+GUIDE = Path(__file__).resolve().parents[1] / "docs" / "AIR-GAPPED.md"
+
+#: The guide's rows, by what is fetched and from where, and the record each one is.
+ROWS = {("the database", "a registry"): "vulnerability database",
+        ("the index", "a registry"): "package-name index",
+        ("the index", "a static mirror"): "package-name index",
+        ("the malicious list", "a registry"): "malicious list",
+        ("the malicious list", "a static mirror"): "malicious list",
+        ("KEV", "`kev_url`"): "KEV catalog",
+        ("EPSS", "`epss_url`"): "EPSS scores",
+        ("OSV's databases", "`osv_url`"): "OSV database (npm)"}
+
+
+def _named(cell: str) -> list[str]:
+    return [word for word in re.findall(r"`(\w+)`", cell) if word in datasets.CHECKS]
+
+
+def _guide() -> tuple[str, list[list[str]]]:
+    """The guide as one line of text, and the rows of its table of checks."""
+    text = GUIDE.read_text(encoding="utf-8")
+    section = text.split("\n## What each fetch checks\n", 1)[1].split("\n## ", 1)[0]
+    rows = [[cell.strip() for cell in line.strip().strip("|").split("|")]
+            for line in section.splitlines()
+            if line.startswith("| ") and not line.startswith("| what is fetched")]
+    return " ".join(text.split()), rows
+
+
+def test_the_guide_names_those_checks_and_no_other(sources, project, tmp_path, monkeypatch):
+    text, rows = _guide()
+
+    # The sentence on a static mirror: the two checks the tests above saw, and no digest.
+    assert "verified by the digests" not in text
+    assert ("A signature cannot travel with plain files, and a static mirror's files are "
+            "compared with no digest.") in text
+    assert ("Of a static mirror valvur checks two things: that no file of the index holds "
+            "far fewer names than its registry is known to hold, and that each file of "
+            "the malicious list is sorted.") in text
+    assert ("A file altered in place is taken as served, and so is one shortened but "
+            "still over that count") in text
+
+    # The table: each row is what that fetch says when every check can be made. Measured
+    # here with the verifying program present; `tls` is the one word loopback cannot
+    # earn, and every fetch but the image's says it over a verified transport.
+    verifying = tmp_path / "bin" / "cosign"
+    verifying.parent.mkdir()
+    verifying.write_text("#!/bin/sh\nexit 0\n")
+    verifying.chmod(0o755)
+    monkeypatch.setattr(oci.shutil, "which", lambda _: str(verifying))
+    made = {"a registry": _records(project)}
+    monkeypatch.setenv("VALVUR_NAME_INDEX_URL", sources.mirror)
+    empty_cache(monkeypatch, tmp_path / "another-cache")
+    made["a static mirror"] = _records(project)
+
+    table = {(what, source.split(" (")[0]): _named(words) for what, source, words in rows
+             if source}
+    assert set(table) == {*ROWS, ("the image", "the container runtime")}
+    for (what, source), record in ROWS.items():
+        said = made.get(source, made["a registry"])[record]
+        assert table[what, source] == [w for w in datasets.CHECKS if w in {*said, "tls"}], (
+            what, source)
+    assert table["the image", "the container runtime"] == ["runtime"]
+
+    # The conditions, as rows of their own: the word each takes away, or leaves.
+    conditions = [_named(words) for _, source, words in rows if not source]
+    assert conditions == [["tls"], ["signature"],
+                          ["digests", "format", "tls", "signature"], ["tls"]]
+    assert all(len(row) == 3 for row in rows)
