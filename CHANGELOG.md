@@ -105,11 +105,13 @@ break things, and has.
 
 ### Security
 
-- **SQLite 3.54.1-r1 and BusyBox 1.37.0-r34 in the image.** Alpine keeps one version of a
+- **SQLite 3.54.1-r1 and BusyBox 1.37.0-r35 in the image.** Alpine keeps one version of a
   package, and by 2026-12-16 it had replaced the 3.54.1-r0 and 1.37.0-r32 that
-  `ALPINE_RAISE` pinned, so the image stopped building at `apk add` (run 49824276435). The
-  raises of sqlite-libs, busybox, busybox-binsh and ssl_client move to what the repository
-  holds. The image built from this tree passes its gate: 0 blocking, 0 accepted.
+  `ALPINE_RAISE` pinned, so the image stopped building at `apk add` (run 49824276435). By
+  2026-12-23 it had replaced BusyBox 1.37.0-r34 too (run 51313594593), whose gate blocked on
+  five more advisories in BusyBox, fixed in 1.37.0-r33 to -r35, and one in SQLite, fixed in
+  3.54.1-r1. The raises of sqlite-libs, busybox, busybox-binsh and ssl_client move to what
+  the repository holds.
 - **The image holds 26 Alpine packages, from 38, and no Kerberos.** On 2026-11-19 the image
   gate blocked on 21 advisories in `krb5-libs` (run 44475786283), which the image held for
   one reason: CPython's `nis` module links `libtirpc`, and `libtirpc` links Kerberos. Nothing in the image imports

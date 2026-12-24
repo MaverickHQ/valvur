@@ -191,7 +191,8 @@ LABEL org.valvur.protocol="2"
 # 1.37.0-r31 (run 47024555316): OpenSSL moves to 3.5.10-r0, BusyBox's three to 1.37.0-r32.
 # On 2026-12-10 the gate blocked on ten more in sqlite-libs 3.53.4-r0, raised to 3.54.1-r0.
 # By 2026-12-16 Alpine had replaced both, with 3.54.1-r1 and BusyBox 1.37.0-r34, and the
-# build stopped (run 49824276435): the four raises moved with them.
+# build stopped (run 49824276435): the four raises moved with them. By 2026-12-23 BusyBox
+# was 1.37.0-r35 (run 51313594593), and its three raises moved again.
 # `ALPINE_RAISE` raises a
 # package of the base to an advisory's fixed version, each at an exact version, and nothing
 # else, as `<SCANNER>_RAISE` raises a Go module: the build refuses a raise the base already
@@ -200,7 +201,7 @@ LABEL org.valvur.protocol="2"
 # it. Before any other package is installed. `tests/test_alpine_raise.py` runs this step.
 # `--no-logfile`: Alpine 3.24's apk-tools 3 appends each call, with the time it ran, to
 # the base's `/var/log/apk.log`, the one file two builds of one tree then differed in.
-ARG ALPINE_RAISE="busybox=1.37.0-r34 busybox-binsh=1.37.0-r34 libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 sqlite-libs=3.54.1-r1 ssl_client=1.37.0-r34 zlib=1.4-r0"
+ARG ALPINE_RAISE="busybox=1.37.0-r35 busybox-binsh=1.37.0-r35 libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 sqlite-libs=3.54.1-r1 ssl_client=1.37.0-r35 zlib=1.4-r0"
 RUN set -eu; \
     for raise in ${ALPINE_RAISE}; do \
       name="${raise%%=*}"; \

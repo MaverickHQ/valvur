@@ -26,6 +26,11 @@ carries. It is raised the same way.
 By 2026-12-16 Alpine had replaced sqlite-libs 3.54.1-r0 with 3.54.1-r1, and BusyBox
 1.37.0-r32 with 1.37.0-r34, so the image no longer built (run 49824276435: `apk add` found
 neither). The four raises move to the versions the repository holds.
+
+By 2026-12-23 Alpine had replaced BusyBox 1.37.0-r34 with 1.37.0-r35, and the published
+image's gate (run 51313594593) blocked on five more advisories in BusyBox 1.37.0-r32, in
+busybox, busybox-binsh and ssl_client, fixed in 1.37.0-r33 to -r35, and one in sqlite-libs
+3.54.1-r0, fixed in 3.54.1-r1. BusyBox's three raises move to 1.37.0-r35.
 """
 
 from __future__ import annotations
@@ -61,14 +66,19 @@ OPENSSL_DECEMBER = {"CVE-2026-124709": "3.5.9-r2", "CVE-2026-107493": "3.5.9-r2"
                     "CVE-2026-121482": "3.5.10-r0", "CVE-2026-84786": "3.5.10-r0",
                     "CVE-2026-84785": "3.5.10-r0"}
 BUSYBOX = {"CVE-2026-140044": "1.37.0-r32"}
+#: The published image's BusyBox and SQLite advisories in run 51313594593 (2026-12-23).
+BUSYBOX_LATE = {"CVE-2026-38754": "1.37.0-r33", "CVE-2026-38753": "1.37.0-r34",
+                "CVE-2026-38755": "1.37.0-r35", "CVE-2025-60876": "1.37.0-r35",
+                "CVE-2026-124747": "1.37.0-r35"}
+SQLITE_LATE = {"CVE-2026-119586": "3.54.1-r1"}
 #: The gate's ten in sqlite-libs 3.53.4-r0 on the image built on 2026-12-10 for the
 #: maintenance branch, with that day's database: each fixed in 3.54.1-r0.
 SQLITE = {f"CVE-2026-{n}": "3.54.1-r0" for n in (119371, 119372, 119373, 119374, 119375,
                                                  119376, 119377, 119378, 119379, 119591)}
 BLOCKED = {**{(i, p): v for i, v in OPENSSL_DECEMBER.items() for p in ("libcrypto3", "libssl3")},
-           **{(i, p): v for i, v in BUSYBOX.items()
+           **{(i, p): v for i, v in {**BUSYBOX, **BUSYBOX_LATE}.items()
               for p in ("busybox", "busybox-binsh", "ssl_client")},
-           **{(i, "sqlite-libs"): v for i, v in SQLITE.items()}}
+           **{(i, "sqlite-libs"): v for i, v in {**SQLITE, **SQLITE_LATE}.items()}}
 
 
 def _final_stage() -> str:
@@ -126,7 +136,7 @@ def _apk_version(version: str) -> tuple[int, ...]:
 def test_each_package_the_gate_blocked_on_in_december_is_raised_to_its_fix():
     raised = dict(r.split("=") for r in _raises())
 
-    assert len(BLOCKED) == 27
+    assert len(BLOCKED) == 43
     for (advisory, package), fixed in BLOCKED.items():
         assert package in raised, f"{advisory}: {package} is not raised"
         assert _apk_version(raised[package]) >= _apk_version(fixed), (advisory, package)
