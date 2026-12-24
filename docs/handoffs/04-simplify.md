@@ -63,3 +63,20 @@ Stale sentences found while this spec was written (2026-12-24). They are not thi
 - **What the first remote run found:** five of the lane's own tests failed on Linux and passed on macOS. Linux's `mktemp` refuses a `TMPDIR` that is not there, and the stub gate named a SHA-256 program only macOS has. Both were in the tests; the script was not changed for them. This is the kind of failure the lane exists to find before a rehearsal does.
 - **`init`'s help** is the thirteenth golden file, captured while `src/` was still 1.7.0's (`git diff 986769f -- src/` empty).
 - **Waiting for the owner (task 1.4):** the builder's gate becomes `scripts/lane.sh gate`. Until that command is accepted the builder still records `./scripts/verify.sh`.
+
+## Phase 1: the commit hook, and the gate's lane
+
+2026-12-24. Commit `9ca32c3`. Gate `./scripts/verify.sh`: passed.
+
+## Phase 2, as built (2026-12-24)
+
+- **Suites.** `tests/suites.toml` gives each of the 358 test files one of three suites: 204 product, 132 pipeline, 22 documents. `conftest.py` marks from it, so `pytest -m pipeline` runs that suite alone. `scripts/check_tests.py` is the gate's new `suites` step (eight checks now), and fails a file in no list or in two.
+- **Untracked files.** `tests/tracked.py` gives git's list (tracked or added, and still on the disk), with a glob. The tests that walked `docs/`, `.github/`, `tests/` and the specs read it. A folder a developer keeps under `docs/` no longer has to ignore itself. **One test was replaced, not kept:** `test_a_folder_that_ignores_itself_is_not_one_the_index_lists` held the rule this removes; `tests/test_untracked_files.py` holds the new one on a small repository.
+- **Git.** A session fixture gives every test an empty global configuration and no system one, keeping only this repository as a safe directory.
+- **The program and the containers.** `tests/beside.py` gives the `valvur` beside the interpreter. `tests/own_containers.py` asks the machine only about the containers one runtime object named.
+- **The four calls** (Requirement 4.5) are refused by the same script, by reading each file's syntax tree. On the tree it found 67 uses, more than the design listed: **three more container tests listed every `valvur-` container** (`test_cancel_stops_the_queue.py`, `test_mcp_shutdown.py`, `test_scanner_timeout.py`). They now count by the owner label of the process that started the containers, or by their runtime object's own names. 26 walks of `src/`, `rules/` and `fuzz/` stay under `[[allowed]]`, each with its reason: what is installed, shipped or fuzzed is every file there, tracked or not.
+- **Measured on the remote Linux arm64 machine, 2026-12-24, through `scripts/lane.sh run`, nothing pushed:**
+  - the whole of `verify.sh` with `GIT_CONFIG_GLOBAL` set from outside to a configuration that signs with a key that is not there, renames the default branch and sets hooks that refuse every commit: all eight checks passed in 196 s, **3,127 passed, 4 skipped, 141 deselected** (3,097 at phase 1);
+  - the container suites (`-m e2e`) on an image built there from this tree, while a second scan of another Workspace ran in a loop: **106 passed, 8 skipped** in 442 s; the other Workspace was scanned 405 times meanwhile, each ending 0.
+- **A note for the design's readers:** the rule on walks follows a path of the repository by name through one file, and through a call to a function of that file. A path handed to a helper in another module is not followed.
+

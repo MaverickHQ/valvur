@@ -79,34 +79,34 @@ It runs in three parts:
     - **Done when:** the owner has typed the builder's approval of the gate, and this group's phase commit has passed the gate through the lane. Checks R7.1.
     - _Requirements: R7.1_
 
-- [ ] 2. A test depends only on what it makes, and says what it exercises
+- [x] 2. A test depends only on what it makes, and says what it exercises
   _Lane: tests · Depends: 1_
-  - [ ] 2.1 Tracer: one file in one suite, checked [auto]
+  - [x] 2.1 Tracer: one file in one suite, checked [auto]
     - RED `test_a_file_in_no_suite_fails_and_is_named` (S7): on a temporary `tests/` with one unlisted `test_x.py`, `check_tests.py` exits 1 and prints its name.
     - RED `test_a_file_in_two_suites_fails_and_is_named` (S7).
     - RED `test_asking_for_one_suite_runs_only_its_files` (S7): a collection run with `-m pipeline` on the temporary tree holds that suite's tests and no other.
     - **Done when:** `tests/suites.toml` exists with the three lists, `conftest.py` marks from it, and `pyproject.toml` declares the three markers.
     - _Requirements: R5.1, R5.2, R5.4_
-  - [ ] 2.2 Every test file is given its suite [auto]
+  - [x] 2.2 Every test file is given its suite [auto]
     - Assign each of the 351 files: `product` when its failure means valvur's code is wrong; `pipeline` for workflows, repository scripts and the image's inputs; `documents` for the README, the guides, the specs and the changelog.
     - RED `test_every_test_file_here_is_in_exactly_one_suite` (S7), on the real tree.
     - RED `test_the_gate_runs_the_test_check` (S7): `verify.sh` names the step.
     - **Done when:** `check_tests.py` exits 0 on the tree, `verify.sh` runs all three suites, and the passing count is no lower than 1.2's.
     - _Requirements: R5.1, R5.3_
-  - [ ] 2.3 Untracked files change no result [auto]
+  - [x] 2.3 Untracked files change no result [auto]
     - RED `test_the_unit_suite_ignores_untracked_files` (S8): with an untracked folder under each of `docs/`, `tests/` and `.github/`, the tests that read those folders give the result they give without them. `test_documents.py`, `test_image_gate.py:132` and `test_no_moving_target.py:50` read git's list. An untracked `tests/test_*.py` is the stated exception.
     - **Done when:** the test passes, and a folder under `docs/` that git ignores no longer has to ignore itself for the suite to pass.
     - _Requirements: R4.1_
-  - [ ] 2.4 Git is given a clean configuration [auto]
+  - [x] 2.4 Git is given a clean configuration [auto]
     - RED `test_a_hostile_git_configuration_changes_no_result` (S8): under a global configuration that signs commits, names the default branch `trunk` and sets `core.hooksPath`, a sample of the 22 files that run `git` passes as before.
     - **Done when:** the autouse fixture is in `conftest.py`, and the unit gate passes with `GIT_CONFIG_GLOBAL` pointed at that file from outside.
     - _Requirements: R4.2_
-  - [ ] 2.5 The program beside the interpreter, and containers by name [auto]
+  - [x] 2.5 The program beside the interpreter, and containers by name [auto]
     - RED `test_the_helper_gives_the_valvur_beside_the_interpreter` (S8); the tests that start `valvur` as a program use it.
     - RED `test_the_container_tests_count_only_what_they_made` (S9): `test_constraints_interruption.py:141` and `test_two_scan_containers.py:28` filter by the name of the container the test started; `test_snapshot.py:133` filters the volume by that container's own name, since the volume carries no label.
     - **Done when:** the container suites pass on Linux, through `scripts/lane.sh run`, while a second scan of another Workspace runs there.
     - _Requirements: R4.3, R4.4_
-  - [ ] 2.6 The four calls a test may not make [auto]
+  - [x] 2.6 The four calls a test may not make [auto]
     - RED `test_reading_the_whole_temporary_folder_is_refused` (S7).
     - RED `test_listing_every_container_or_volume_is_refused` (S7): an argument list for `ps` or `volume ls` with no `--filter`, or with a filter whose value is a string literal (`name=valvur-`, `name=-snapshot`): the value must hold a name the test made.
     - RED `test_walking_a_folder_of_the_repository_is_refused` (S7): `iterdir`, `glob`, `rglob` on a path built from the repository's root.
