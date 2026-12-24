@@ -372,6 +372,21 @@ R46 time to heal, the documents ◄── R45 security patches release ◄──
     and nothing filed. On the day R42 lands, the nightly may open `watchdog: watchdog.yml` before
     the watchdog's first run; that run's pass closes it the next night. Requirement 15 is N3.8.
 
+  **STATUS 2026-12-24, amended: a workflow new on `main` is given its first gap.**
+  `health.yml` landed on 2026-12-12 at 20:48 UTC, the watchdog ran at 22:45, before the
+  workflow's first cron time had come, and filed `watchdog: health.yml` (#333), open until
+  2026-12-15. A workflow with no scheduled run is now read once more,
+  `GET /actions/workflows/<file>`, for its `created_at`, and is overdue only when its
+  longest gap and the margin have passed since then; the finding then says since when.
+  **Measured 2026-12-24:** the API gives `health.yml` and `imports.yml`
+  `2026-12-12T20:48:39.000+00:00`, the landing's own time, and `mutation.yml`
+  `2026-10-09T09:35:08.000+01:00`, with an offset, so the time is printed in UTC. A
+  workflow the API answers 404 for is overdue as before, and one that has ever run on its
+  schedule is judged from its last run and never read a second time. A dry run against
+  the live API that day lists the three open findings (`acceptance.yml`, `corpus.yml`,
+  `eval.yml`) and nothing else. Not measured: a workflow a pull request can start is known
+  to GitHub from its first pull request, before it lands, so its first gap may be shorter.
+
 ### Phase R43: the nightly judges valvur, not the calendar
 
 - [x] **R43.1** **An advisory's publication date on its Finding** (D81o). Behaviours:

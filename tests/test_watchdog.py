@@ -117,6 +117,39 @@ def test_a_workflow_that_has_never_run_on_its_schedule_is_overdue(workflows):
     assert "overdue" in github.issues[0]["body"]
 
 
+def test_a_workflow_new_on_main_is_given_its_first_gap(workflows):
+    """`health.yml` landed on 2026-12-12 at 20:48 UTC, the watchdog ran at 22:45, before
+    the workflow's first cron time had come, and filed `watchdog: health.yml` (#333) for a
+    day. The API says when it first knew the file, in the form it is given here, and a
+    workflow is not overdue until its gap and the margin have passed since then."""
+    with FakeGitHub() as github:
+        github.runs["nightly.yml"] = []
+        github.workflows["nightly.yml"] = {"created_at": "2026-10-23T21:48:39.000+01:00"}
+
+        assert _watch(github, workflows, "2026-10-23T22:45:00Z") == 0
+        assert _watch(github, workflows, "2026-10-25T14:48:00Z") == 0
+        assert github.issues == []
+        assert _watch(github, workflows, "2026-10-25T14:49:00Z") == 0
+
+    assert [i["title"] for i in github.issues] == ["watchdog: nightly.yml"]
+    body = github.issues[0]["body"]
+    assert "overdue" in body
+    assert "none has run since the workflow was added on 2026-10-23 20:48 UTC" in body
+
+
+def test_a_first_gap_is_given_only_to_a_workflow_that_has_never_run(workflows):
+    """A workflow that ran and then stopped is overdue from its last run, however lately
+    the API says the file was added."""
+    with FakeGitHub() as github:
+        github.runs["nightly.yml"] = [_run(4, "2026-10-22T08:00:00Z", "success")]
+        github.workflows["nightly.yml"] = {"created_at": "2026-10-24T00:00:00.000+00:00"}
+
+        assert _watch(github, workflows, "2026-10-24T02:01:00Z") == 0
+
+    assert "overdue" in github.issues[0]["body"]
+    assert not any(read.endswith("/actions/workflows/nightly.yml") for read in github.reads)
+
+
 def test_a_pass_closes_the_open_issue_naming_the_run(workflows):
     with FakeGitHub() as github:
         github.issue("watchdog: nightly.yml")

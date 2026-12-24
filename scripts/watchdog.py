@@ -10,7 +10,9 @@ scheduled runs on `main` from the Actions API. A workflow is
 - **failed** when its last completed scheduled run concluded `failure`, `timed_out` or
   `startup_failure`;
 - **overdue** when no scheduled run started within its longest gap between two cron
-  times plus `MARGIN_HOURS`.
+  times plus `MARGIN_HOURS`. One that has never run is given that time from the moment
+  GitHub first knew its file, so a workflow new on `main` is not overdue before its
+  first cron time has come.
 
 Each workflow has one issue, titled `watchdog: <file>`, kept as `file-issue` keeps its
 own: the first finding opens it, a later one comments on it, and a pass closes it,
@@ -135,13 +137,20 @@ def _when(stamp: str) -> datetime:
     return datetime.fromisoformat(stamp.replace("Z", "+00:00"))
 
 
-def judge(crons: list[str], runs: list[dict], now: datetime) -> tuple[str, str] | None:
+def judge(crons: list[str], runs: list[dict], now: datetime,
+          added: datetime | None = None) -> tuple[str, str] | None:
     """('finding', what) for a failed or overdue workflow, ('passed', run URL) for one
-    whose last completed run passed, None when there is nothing to say yet."""
+    whose last completed run passed, None when there is nothing to say yet. `added` is
+    when GitHub first knew the workflow, and counts only while it has never run."""
     allowed = timedelta(hours=longest_gap_hours(crons) + MARGIN_HOURS)
     starts = [_when(r.get("run_started_at") or r["created_at"]) for r in runs]
+    if not starts and added is not None and now - added <= allowed:
+        return None
     if not starts or now - max(starts) > allowed:
-        last = f"the last started {max(starts):%Y-%m-%d %H:%M} UTC" if starts else "none has run"
+        last = (f"the last started {max(starts):%Y-%m-%d %H:%M} UTC" if starts else
+                "none has run" if added is None else
+                f"none has run since the workflow was added on "
+                f"{added.astimezone(UTC):%Y-%m-%d %H:%M} UTC")
         return ("finding", f"overdue: no scheduled run started within "
                            f"{allowed.total_seconds() / 3600:g} hours ({last})")
     completed = [r for r in runs if r.get("status") == "completed"]
@@ -192,6 +201,20 @@ def _runs(github: GitHub, name: str) -> list[dict]:
     return answer["workflow_runs"]
 
 
+def _added(github: GitHub, name: str) -> datetime | None:
+    """When GitHub first knew the workflow file, or None when it does not know it. For a
+    workflow only a schedule or a dispatch starts, that is the moment it landed on
+    `main` (measured 2026-12-24: `health.yml` and `imports.yml` both say 2026-12-12
+    20:48:39 UTC, the landing's own time)."""
+    try:
+        stamp = github.call("GET", f"/actions/workflows/{name}").get("created_at")
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return None
+        raise
+    return _when(stamp) if stamp else None
+
+
 def watch(github: GitHub, directory: Path, now: datetime, *, dry_run: bool,
           only: str | None = None) -> list[str]:
     """What the watch did, or would do, one line each."""
@@ -202,7 +225,8 @@ def watch(github: GitHub, directory: Path, now: datetime, *, dry_run: bool,
     for name, crons in schedules(directory).items():
         if only is not None and name != only:
             continue
-        verdict = judge(crons, _runs(github, name), now)
+        runs = _runs(github, name)
+        verdict = judge(crons, runs, now, None if runs else _added(github, name))
         title, number = TITLE.format(name), open_by_title.get(TITLE.format(name))
         if verdict is None:
             continue

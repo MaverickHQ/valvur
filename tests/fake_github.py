@@ -23,6 +23,9 @@ class FakeGitHub:
         self.repo = repo
         #: workflow file → runs, newest first, as the Actions API lists them.
         self.runs: dict[str, list[dict]] = {}
+        #: workflow file → the workflow itself, as the Actions API gives one. Its
+        #: `created_at` is when GitHub first knew the file.
+        self.workflows: dict[str, dict] = {}
         self.issues: list[dict] = []
         #: The repository's pull requests, as the Pulls API lists them (R46.3).
         self.pulls: list[dict] = []
@@ -134,6 +137,12 @@ def _handler(github: FakeGitHub):
                         if r.get("event") == query.get("event", [r.get("event")])[0]
                         and r.get("head_branch") == query.get("branch", [r.get("head_branch")])[0]]
                 return self._send(200, {"total_count": len(runs), "workflow_runs": runs})
+            if url.path.startswith(f"{prefix}/actions/workflows/"):
+                name = url.path.split("/")[-1]
+                if name not in github.workflows:
+                    return self._send(404, {"message": "Not Found"})
+                return self._send(200, {"path": f".github/workflows/{name}", "state": "active",
+                                        **github.workflows[name]})
             if url.path.endswith("/releases") and url.path.count("/") == 4:
                 upstream = url.path.removeprefix("/repos/").removesuffix("/releases")
                 if upstream not in github.releases:
