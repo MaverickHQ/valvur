@@ -307,6 +307,7 @@ pipeline = [
     "test_notice.py",
     "test_opengrep_signer.py",
     "test_opengrep_stage.py",
+    "test_own_containers.py",
     "test_plugin_smoke.py",
     "test_prepare_release.py",
     "test_prepare_release_opening.py",

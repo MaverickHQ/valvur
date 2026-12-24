@@ -8,6 +8,7 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
+import own_containers
 import pytest
 
 from valvur import profiles
@@ -135,14 +136,6 @@ def test_without_an_index_the_runner_refuses_before_launching_and_names_the_fix(
 
 # ------------------------------ zero containers after any stop (R3.5, restated at R3.9)
 
-def _valvur_containers() -> set[str]:
-    import subprocess
-
-    return set(subprocess.run(["docker", "ps", "-a", "--filter", "name=valvur-",
-                               "--format", "{{.Names}}"],
-                              capture_output=True, text=True, check=True).stdout.split())
-
-
 class _InImageSleeper:
     """A Scanner whose tool, inside the image, sleeps past any test budget."""
 
@@ -177,10 +170,11 @@ def test_after_a_budget_cut_no_container_is_left(mountable_tmp, monkeypatch):
 
     monkeypatch.setenv("VALVUR_ENGINE", "2")
     ws = _mountable_tree(mountable_tmp)
-    before = _valvur_containers()
+    runtime = ContainerRuntime()
     with pytest.raises(api.BudgetExhausted):
-        api.scan(ws, runner=ContainerRuntime(), adapters=[_InImageSleeper()], budget_s=2.0)
-    assert _valvur_containers() - before == set()
+        api.scan(ws, runner=runtime, adapters=[_InImageSleeper()], budget_s=2.0)
+    assert own_containers.named(runtime), "no Scan Container was started"
+    assert own_containers.present(runtime) == set()
 
 
 @pytest.mark.e2e
@@ -197,12 +191,13 @@ def test_after_the_grace_kill_no_container_is_left(mountable_tmp, monkeypatch):
     monkeypatch.setattr(engine_host, "write_plan",
                         lambda scratch, plan, budget_s=None, jobs=None: real(scratch, plan, None))
     monkeypatch.setattr(engine_host, "GRACE_S", 1.0)
-    before = _valvur_containers()
+    runtime = ContainerRuntime()
     started = time.monotonic()
-    ContainerRuntime().run([_InImageSleeper().command(ws)], snapshot(ws, ["app.py"]),
-                           scratch, budget_s=1.0)
+    runtime.run([_InImageSleeper().command(ws)], snapshot(ws, ["app.py"]), scratch,
+                budget_s=1.0)
     assert time.monotonic() - started < 30
-    assert _valvur_containers() - before == set()
+    assert own_containers.named(runtime), "no Scan Container was started"
+    assert own_containers.present(runtime) == set()
 
 
 @pytest.mark.e2e
@@ -215,7 +210,6 @@ def test_after_a_cancel_no_container_is_left(mountable_tmp, monkeypatch):
     monkeypatch.setenv("VALVUR_ENGINE", "2")
     ws = _mountable_tree(mountable_tmp)
     runtime = ContainerRuntime()
-    before = _valvur_containers()
     raised: list[BaseException] = []
 
     def scan() -> None:
@@ -227,11 +221,11 @@ def test_after_a_cancel_no_container_is_left(mountable_tmp, monkeypatch):
     worker = threading.Thread(target=scan, daemon=True)
     worker.start()
     deadline = time.monotonic() + 60
-    while not _valvur_containers() - before and time.monotonic() < deadline:
+    while not own_containers.present(runtime) and time.monotonic() < deadline:
         time.sleep(0.2)
-    assert _valvur_containers() - before, "the Scan Container was never seen"
+    assert own_containers.present(runtime), "the Scan Container was never seen"
     assert runtime.kill() == 1
     worker.join(60)
     assert not worker.is_alive()
     assert isinstance(raised[0], api.ScanCancelled)
-    assert _valvur_containers() - before == set()
+    assert own_containers.present(runtime) == set()

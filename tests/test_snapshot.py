@@ -3,6 +3,8 @@ the source tree is never mounted."""
 
 from __future__ import annotations
 
+import own_containers
+
 from valvur.engine_host import TMPFS_LIMIT, ContainerRuntime
 
 
@@ -84,17 +86,13 @@ def _running_mounts(runtime, plan, tar, scratch, outcome=None):
         except Exception as error:
             outcome["raised"] = repr(error)
 
-    before = set(subprocess.run(["docker", "ps", "-q"], capture_output=True, text=True,
-                                check=True).stdout.split())
     worker = threading.Thread(target=run)
     worker.start()
     mounts = None
     deadline = time.monotonic() + 60
     while time.monotonic() < deadline and mounts is None:
-        now = set(subprocess.run(["docker", "ps", "-q", "--filter", "name=valvur-"],
-                                 capture_output=True, text=True, check=True).stdout.split())
-        for container in now - before:
-            out = subprocess.run(["docker", "inspect", "--format", "{{json .Mounts}}",
+        for container in own_containers.present(runtime):
+            out = subprocess.run([runtime.runtime, "inspect", "--format", "{{json .Mounts}}",
                                   container], capture_output=True, text=True, check=False)
             if out.returncode == 0:
                 mounts = json.loads(out.stdout)
@@ -108,8 +106,6 @@ import pytest  # noqa: E402
 
 @pytest.mark.e2e
 def test_a_running_scan_container_has_no_mount_of_the_source_tree(mountable_tmp, monkeypatch):
-    import subprocess
-
     from valvur import engine_host
     from valvur.engine_host import snapshot
     from valvur.invocation import Invocation
@@ -118,18 +114,19 @@ def test_a_running_scan_container_has_no_mount_of_the_source_tree(mountable_tmp,
     ws.mkdir()
     (ws / "app.py").write_text("x = 1\n")
     plan = [Invocation(tool="probe", version="0", argv=("sleep", "3"))]
+    runtimes: list = []
     for limit in (engine_host.TMPFS_LIMIT, 1):         # in memory, then a volume
         monkeypatch.setattr(engine_host, "TMPFS_LIMIT", limit)
         scratch = mountable_tmp / f"scratch-{limit}"
         scratch.mkdir()
         outcome: dict = {}
-        mounts = _running_mounts(ContainerRuntime(), plan, snapshot(ws, ["app.py"]), scratch,
+        runtimes.append(ContainerRuntime())
+        mounts = _running_mounts(runtimes[-1], plan, snapshot(ws, ["app.py"]), scratch,
                                  outcome)
         assert mounts is not None, f"the container was never seen running: {outcome}"
         sources = {m.get("Source", "") for m in mounts}
         assert not any(str(ws) in s for s in sources), sources
         volumes = [m for m in mounts if m.get("Type") == "volume"]
         assert bool(volumes) is (limit == 1), mounts
-    leftover = subprocess.run(["docker", "volume", "ls", "-q", "--filter", "name=-snapshot"],
-                              capture_output=True, text=True, check=True).stdout.split()
-    assert leftover == [], leftover
+    leftover = set().union(*(own_containers.volumes(runtime) for runtime in runtimes))
+    assert leftover == set(), leftover
