@@ -9,6 +9,7 @@ to remember to apply in six places (design §6, F5.7, N2.4).
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Iterable
 
 
 def fingerprint(secret: str) -> str:
@@ -22,7 +23,7 @@ def redact(text: str, secret: str) -> str:
     return text.replace(secret, f"[REDACTED:{fingerprint(secret)}]")
 
 
-def every(text: str, secrets) -> str:
+def every(text: str, secrets: Iterable[str]) -> str:
     """`redact` for each known secret, longest first so that one holding another
     leaves no fragment."""
     for secret in sorted(secrets, key=len, reverse=True):
