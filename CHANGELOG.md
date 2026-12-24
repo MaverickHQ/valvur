@@ -8,6 +8,8 @@ break things, and has.
 
 ## [Unreleased]
 
+## [1.7.0] — 2026-12-24
+
 ### Added
 
 - **A gate on what a pull request adds.** `valvur gate --new-since REF` fails only on

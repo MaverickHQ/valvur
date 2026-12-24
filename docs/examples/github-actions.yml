@@ -12,7 +12,7 @@ on:
   pull_request:
 permissions: {}
 env:
-  VALVUR_IMAGE: ghcr.io/maverickhq/valvur:1.6.3
+  VALVUR_IMAGE: ghcr.io/maverickhq/valvur:1.7.0
 jobs:
   scan:
     runs-on: ubuntu-24.04
