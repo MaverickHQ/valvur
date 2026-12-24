@@ -37,8 +37,11 @@ def test_without_either_the_release_commit_is_what_it_was(tree):  # noqa: F811
 
     assert _git(tree, "log", "-1", "--format=%B").strip() == f"chore: release {NEXT}"
     changelog = (tree / "CHANGELOG.md").read_text()
-    assert f"## [{NEXT}] — 2026-11-22\n\n" in changelog and "released by the heal" not in (
-        changelog.split(f"## [{NEXT}]")[1].split("\n## [")[0].split("\n\n")[1])
+    assert f"## [{NEXT}] — 2026-11-22\n\n" in changelog
+    # What follows the heading, when anything does: on the tree of a release just prepared
+    # nothing is unreleased, the entry is the heading alone, and this test read past its end.
+    under = changelog.split(f"## [{NEXT}]")[1].split("\n## [")[0].split("\n\n")[1:2]
+    assert "released by the heal" not in "".join(under)
 
 
 def test_the_same_arguments_give_the_same_plan(tree):  # noqa: F811
