@@ -98,3 +98,50 @@ Stale sentences found while this spec was written (2026-12-24). They are not thi
 ## Phase 3: every machine setting is described once
 
 2026-12-24. Commit `63beace`. Gate `./scripts/verify.sh`: passed.
+
+## Phase 4, as built (2026-12-24)
+
+- **Nothing was rebuilt.** Each of the six datasets already had one fetch function that a scan and `valvur update` both reach. `tests/test_one_fetch_each.py` holds that, and what differs between the two callers in 1.7.0: their orders, that only `update` builds the index, that a refused signature stops a scan and is reported by `update`, that a scan asks for sizes first, that `update` ends when the database fails, `update`'s one lock for the index and the malicious list, and what each fetches when data is absent, stale or current.
+- **The places.** `cache.PLACES` maps each dataset's key to its place under the cache's root, and `cache.place(key)` gives the path. Each row of `datasets.ALL` names the setting whose default is its source (`stated_by`) and reads `source` and `place` from the two tables. A test holds that no source is written twice and that no module joins the root to a place.
+- **One defect of 1.7.0 fixed (4.3):** when the malicious list alone was due, a refused signature left `valvur update` as a traceback. It is now said, with the way round, and the update ends not ok. It is the fourth entry of Requirement 8.6, for `CHANGELOG.md` at group 8.
+- **`checked`.** Every record under `network.fetched` gains `checked`, a list of words from `datasets.CHECKS`. The words are produced where the fetch is made: the index and the malicious list in the metadata they return (not kept in `metadata.json`), KEV, EPSS and the list's refresh as `datasets.Checked`, a tuple that is true whatever it holds, OSV in the records it already makes, the database from `adapters.trivy.db_checked()`, the image as `runtime`.
+- **What each fetch checks, found by altering its source** (`tests/test_what_a_fetch_checks.py`, on the unchanged code first):
+
+  | dataset | source | refused | taken |
+  |---|---|---|---|
+  | index | registry | a layer that does not hash to its digest; a file under the floor; a file out of order; an artifact that is not an index | |
+  | index | static mirror | a file under the floor | a file altered at the same length; a file cut but still over the floor; a file out of order, which is written sorted |
+  | malicious list | registry | a layer that does not hash to its digest; a file out of order | a file cut to one name: the list has no floor |
+  | malicious list | static mirror | a file out of order | a file altered at the same length; a file cut, to any length |
+  | KEV | its address | what is not JSON | |
+  | EPSS | its address | what is not the gzip of the scores | |
+  | OSV | its address | | whatever arrives |
+
+- **The words, by dataset, source and condition**, as `docs/AIR-GAPPED.md` now gives them:
+
+  | what is fetched | from | `checked` |
+  |---|---|---|
+  | the database | a registry | `tls`, `puller` |
+  | the index | a registry | `signature`, `digests`, `count`, `order`, `format`, `tls` |
+  | the index | a static mirror | `count`, `format`, `tls` |
+  | the malicious list | a registry | `signature`, `digests`, `order`, `format`, `tls` |
+  | the malicious list | a static mirror | `order`, `format`, `tls` |
+  | KEV, EPSS | their addresses | `format`, `tls` |
+  | OSV's databases | their address | `tls` |
+  | the image | the container runtime | `runtime` |
+  | over `http://`, or with the `_insecure` setting on | | the same, without `tls` |
+  | from a registry, without the verifying program | | the same, without `signature` |
+  | from a registry, the copy held already the published one | | `digests`, `format`, `tls`; the index adds `signature` when this fetch verified it |
+  | KEV, not changed at its host | | `tls` |
+
+- **Tests restated, by name.** `tests/test_epss_file.py::test_update_fetches_the_daily_file_into_the_host_cache` and `::test_epss_url_names_a_mirror` compared `refresh_epss`'s return with `True` by identity, and now compare it with the words it returns. `tests/test_published_index.py::test_an_index_cached_without_cosign_is_verified_once_cosign_appears` compared the returned metadata with the file whole, and now takes `checked` out first, since the file does not keep it. `tests/test_one_fetch_each.py::test_each_fetch_record_has_the_fields_1_7_0_writes` compared each record whole, and now holds 1.7.0's four fields and passes over a new one. Every test that patches `updating.refresh_*` passes untouched.
+- **One deferred import was added:** `fetching` imports Trivy's adapter where it records the database's fetch; `tests/fixtures/deferred-imports.txt` holds it with its reason.
+- **The cache's listing.** `valvur cache` has a row for OSV's databases: size, the oldest ecosystem's age, how many are held; absent, it says a scan fetches each ecosystem's database when it first needs it, with no size. `--clear` removes them. The malicious list stays in the index's row, so the total counts it once, and `doctor`'s cache line shows the same total. The age of an export is now read in `cache` (`export_age`), which `osv_offline` asks.
+- **The guide.** `docs/AIR-GAPPED.md` said a static mirror "is verified by the digests of what it serves". No digest is compared. The sentence now names the two checks made, and a new section, *What each fetch checks*, holds the table. A test holds both to what the fetches say.
+- **Measured on the remote Linux arm64 machine, 2026-12-24, through `scripts/lane.sh run`, nothing pushed:** all eight checks of `verify.sh` passed in 200 s, **3,175 passed, 4 skipped, 141 deselected**; `generate_docs.py --check` ended 0. A scan of a two-lockfile project on an empty cache, against the real sources, ended 0 with seven fetch records: the database `tls`, `puller`; the index `digests`, `count`, `order`, `format`, `tls`; the malicious list `digests`, `order`, `format`, `tls`; KEV and EPSS `format`, `tls`; OSV's databases for PyPI and npm `tls`. That machine has no `cosign`, and no record said `signature`. `valvur cache` then listed OSV's row (265.0 MB, 2 ecosystems) in a total of 2.41 GB, a second scan fetched nothing, and `--clear` said `cleared: database, index, kev, epss, osv, reuse`.
+- **Two things that measurement found, neither changed here.** After `--clear` the cache still holds `image-inputs`, a memo of the image's digest by image id (`compat.py:134`): it is not a dataset, it is in no row, and 1.7.0 leaves it too. And with the cache on a memory-backed `/tmp`, Trivy fetched the database whole and then exited 1; the reason shown was the last 300 characters of its output, which was progress-bar text, so the cause was cut off. On disk the same fetch passed. Both go to the backlog.
+
+## For 05
+
+- **A static mirror compares no digest** (Requirement 9.3, measured 2026-12-24). Of a static mirror of the index valvur checks each file's count against a floor, and of the malicious list each file's order. A file altered at the same length is taken from either, and so is an index file cut but still over the floor. `05-across-the-gap` moves data across a gap as plain files, so its brief carries this as a requirement: what is imported is compared with a digest stated by its source, and a file that does not match is refused.
+- **The words 05's records use** are `datasets.CHECKS`; an import that compares digests says `digests`, and says `signature` only if it verifies one.

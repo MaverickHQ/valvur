@@ -140,9 +140,9 @@ It runs in three parts:
     - **Done when:** `scripts/generate_docs.py --check` passes.
     - _Requirements: R1.4_
 
-- [ ] 4. Each dataset is described once
+- [x] 4. Each dataset is described once
   _Lane: host · Depends: 3_
-  - [ ] 4.1 Tracer: one function each, today's differences and today's records, pinned [auto]
+  - [x] 4.1 Tracer: one function each, today's differences and today's records, pinned [auto]
     - PIN `test_a_scan_and_an_update_reach_the_same_function_for_each_dataset` (S4): each of the six replaced by a recorder, both callers run, each recorder called by both. If one dataset has two functions, a slice here makes them one, in the module the first lives in, before 4.2.
     - PIN `test_a_scan_and_an_update_ask_the_same_source_the_same_thing` (S4): the requests each makes of the fake registry and the loopback server.
     - PIN, one test for each difference D83d lists (S4): `update` builds with `--build-index`, and when the published copy cannot be reached, and a scan never does; a refused signature stops a scan and is reported by `update`; a scan asks for sizes first; the two orders; `update`'s early return when the database fails; `update`'s one lock for the index and the malicious list; what each fetches when absent, stale, and with `fetch = never` or `--if-stale`.
@@ -150,17 +150,17 @@ It runs in three parts:
     - PIN `test_whatever_reads_run_json_passes_over_a_field_it_does_not_know` (S4).
     - **Done when:** all pass on the unchanged code.
     - _Requirements: R2.2, R2.3, R2.7_
-  - [ ] 4.2 The cache names each place; the table says where each source is stated [auto]
+  - [x] 4.2 The cache names each place; the table says where each source is stated [auto]
     - RED `test_places_and_datasets_have_the_same_six_keys` (S15).
     - RED `test_every_dataset_names_its_place_and_its_source` (S15).
     - RED `test_no_default_source_is_written_twice` (S15): for the index and the malicious list the source is the index repository's setting, not the mirror's.
     - **Done when:** `cache`'s own functions read `PLACES`, the layers check passes, and 4.1's tests pass unchanged.
     - _Requirements: R2.1_
-  - [ ] 4.3 `update` reports a refused signature on the malicious list [auto]
+  - [x] 4.3 `update` reports a refused signature on the malicious list [auto]
     - RED `test_update_reports_a_refused_malicious_signature_and_ends_not_ok` (S4): with that list alone due.
     - **Done when:** it passes, and the PIN for the index's refusal is unchanged.
     - _Requirements: R2.8_
-  - [ ] 4.4 Every record says which checks its fetch made [auto]
+  - [x] 4.4 Every record says which checks its fetch made [auto]
     - PIN, one test per dataset and source (S4, S13): what the code checks today on each path (the published source, a registry mirror, a static mirror, a mirror over `http://`), and on the two conditions (the verifying program absent; the copy held found current), recorded as words from `datasets.CHECKS`.
     - RED `test_every_fetch_record_carries_the_checks_its_fetch_made` (S4): all six, and the image's (`runtime`).
     - RED `test_a_static_mirror_of_the_index_does_not_say_signature` (S13).
@@ -170,7 +170,7 @@ It runs in three parts:
     - RED `test_osvs_records_gain_the_field_where_they_are_made` (S4): no `infra` module imports `app`.
     - **Done when:** 4.1's record test passes unchanged, the layers check passes, every test that patches `updating.refresh_*` passes untouched or is named in the hand-off with what changed, and the table of dataset by source and condition is in the hand-off.
     - _Requirements: R2.6, R2.7, R2.9_
-  - [ ] 4.5 The cache lists and clears every dataset [auto]
+  - [x] 4.5 The cache lists and clears every dataset [auto]
     - RED `test_the_listing_has_a_row_for_osvs_databases_and_keeps_reuses` (S5): `tests/test_gate_cache.py`'s list gains `osv` and loses none.
     - RED `test_an_absent_osv_row_says_when_it_is_fetched` (S5): no `KeyError` from `fetch_note`.
     - RED `test_osvs_row_gives_the_oldest_ecosystems_age_and_how_many_are_held` (S5).
@@ -178,7 +178,7 @@ It runs in three parts:
     - RED `test_clearing_leaves_no_dataset_behind_and_still_clears_reuse` (S5).
     - **Done when:** the five pass through `cli.main`, and `doctor`'s cache line shows the new total.
     - _Requirements: R2.4, R2.5_
-  - [ ] 4.6 What a static mirror is checked against, recorded, then said [auto]
+  - [x] 4.6 What a static mirror is checked against, recorded, then said [auto]
     - PIN `test_what_a_static_mirror_of_the_index_is_checked_for` (S13): altered at the same length, cut to just under the minimum count, cut but still over it, out of order: each accepted or refused, with the reason.
     - PIN `test_what_a_static_mirror_of_the_malicious_list_is_checked_for` (S13): the same four.
     - RED `test_the_guide_names_those_checks_and_no_other` (S2): the sentence at `docs/AIR-GAPPED.md:85`, and 4.4's table beside it.
