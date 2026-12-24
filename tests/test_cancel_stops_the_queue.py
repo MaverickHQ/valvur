@@ -124,18 +124,23 @@ def test_a_real_cancel_at_width_two_launches_nothing_after_and_leaves_nothing_be
     so the rest are queued when the cancel lands. Before the fix the fleet
     launched two or three containers after the client had gone (R0.6). Since
     R3.9 the queue is inside the one Scan Container, and the cancel stops it."""
+    import os
     import subprocess
     import time
     from pathlib import Path
 
+    from valvur import owner
     from valvur.mcp import handlers, jobs
     from valvur.mcp.jobs import State
     from valvur.runner import detect_runtime
 
     runtime = detect_runtime()
+    # The containers this process started, by the label each one carries: another
+    # Scan Run on the machine is not this test's to count.
+    mine = f"label={owner.PID_LABEL}={os.getpid()}"
 
     def live() -> set[str]:
-        out = subprocess.run([runtime, "ps", "--filter", "name=valvur-", "--format",
+        out = subprocess.run([runtime, "ps", "--filter", mine, "--format",
                               "{{.Names}}"], capture_output=True, text=True, check=False,
                              timeout=30)
         return set(out.stdout.split())
@@ -150,7 +155,7 @@ def test_a_real_cancel_at_width_two_launches_nothing_after_and_leaves_nothing_be
 
     def scanning() -> set[str]:
         """Scan Containers carry their generation; the image probes carry `none`."""
-        out = subprocess.run([runtime, "ps", "--filter", "name=valvur-", "--format",
+        out = subprocess.run([runtime, "ps", "--filter", mine, "--format",
                               '{{.Names}} {{.Label "valvur.generation"}}'],
                              capture_output=True, text=True, check=False, timeout=30)
         return {n for n, _, g in (line.partition(" ") for line in out.stdout.splitlines())

@@ -12,10 +12,11 @@ import re
 from pathlib import Path
 
 import pytest
+from tracked import files
 
 REPO = Path(__file__).resolve().parent.parent
 WORKFLOW = REPO / ".github" / "workflows" / "imports.yml"
-COMPOSE = sorted((REPO / ".github" / "imports").glob("*.compose.yml"))
+COMPOSE = files(REPO, ".github/imports", "*.compose.yml")
 SCRIPT = REPO / "scripts" / "imports_measure.py"
 
 

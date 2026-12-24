@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import subprocess
 
+import own_containers
 import pytest
 
 
@@ -94,16 +95,10 @@ def test_a_scanner_past_its_timeout_leaves_no_container_behind(mountable_tmp):
 
     runtime = ContainerRuntime()
 
-    def listed() -> set[str]:
-        return set(subprocess.run(
-            [runtime.runtime, "ps", "-a", "--filter", "name=valvur-", "--format", "{{.Names}}"],
-            capture_output=True, text=True, check=False, timeout=30).stdout.split())
-
     (mountable_tmp / "ws").mkdir()
     (mountable_tmp / "ws" / "a.py").write_text("x = 1\n")
     scratch = mountable_tmp / "scratch"
     scratch.mkdir()
-    before = listed()
     started = time.monotonic()
     # Inside the Scan Container since R3.9: the engine kills the tool's group at
     # its timeout, and the container ends with the scan.
@@ -113,5 +108,6 @@ def test_a_scanner_past_its_timeout_leaves_no_container_behind(mountable_tmp):
 
     [entry] = json.loads((scratch / "manifest.json").read_text())["tools"]
     assert entry["timed_out"] and entry["exit_code"] == 124, entry
-    assert listed() - before == set(), "a container outlived the scan"
+    assert own_containers.named(runtime), "no Scan Container was started"
+    assert own_containers.present(runtime) == set(), "a container outlived the scan"
     assert elapsed < 60, f"stopping a timed-out Scanner took {elapsed:.0f}s"

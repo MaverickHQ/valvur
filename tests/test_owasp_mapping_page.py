@@ -15,6 +15,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from tracked import files
 
 from valvur import identifiers
 
@@ -87,7 +88,7 @@ def test_check_fails_on_a_page_that_is_not_current(tmp_path, capsys):
 
 DOCUMENTS = sorted([REPO / "README.md", REPO / "CHANGELOG.md", REPO / "CONTEXT.md",
                     REPO / "SECURITY.md",
-                    *(REPO / "docs").glob("*.md"),
+                    *files(REPO, "docs", "*.md"),
                     *(REPO / "src" / "valvur" / "data" / "skills").rglob("*.md"),
                     REPO / "src" / "valvur" / "data" / "identifiers.toml",
                     REPO / "tests" / "fixtures" / "mcp" / "tools-list.json"])

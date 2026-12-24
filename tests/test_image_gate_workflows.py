@@ -13,6 +13,8 @@ import importlib.util
 import re
 from pathlib import Path
 
+from tracked import files
+
 REPO = Path(__file__).resolve().parent.parent
 WORKFLOWS = REPO / ".github" / "workflows"
 
@@ -74,7 +76,7 @@ def test_the_nightly_judges_the_latest_published_image():
 def test_no_document_offers_image_scanning_to_users():
     claims = re.compile(r"(scans?|scanning) (your |a |the )?(container )?images?\b"
                         r"|image scanning", re.I)
-    documents = [REPO / "README.md", *sorted((REPO / "docs").glob("*.md"))]
+    documents = [REPO / "README.md", *files(REPO, "docs", "*.md")]
     for path in documents:
         for line in path.read_text().splitlines():
             assert not claims.search(line), (path.name, line)

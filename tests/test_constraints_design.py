@@ -7,6 +7,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from tracked import files
+
+REPO = Path(__file__).resolve().parent.parent
+
 # ------------------------------------------- the design says what the code does
 
 
@@ -92,7 +96,7 @@ def test_the_platform_table_claims_only_the_testing_that_exists():
     assert rows, "the README no longer has a platform table"
 
     continuous = set()
-    for path in sorted(Path(".github/workflows").glob("*.yml")):
+    for path in files(REPO, ".github/workflows", "*.yml"):
         text = path.read_text()
         triggers = text.split("\njobs:", 1)[0]
         if re.search(r"^\s*(push|pull_request):", triggers, re.M):
@@ -124,7 +128,7 @@ def test_a_scheduled_workflows_failure_becomes_an_issue():
     import re
 
     scheduled = []
-    for path in sorted(Path(".github/workflows").glob("*.yml")):
+    for path in files(REPO, ".github/workflows", "*.yml"):
         text = path.read_text()
         if re.search(r"^\s*schedule:", text.split("\njobs:", 1)[0], re.M):
             scheduled.append((path.name, text))

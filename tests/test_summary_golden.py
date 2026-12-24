@@ -18,6 +18,7 @@ import os
 from pathlib import Path
 
 import pytest
+from tracked import files
 
 from valvur.api import ScanRun
 from valvur.findings import Finding
@@ -143,7 +144,7 @@ def test_every_golden_finding_carries_a_rank_a_real_run_would_give_it():
     for name, run in CASES.items():
         ranks = [f.rank for f in run.findings]
         assert ranks == list(range(1, len(ranks) + 1)), f"{name}: {ranks[:5]}"
-    for path in GOLDEN.glob("*.md"):
+    for path in files(GOLDEN, "", "*.md"):
         assert not any(line.startswith("0. ") for line in path.read_text().splitlines()), (
             f"{path.name} renders a rank-0 line"
         )

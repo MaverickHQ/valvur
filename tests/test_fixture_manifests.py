@@ -15,6 +15,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from tracked import files
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -40,14 +41,18 @@ def test_osv_scanner_reads_no_manifest_under_tests():
 def test_the_helper_copies_a_fixture_with_its_real_names_and_leaves_the_tree(tmp_path):
     from fixture_copy import copy_fixture
 
-    stored = sorted(p.name for p in (REPO / "tests/fixtures/broken-repo").iterdir())
+    def stored_names() -> list[str]:
+        fixture = REPO / "tests/fixtures/broken-repo"
+        return sorted({p.relative_to(fixture).parts[0] for p in files(fixture)})
+
+    stored = stored_names()
     copied = copy_fixture("broken-repo", tmp_path / "ws")
 
     names = {p.name for p in copied.iterdir()}
     assert {"requirements.txt", "requirements-ai.txt", "requirements-dev.txt",
             "package-lock.json"} <= names
     assert not any(name.endswith(".fixture") for name in names)
-    assert sorted(p.name for p in (REPO / "tests/fixtures/broken-repo").iterdir()) == stored
+    assert stored_names() == stored
 
 
 def test_no_manifest_under_tests_is_stored_under_its_real_name():
@@ -67,7 +72,7 @@ def test_every_copy_of_a_fixture_goes_through_the_helper():
     """A test that copied a fixture with `shutil.copytree` would scan its manifests
     under their stored names and find nothing, silently."""
     copies = re.compile(r"copytree\([^,\n]*(?:fixtures|FIXTURES?\b|BROKEN)")
-    for path in sorted([*REPO.glob("tests/*.py"), *REPO.glob("scripts/**/*.py")]):
+    for path in sorted([*files(REPO, "tests", "*.py"), *files(REPO, "scripts", "**/*.py")]):
         if path.name in {"fixtures.py", "fixture_copy.py"}:
             continue
         assert not copies.search(path.read_text()), f"{path.name} copies a fixture itself"

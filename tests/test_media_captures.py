@@ -18,6 +18,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from tracked import files
 
 REPO = Path(__file__).resolve().parent.parent
 MEDIA = REPO / "docs" / "media"
@@ -166,7 +167,7 @@ def test_the_committed_screens_show_what_the_readme_says_of_them():
 
 
 def test_the_committed_screens_hold_no_path_of_this_machine_and_no_secret():
-    for path in sorted(MEDIA.glob("*.txt")):
+    for path in files(REPO, "docs/media", "*.txt"):
         text = path.read_text(encoding="utf-8")
         for private in ("/Users/", "/home/", "/root", "/tmp/", "/private/",  # noqa: S108
                         "/var/folders", "C:\\"):

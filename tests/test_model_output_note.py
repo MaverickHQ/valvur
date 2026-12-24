@@ -15,6 +15,7 @@ import re
 from pathlib import Path
 
 import pytest
+from tracked import files
 
 from valvur import api, verdict
 from valvur import fingerprint as _fp
@@ -135,7 +136,7 @@ def claims(text: str) -> list[str]:
 
 
 def test_no_document_says_the_rules_follow_a_flow_between_files():
-    for path in [REPO / "README.md", *sorted((REPO / "docs").glob("*.md")),
+    for path in [REPO / "README.md", *files(REPO, "docs", "*.md"),
                  *sorted((REPO / "rules").glob("*.yaml"))]:
         assert claims(path.read_text()) == [], path.name
 

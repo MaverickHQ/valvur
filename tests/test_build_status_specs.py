@@ -12,6 +12,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from tracked import files
+
 REPO = Path(__file__).resolve().parent.parent
 SCRIPT = REPO / "scripts" / "build_status.py"
 
@@ -107,7 +109,7 @@ def test_a_phase_branch_is_read_with_every_spec_on_it(tmp_path):
 
 def test_every_live_list_reads_as_the_resume_script_expects():
     module = _module()
-    lists = sorted((REPO / module.SPECS).glob("*/tasks.md"))
+    lists = files(REPO, module.SPECS, "*/tasks.md")
 
     assert len(lists) >= 2
     for path in lists:

@@ -13,6 +13,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from tracked import files
+
 REPO = Path(__file__).resolve().parent.parent
 BAKE = REPO / "docker-bake.hcl"
 WORKFLOWS = REPO / ".github" / "workflows"
@@ -42,7 +44,7 @@ def test_every_workflow_build_passes_the_commits_timestamp():
     commit's time, the same on every machine that checks the commit out — the
     property the variable exists for."""
     calls = []
-    for path in sorted(WORKFLOWS.glob("*.yml")):
+    for path in files(REPO, ".github/workflows", "*.yml"):
         text = path.read_text(encoding="utf-8")
         for match in re.finditer(r"docker buildx bake", text):
             window = text[max(0, match.start() - 400):match.start()]

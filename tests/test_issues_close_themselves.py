@@ -17,9 +17,11 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from tracked import files
+
 REPO = Path(__file__).resolve().parent.parent
 ACTION = (REPO / ".github" / "actions" / "file-issue" / "action.yml").read_text()
-WORKFLOWS = sorted((REPO / ".github" / "workflows").glob("*.yml"))
+WORKFLOWS = files(REPO, ".github/workflows", "*.yml")
 
 
 def _steps(text: str) -> list[str]:

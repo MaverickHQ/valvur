@@ -8,6 +8,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from tracked import files
+
+REPO = Path(__file__).resolve().parent.parent
+
 # ------------------------------------------------- our own supply chain (12a.6/7)
 
 def test_every_action_in_every_workflow_is_pinned_to_a_sha():
@@ -20,7 +24,7 @@ def test_every_action_in_every_workflow_is_pinned_to_a_sha():
     """
     import re
 
-    workflows = sorted(Path(".github/workflows").glob("*.yml"))
+    workflows = files(REPO, ".github/workflows", "*.yml")
     assert workflows, "no workflows found — this test is asserting nothing"
 
     unpinned = []
@@ -46,14 +50,14 @@ def test_every_runner_in_every_workflow_is_a_named_image():
     import re
 
     floating = []
-    for path in sorted(Path(".github/workflows").glob("*.yml")):
+    for path in files(REPO, ".github/workflows", "*.yml"):
         for number, line in enumerate(path.read_text().splitlines(), start=1):
             if re.search(r"\b(ubuntu|macos|windows)-latest\b", line):
                 floating.append(f"{path.name}:{number} {line.strip()}")
 
     assert not floating, "runners on a floating label: " + "; ".join(floating)
     # R19.1 (D45): the named image is 26.04 on both architectures, every Linux job.
-    named = sorted({m for path in Path(".github/workflows").glob("*.yml")
+    named = sorted({m for path in files(REPO, ".github/workflows", "*.yml")
                     for m in re.findall(r"\bubuntu-\d\d\.\d\d(?:-arm)?\b", path.read_text())})
     assert named == ["ubuntu-26.04", "ubuntu-26.04-arm"], f"runners named: {named}"
 

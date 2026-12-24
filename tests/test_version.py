@@ -18,6 +18,8 @@ import tomllib
 from importlib.metadata import version as installed_version
 from pathlib import Path
 
+from tracked import files
+
 REPO = Path(__file__).resolve().parent.parent
 
 
@@ -147,7 +149,7 @@ def _documents() -> list[Path]:
     """Every document that tells a person or an agent which command to run."""
     from valvur import skill
 
-    return [*(REPO / ".github").rglob("*.yml"),
+    return [*files(REPO, ".github", "**/*.yml"),
             REPO / "docs" / "RELEASING.md",
             REPO / "README.md",
             REPO / "CONTRIBUTING.md",

@@ -13,6 +13,7 @@ import re
 from pathlib import Path
 
 from test_links import _markdown
+from tracked import files
 
 REPO = Path(__file__).resolve().parent.parent
 DOC = REPO / "docs" / "MAINTENANCE.md"
@@ -36,7 +37,7 @@ def test_the_prompt_names_each_thing_it_reads():
 
 
 def test_it_names_every_scheduled_workflow_and_no_other():
-    scheduled = {p.name for p in (REPO / ".github" / "workflows").glob("*.yml")
+    scheduled = {p.name for p in files(REPO, ".github/workflows", "*.yml")
                  if re.search(r"^  schedule:", p.read_text(), re.M)}
     named = set(re.findall(r"`([a-z-]+\.yml)`", TEXT.split("## The procedure", 1)[1]))
 

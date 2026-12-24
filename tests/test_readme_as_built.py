@@ -11,6 +11,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from tracked import files
+
 from valvur.mcp import clients
 
 REPO = Path(__file__).resolve().parent.parent
@@ -118,7 +120,7 @@ def _recorded() -> set[tuple[str, str]]:
     import re
 
     found: set[tuple[str, str]] = set()
-    for path in sorted((REPO / "docs" / "acceptance").glob("*.md")):
+    for path in files(REPO, "docs/acceptance", "*.md"):
         header: list[str] = []
         for line in path.read_text(encoding="utf-8").splitlines():
             found.update(_with_units(line))

@@ -166,19 +166,13 @@ def test_a_real_server_leaves_no_container_behind_when_its_client_disconnects(mo
     MCP surface, close stdin mid-fleet, and assert the runtime has none of this
     scan's containers a moment later. `--name valvur-<id>` is what makes the
     question answerable (23.3.3)."""
+    from valvur import owner
     from valvur.runner import detect_runtime
 
     runtime = detect_runtime()
     workspace = mountable_tmp / "ws"
     copy_fixture(FIXTURES / "broken-repo", workspace)
 
-    def live() -> list[str]:
-        out = subprocess.run(
-            [runtime, "ps", "--filter", "name=valvur-", "--format", "{{.Names}}"],
-            capture_output=True, text=True, check=False, timeout=30)
-        return [n for n in out.stdout.split() if n]
-
-    before = set(live())
     server_process = subprocess.Popen(
         # The console script's own entry point, `valvur-mcp` (pyproject), reached
         # without depending on the script being installed on PATH.
@@ -186,6 +180,16 @@ def test_a_real_server_leaves_no_container_behind_when_its_client_disconnects(mo
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
         text=True, env={**os.environ, "PYTHONUNBUFFERED": "1"},
     )
+    # The containers that server started, by the label each one carries: another Scan
+    # Run on the machine is not this test's to count.
+    its_own = f"label={owner.PID_LABEL}={server_process.pid}"
+
+    def live() -> list[str]:
+        out = subprocess.run(
+            [runtime, "ps", "--filter", its_own, "--format", "{{.Names}}"],
+            capture_output=True, text=True, check=False, timeout=30)
+        return [n for n in out.stdout.split() if n]
+
     try:
         for message in (
             {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
@@ -205,7 +209,7 @@ def test_a_real_server_leaves_no_container_behind_when_its_client_disconnects(mo
         deadline = time.monotonic() + 180
         started: set[str] = set()
         while time.monotonic() < deadline and not started:
-            started = set(live()) - before
+            started = set(live())
             if not started:
                 time.sleep(0.2)
         assert started, "no container ever started, so the test measures nothing"

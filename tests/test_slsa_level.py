@@ -12,11 +12,13 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from tracked import files
+
 REPO = Path(__file__).resolve().parents[1]
 POLICY = REPO / "SECURITY.md"
 RELEASE = REPO / ".github" / "workflows" / "release.yml"
 DOCUMENTS = sorted([REPO / "README.md", POLICY, REPO / "MAINTAINERS.md",
-                    *(REPO / "docs").glob("*.md")])
+                    *files(REPO, "docs", "*.md")])
 #: The Build track's rows that L2 requires, as R52.1 recorded them.
 L2 = ("Choose an appropriate build platform", "Follow a consistent build process",
       "Distribute provenance", "Provenance exists", "Provenance is authentic", "Hosted")

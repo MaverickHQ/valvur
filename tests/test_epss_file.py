@@ -27,6 +27,7 @@ from test_first_run import (  # the fixture `host_cache`, reused
     _write_index,
     host_cache,  # noqa: F401
 )
+from tracked import files
 
 from valvur import cache, egress, epss, scan, settings, updating
 from valvur.adapters import TrivyAdapter
@@ -236,7 +237,7 @@ def test_egress_and_both_proofs_know_the_files_hosts_and_not_the_api():
     assert egress.EPSS_HOSTS == ("epss.cyentia.com", "epss.empiricalsecurity.com")
     assert epss.URL.startswith(f"https://{egress.EPSS_HOSTS[0]}/")
     for script in ("egress.py", "verify-offline.py", "verify-mirror.py"):
-        source = next(ROOT.glob(f"*/**/{script}")).read_text()
+        source = next(iter(files(ROOT, "", f"*/**/{script}"))).read_text()
         assert "api.first.org" not in source, script
     offline = (ROOT / "scripts" / "verify-offline.py").read_text()
     assert all(host in offline for host in egress.EPSS_HOSTS)

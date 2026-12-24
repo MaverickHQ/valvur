@@ -375,3 +375,138 @@ documents = [
     "test_slsa_level.py",
     "test_task_list_shape.py",
 ]
+
+# What a test may not do (Requirement 4.5; D83j), and the uses that are sound. Each entry
+# names a file, the call (`gettempdir`, `ps`, `volume ls`, `glob`, `rglob`, `iterdir` or
+# `valvur`) and the reason it stays. `scripts/check_tests.py` fails an entry with no
+# reason, and one that nothing uses any more.
+
+[[allowed]]
+file = "test_codeql_corpus.py"
+call = "rglob"
+reason = "the image takes every rule file in this folder, tracked or not, so the test reads what would ship"
+
+[[allowed]]
+file = "test_datasets.py"
+call = "rglob"
+reason = "the installed package is every file under src/, tracked or not, so the test reads what would run"
+
+[[allowed]]
+file = "test_doctor.py"
+call = "rglob"
+reason = "the installed package is every file under src/, tracked or not, so the test reads what would run"
+
+[[allowed]]
+file = "test_ecosystem_registry.py"
+call = "rglob"
+reason = "the installed package is every file under src/, tracked or not, so the test reads what would run"
+
+[[allowed]]
+file = "test_egress.py"
+call = "rglob"
+reason = "the installed package is every file under src/, tracked or not, so the test reads what would run"
+
+[[allowed]]
+file = "test_eval_cwe.py"
+call = "glob"
+reason = "the image takes every rule file in this folder, tracked or not, so the test reads what would ship"
+
+[[allowed]]
+file = "test_fixtures_unscanned.py"
+call = "glob"
+reason = "it looks for a Results Folder a stray scan left in a fixture, which git never holds: the disk is the subject"
+
+[[allowed]]
+file = "test_four_lapses.py"
+call = "rglob"
+reason = "the installed package is every file under src/, tracked or not, so the test reads what would run"
+
+[[allowed]]
+file = "test_fuzz_crashes.py"
+call = "glob"
+reason = "the fuzzing job runs every fuzzer in the folder by a glob, tracked or not, so the test reads the same set"
+
+[[allowed]]
+file = "test_fuzz_crashes.py"
+call = "rglob"
+reason = "the installed package is every file under src/, tracked or not, so the test reads what would run"
+
+[[allowed]]
+file = "test_fuzzers.py"
+call = "glob"
+reason = "the fuzzing job runs every fuzzer in the folder by a glob, tracked or not, so the test reads the same set"
+
+[[allowed]]
+file = "test_fuzzers.py"
+call = "rglob"
+reason = "the installed package is every file under src/, tracked or not, so the test reads what would run"
+
+[[allowed]]
+file = "test_identifiers.py"
+call = "rglob"
+reason = "the installed package is every file under src/, tracked or not, so the test reads what would run"
+
+[[allowed]]
+file = "test_model_output_note.py"
+call = "glob"
+reason = "the image takes every rule file in this folder, tracked or not, so the test reads what would ship"
+
+[[allowed]]
+file = "test_not_cuttable.py"
+call = "rglob"
+reason = "the installed package is every file under src/, tracked or not, so the test reads what would run"
+
+[[allowed]]
+file = "test_nothing_outlives.py"
+call = "rglob"
+reason = "the installed package is every file under src/, tracked or not, so the test reads what would run"
+
+[[allowed]]
+file = "test_one_concept_once.py"
+call = "rglob"
+reason = "the installed package is every file under src/, tracked or not, so the test reads what would run"
+
+[[allowed]]
+file = "test_owasp_mapping_page.py"
+call = "rglob"
+reason = "the installed package is every file under src/, tracked or not, so the test reads what would run"
+
+[[allowed]]
+file = "test_plugin.py"
+call = "rglob"
+reason = "the plugin's copy of the skill is compared whole with the package's, and a file git does not hold there is the fault it looks for"
+
+[[allowed]]
+file = "test_rule_cwes_reach_artifacts.py"
+call = "glob"
+reason = "the image takes every rule file in this folder, tracked or not, so the test reads what would ship"
+
+[[allowed]]
+file = "test_rules_hold_no_alias.py"
+call = "rglob"
+reason = "the image takes every rule file in this folder, tracked or not, so the test reads what would ship"
+
+[[allowed]]
+file = "test_sink_inventory.py"
+call = "glob"
+reason = "the image takes every rule file in this folder, tracked or not, so the test reads what would ship"
+
+[[allowed]]
+file = "test_sync_skill.py"
+call = "glob"
+reason = "an untracked test file is a test and is run, so it is read too (Requirement 4.1's exception)"
+
+[[allowed]]
+file = "test_tier_table.py"
+call = "rglob"
+reason = "the image takes every rule file in this folder, tracked or not, so the test reads what would ship"
+
+[[allowed]]
+file = "test_timing_marked.py"
+call = "glob"
+reason = "an untracked test file is a test and is run, so it is read too (Requirement 4.1's exception)"
+
+[[allowed]]
+file = "test_vendored_rules.py"
+call = "rglob"
+reason = "the image takes every rule file in this folder, tracked or not, so the test reads what would ship"

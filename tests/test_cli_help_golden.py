@@ -16,6 +16,7 @@ import os
 from pathlib import Path
 
 import pytest
+from tracked import files
 
 GOLDEN = Path(__file__).parent / "fixtures" / "cli-help"
 UPDATE = "UPDATE_CLI_HELP_GOLDEN"
@@ -62,4 +63,4 @@ def test_init_help_is_what_1_7_0_printed(capsys, monkeypatch):
     golden = GOLDEN / "init.txt"
     assert golden.is_file(), "no golden file for `init`"
     assert _help("init", capsys) == golden.read_text(encoding="utf-8")
-    assert len(list(GOLDEN.glob("*.txt"))) == len(COMMANDS) == 13
+    assert len(files(GOLDEN, "", "*.txt")) == len(COMMANDS) == 13

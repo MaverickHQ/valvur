@@ -16,6 +16,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
+from tracked import files
 
 REPO = Path(__file__).resolve().parent.parent
 RECIPE = REPO / "scripts" / "lock-checkov.sh"
@@ -122,7 +123,7 @@ def _steps_of_setup_uv() -> list[tuple[str, str, str]]:
     import re
 
     found = []
-    for path in sorted((REPO / ".github").rglob("*.yml")):
+    for path in files(REPO, ".github", "**/*.yml"):
         text = path.read_text()
         jobs = re.split(r"^  [\w-]+:\n", text, flags=re.M) if "\njobs:\n" in text else [text]
         for job in jobs:

@@ -14,6 +14,8 @@ import importlib.util
 import re
 from pathlib import Path
 
+from tracked import files
+
 REPO = Path(__file__).resolve().parents[1]
 WORKFLOWS = REPO / ".github" / "workflows"
 
@@ -96,7 +98,7 @@ def test_the_jobs_that_need_the_image_load_the_commits_build():
 
 
 def test_one_action_reads_the_version_and_one_files_the_issue():
-    for path in sorted(WORKFLOWS.glob("*.yml")):
+    for path in files(REPO, ".github/workflows", "*.yml"):
         text = path.read_text(encoding="utf-8")
         assert not re.search(r"=\$\(grep -m1 '\^version' pyproject\.toml", text), path.name
         for step in text.split("\n      - ")[1:]:
@@ -133,7 +135,7 @@ def test_a_local_action_is_found_because_its_checkout_always_runs():
     """A local action is read from the checkout. `refresh.yml` checked out only on a
     month's first Monday, so on every other Monday its `version` step failed, and so did
     the `file-issue` step that should have said so (2026-10-12, 2026-10-19)."""
-    for path in sorted(WORKFLOWS.glob("*.yml")):
+    for path in files(REPO, ".github/workflows", "*.yml"):
         for name, job in _jobs(path.read_text(encoding="utf-8")).items():
             steps = job.split("\n      - ")[1:]
             local = [i for i, s in enumerate(steps) if re.search(r"^\s*uses: \./", s, re.M)]

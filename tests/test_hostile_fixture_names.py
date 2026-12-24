@@ -14,6 +14,7 @@ import subprocess
 from pathlib import Path
 
 from fixture_copy import copy_fixture
+from tracked import files
 
 REPO = Path(__file__).resolve().parent.parent
 #: What an agent client loads from a directory it works in, by name.
@@ -34,8 +35,8 @@ def readers(root: Path, not_readers: dict[str, str]) -> list[str]:
     """Each line under `tests/`, `scripts/` and `.github/` that reaches the stored
     `broken-repo` other than by handing it to the copier."""
     found = []
-    for path in sorted([*root.glob("tests/*.py"), *root.glob("scripts/**/*.py"),
-                        *root.glob(".github/**/*.yml")]):
+    for path in sorted([*files(root, "tests", "*.py"), *files(root, "scripts", "**/*.py"),
+                        *files(root, ".github", "**/*.yml")]):
         name = path.relative_to(root).as_posix()
         if name in not_readers:
             continue

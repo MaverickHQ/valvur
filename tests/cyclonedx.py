@@ -10,6 +10,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from tracked import files
+
 SCHEMAS = Path(__file__).parent / "fixtures" / "schema"
 
 
@@ -28,7 +30,7 @@ def validate(document: dict) -> None:
         raise NoSchema(f"the SBOM declares CycloneDX {version}, and no schema of that version "
                        f"is vendored under {SCHEMAS.relative_to(SCHEMAS.parents[2])}")
     schemas = {path.name: json.loads(path.read_text(encoding="utf-8"))
-               for path in folder.glob("*.schema.json")}
+               for path in files(folder, "", "*.schema.json")}
     main = schemas[f"bom-{version}.schema.json"]
     base = main["$id"].rsplit("/", 1)[0]
     registry = Registry().with_resources(
