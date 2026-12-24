@@ -153,6 +153,7 @@ surfaces = [
     "valvur.cli",
     "valvur.commands",
     "valvur.commands._shared",
+    "valvur.commands.cache",
     "valvur.commands.check",
     "valvur.commands.doctor",
     "valvur.commands.gate",

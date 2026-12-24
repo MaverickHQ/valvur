@@ -6,7 +6,7 @@ import argparse
 import sys
 from typing import Any
 
-from .commands import _shared, check, doctor, gate, init, read, scan, suppress, update
+from .commands import cache, check, doctor, gate, init, read, scan, suppress, update
 from .version import __version__
 
 
@@ -73,20 +73,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     gate.register(sub)
 
-    cache_cmd = sub.add_parser(
-        "cache", help="Now `doctor`, `update --prune` and `update --clear`",
-    )
-    cache_cmd.add_argument(
-        "--clear", action="store_true",
-        help="Remove the vulnerability database, the package-name index and the KEV copy. "
-        "Waits for a running scan. The next scan fetches them again.",
-    )
-    cache_cmd.add_argument(
-        "--prune", action="store_true",
-        help="Remove the published image's local tags that are not this shim's version, "
-        "and index files the metadata no longer names — each listed first. Never the "
-        "database, never this shim's image. Waits for a running scan.",
-    )
+    cache.register(sub)
 
     suppress.register(sub)
 
@@ -115,15 +102,6 @@ def _cmd_mcp(args: argparse.Namespace, runner=None) -> int:
     return server.main([])
 
 
-def _cmd_cache(args: argparse.Namespace, runner=None) -> int:
-    """`cache`, kept through 1.x (D12): `doctor` shows the inventory, and `update
-    --prune` and `update --clear` tidy it."""
-    print("`valvur cache` is now `valvur doctor` for what is cached, and "
-          "`valvur update --prune` or `valvur update --clear` to reclaim it.",
-          file=sys.stderr)
-    return _shared.print_cache(clear=args.clear, prune=args.prune)
-
-
 #: One command, one function (28.4.2): `main` was 292 lines of parsers and an
 #: `if args.command ==` chain, and the only way to find `doctor`'s behaviour was
 #: to read past `update`'s. A test holds this table to the parser's subcommands.
@@ -133,7 +111,7 @@ COMMANDS: dict[str, Any] = {
     "status": read,
     "suppress": suppress,
     "gate": gate,
-    "cache": _cmd_cache,
+    "cache": cache,
     "doctor": doctor,
     "update": update,
     "scan": scan,
