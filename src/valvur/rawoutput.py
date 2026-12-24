@@ -14,6 +14,7 @@ on disk, which is precisely the failure F5.7 exists to prevent.
 from __future__ import annotations
 
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -37,12 +38,39 @@ def secrets_in(gitleaks_stdout: str) -> set[str]:
     return found
 
 
+#: A JSON string as it is written: its quotes, and anything escaped between them.
+_WRITTEN = re.compile(r'"(?:[^"\\]|\\.)*"', re.S)
+
+
 def scrub(text: str, secrets: set[str]) -> str:
-    """Replace every known secret with its non-reversible fingerprint."""
+    """Replace every known secret with its non-reversible fingerprint.
+
+    The output is a Scanner's JSON, and a secret is known decoded. One with a
+    newline, a quote or a backslash is written escaped, so each string is read as
+    JSON reads it before it is searched, and only a string that held a secret is
+    written again. Everything else stays byte for byte."""
+    if not secrets:
+        return text
     # Longest first, so a Match containing a Secret does not leave a fragment behind.
-    for secret in sorted(secrets, key=len, reverse=True):
-        text = text.replace(secret, f"[REDACTED:{fingerprint(secret)}]")
-    return text
+    ordered = sorted(secrets, key=len, reverse=True)
+
+    def without(value: str) -> str:
+        for secret in ordered:
+            value = value.replace(secret, f"[REDACTED:{fingerprint(secret)}]")
+        return value
+
+    def rewritten(written: re.Match) -> str:
+        if "\\" not in written.group(0):   # written as it reads: the last pass finds it
+            return written.group(0)
+        try:
+            value = json.loads(written.group(0))
+        except json.JSONDecodeError:
+            return written.group(0)
+        cleaned = without(value)
+        return written.group(0) if cleaned == value else json.dumps(cleaned, ensure_ascii=False)
+
+    # The second pass is for output that is not JSON at all: a Scanner's error text.
+    return without(_WRITTEN.sub(rewritten, text))
 
 
 def write(results_dir: Path, outputs: list[tuple[str, str]]) -> Path:
