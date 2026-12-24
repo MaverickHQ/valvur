@@ -2,10 +2,11 @@
 
 - **Branch:** `build/04-simplify`, made 2026-12-24 on `build/after-1.7.0` (`893e7ed`), which is `main` at `986769f` (1.7.0) and one test fix.
 - **The spec:** [`.kiro/specs/04-simplify/`](../../.kiro/specs/04-simplify/).
-- **The gate:** `./scripts/verify.sh`, with the build's own tools and cache: `PATH="$HOME/.cache/valvur-build/bin:$PATH" VALVUR_CACHE="$HOME/.cache/valvur-build" VALVUR_IMAGE=valvur:dev PYTHONDONTWRITEBYTECODE=1`. From phase 1 it is started by `scripts/lane.sh gate`.
+- **The gate:** `./scripts/verify.sh`, with the build's own tools and cache: `PATH="$HOME/.cache/valvur-build/bin:$PATH" VALVUR_CACHE="$HOME/.cache/valvur-build" VALVUR_IMAGE=valvur:dev PYTHONDONTWRITEBYTECODE=1`. From the close of phase 1 it is started by `scripts/lane.sh gate`.
+- **The base's count:** 3,077 passed, 4 skipped, 140 deselected, on a remote Linux arm64 machine on 2026-12-24, for this branch's tree at `e3915e1` (documents and two test fixes over 1.7.0). Task 1.2 takes it again through the lane.
 - **The workflow:** the builder (`tb`), from this spec on. The three specs before it (`valvur`, `self-healing-supply-chain`, `signal-and-adoption`) keep the format they were written in. The builder's own record (`.builder/`) is ignored by git and is in no history of this repository (open decision 11).
 - **Numbering:** this spec's requirements start at 1, as each spec's do; its tasks are in the builder's form (`- [ ] 3. …`, `  - [ ] 3.2 …`), which `scripts/build_status.py` does not read, so the earlier specs' position is unchanged. Decisions carry on from D83 and ADRs from 0038. No earlier id is renumbered.
-- **Nothing private is named here** (Requirement 7.4): no machine, account, private repository or path outside the tree, in a file or in a commit message.
+- **Nothing private is named here** (Requirement 7.4): no machine, account, private repository or path private to the maintainer, in a file or in a commit message. The search of D83p runs before every push.
 
 Phase records are appended below as each phase closes.
 
@@ -13,9 +14,10 @@ Phase records are appended below as each phase closes.
 
 Written on the fast track in place of a grill; each is a choice that later specs build on.
 
-- **ADR note:** a dataset's place is the cache's to name (`cache.PLACES`), its source is the dataset table's, and the function that fetches it is one table in `fetching.py`, keyed by the dataset; `datasets` stays in `infra`, `cache` never imports it, and 05's bundle loops over the three (D83c). (stage 2, reworked at stage 4)
-- **ADR note:** `checked`, in a fetch's record, is the list of checks that fetch made on the path it took, from a fixed vocabulary; it is never a fixed word per dataset, so a static mirror cannot be recorded as signed (D83e; open decision 12). (stage 4)
-- **ADR note:** a command is one module under `valvur/commands/` with `register` and `run(args, runner=None)`, and `cli.COMMANDS` names them in the order `--help` prints; a command is not discovered by scanning the package, and never imports `cli` (D83g). (stage 2, reworked at stage 4)
+- **ADR note:** a dataset's place is the cache's to name (`cache.PLACES`), and its default source is stated once, in the place the dataset table points at; `datasets` stays in `infra` and `cache` never imports it. No table of fetch functions is built: each dataset already has one function that a scan and `update` both reach, and a test now holds that. A uniform interface over the six is 05's to design, if its bundle needs one (D83c, D83d). (stage 2, reworked twice at stage 4)
+- **ADR note:** `checked`, in a fetch's record, is the list of checks that fetch made on the path it took, from a fixed vocabulary; a signature is named only when this fetch verified one, so not from a static mirror, not without the verifying program, and not when the copy held was found current (D83e; open decision 12). (stage 4)
+- **ADR note:** a command is one module under `valvur/commands/` with `register`, called once, and `run(args, runner=None)`, and `cli.COMMANDS` names them in the order `--help` prints; a command is not discovered by scanning the package, and never imports `cli` (D83g). (stage 2, reworked at stage 4)
+- **ADR note:** the builder's gate is `./scripts/verify.sh` here at the preflight, and `scripts/lane.sh gate` from the close of phase 1, the same script run whole on a remote machine; the owner accepts the changed command once (D83q). (stage 4)
 
 ## For R53.9
 
