@@ -77,11 +77,16 @@ def test_a_scan_writes_nothing_outside_the_results_folder(mountable_tmp):
 
 
 @pytest.mark.e2e
-def test_the_host_scratch_is_removed_after_a_scan(mountable_tmp):
+def test_the_host_scratch_is_removed_after_a_scan(mountable_tmp, monkeypatch):
     """ADR-0001 mounts a scratch dir `:rw` so containers can write reports. It is a
     TemporaryDirectory, so it must not survive the run — a scanner's raw output
     contains live credentials (F5.7), and leaving it in /tmp puts them in a second
-    cleartext location nobody knows to clean up."""
+    cleartext location nobody knows to clean up.
+
+    The scan is given a temporary root of its own. This test read the machine's whole
+    temporary folder for `valvur-*`, so it failed whenever anything else on the machine
+    scanned at the same time. What the scan makes is recorded, so a scan that made its
+    scratch somewhere else fails here instead of passing on an empty folder."""
     import tempfile
 
     from conftest import FIXTURES
@@ -91,11 +96,24 @@ def test_the_host_scratch_is_removed_after_a_scan(mountable_tmp):
     ws = mountable_tmp / "repo"
     copy_fixture(FIXTURES / "broken-repo", ws)
 
-    root = Path(tempfile.gettempdir())
-    before = {p.name for p in root.glob("valvur-*")}
-    scan(ws, runner=ContainerRuntime(), profile=profiles.OFFLINE)
-    leaked = {p.name for p in root.glob("valvur-*")} - before
+    root = mountable_tmp / "scratch-root"
+    root.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(root))
+    made: list[Path] = []
+    mkdtemp = tempfile.mkdtemp
 
-    assert not leaked, f"scratch directories survived the scan: {sorted(leaked)}"
+    def recorded(*args, **kwargs):
+        made.append(Path(mkdtemp(*args, **kwargs)))
+        return str(made[-1])
+
+    monkeypatch.setattr(tempfile, "mkdtemp", recorded)
+
+    scan(ws, runner=ContainerRuntime(), profile=profiles.OFFLINE)
+
+    scratch = [p for p in made if p.name.startswith("valvur-")]
+    assert scratch, "the scan made no scratch directory, so nothing was asserted"
+    assert all(p.parent == root for p in scratch), f"scratch outside the root: {scratch}"
+    leaked = sorted(p.name for p in root.iterdir())
+    assert not leaked, f"scratch directories survived the scan: {leaked}"
 
 
