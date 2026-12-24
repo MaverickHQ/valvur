@@ -1,0 +1,12 @@
+usage: valvur init [-h] [--write] [--client CLIENT] [path]
+
+positional arguments:
+  path             The project
+
+options:
+  -h, --help       show this help message and exit
+  --write          Write what init prints: the starter .security-scan.toml when there is none,
+                   valvur into each client's file in the project, beside what is there, and the
+                   skill for Claude Code and Kiro. Never overwrites.
+  --client CLIENT  With --write, the client whose file to write (repeatable); by default, each
+                   found here, or Claude Code.

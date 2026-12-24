@@ -20,7 +20,7 @@ import pytest
 GOLDEN = Path(__file__).parent / "fixtures" / "cli-help"
 UPDATE = "UPDATE_CLI_HELP_GOLDEN"
 COMMANDS = ("", "scan", "update", "findings", "explain", "status", "doctor", "gate", "cache",
-            "suppress", "check", "mcp")
+            "suppress", "check", "mcp", "init")
 
 
 def _help(command: str, capsys) -> str:
@@ -53,3 +53,13 @@ def test_the_help_text_is_what_it_was_before_the_move(command, capsys, monkeypat
         f"`valvur {command} --help` changed. If that is intended, regenerate with "
         f"{UPDATE}=1; if it is not, the move changed more than structure."
     )
+
+
+def test_init_help_is_what_1_7_0_printed(capsys, monkeypatch):
+    """`init` had no golden file until 04: its help was captured from 1.7.0's tree,
+    before any command moved, so the move of the commands is held for it as well."""
+    monkeypatch.setenv("COLUMNS", "100")
+    golden = GOLDEN / "init.txt"
+    assert golden.is_file(), "no golden file for `init`"
+    assert _help("init", capsys) == golden.read_text(encoding="utf-8")
+    assert len(list(GOLDEN.glob("*.txt"))) == len(COMMANDS) == 13
