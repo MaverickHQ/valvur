@@ -10,6 +10,23 @@ break things, and has.
 
 ## [1.7.0] — 2026-12-24
 
+A feature release, and the image's security fixes with it. valvur gates a pull request on
+what it adds (`gate --new-since`), honours a project's own VEX, ranks by what the project
+declares, and names the CWE and OWASP categories each finding is mapped to. Rules under the
+bar on maintained code are listed for review and no longer active, so the Score is
+re-based: 76.8, from 74.1, every track at its baseline (run 51564151479).
+
+On 2026-12-24 the scan of the published 1.6.3 image blocked on 24 findings with a fixed
+version (run 51547157779): 15 in BusyBox, 8 in `krb5-libs` and 1 in SQLite, all from the
+base. This image holds no Kerberos, and its gate blocks on none and accepts nothing, the
+same on both architectures (run 51564151238). Six findings have no fixed version to move
+to, the same six as in the published image: CVE-2024-23342 in `ecdsa`,
+GHSA-8r27-mm5g-38ww in `blakesmith/ar`, which Syft links, and four in `orjson` 3.12.0,
+which Checkov needs through `policy-sentry`. valvur's scan of itself is clean, with those
+four accepted until 2027-01-10 in `osv-scanner.toml`, where they come back on that day.
+Opengrep moves to 2.1.0, Checkov to 3.4.14 and Syft to 1.57.2. Every contract stands:
+protocol 2, `fp_version` 1, `findings.json`'s schema 1 and the reply's schema 2.
+
 ### Added
 
 - **A gate on what a pull request adds.** `valvur gate --new-since REF` fails only on
