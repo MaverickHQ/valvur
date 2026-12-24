@@ -158,6 +158,7 @@ surfaces = [
     "valvur.commands.doctor",
     "valvur.commands.gate",
     "valvur.commands.init",
+    "valvur.commands.mcp",
     "valvur.commands.read",
     "valvur.commands.scan",
     "valvur.commands.suppress",

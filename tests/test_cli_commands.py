@@ -24,8 +24,6 @@ REPO = Path(__file__).resolve().parents[1]
 
 #: The module each printed name is served by. `read` serves three.
 MODULE = {"findings": "read", "explain": "read", "status": "read"}
-#: Printed names still served by a function in `cli`, while the move is under way.
-NOT_YET = {"mcp"}
 
 
 def _subcommands() -> set[str]:
@@ -37,27 +35,21 @@ def _subcommands() -> set[str]:
 
 def test_every_printed_name_has_exactly_one_entry_and_no_entry_lacks_a_command():
     assert set(cli.COMMANDS) == _subcommands()
-    for name, command in cli.COMMANDS.items():
-        assert isinstance(command, ModuleType) or callable(command), name
+    assert all(isinstance(command, ModuleType) for command in cli.COMMANDS.values())
 
 
 def test_every_command_is_registered_from_its_own_module(monkeypatch):
-    moved = {name: command for name, command in cli.COMMANDS.items() if name not in NOT_YET}
-    assert set(moved) == set(cli.COMMANDS) - NOT_YET
-    for name, module in moved.items():
+    for name, module in cli.COMMANDS.items():
         assert isinstance(module, ModuleType), f"{name} is still a function in cli"
         assert module.__name__ == f"valvur.commands.{MODULE.get(name, name)}", name
         assert name in module.NAMES
         assert list(inspect.signature(module.run).parameters) == ["args", "runner"]
         assert inspect.signature(module.run).parameters["runner"].default is None
         assert list(inspect.signature(module.register).parameters) == ["subparsers"]
-    # A name not yet moved is a function, so this list cannot outlive the move.
-    for name in NOT_YET:
-        assert inspect.isfunction(cli.COMMANDS[name]), name
 
     # Each module is registered once, however many names it serves.
     calls: list[str] = []
-    for module in {id(m): m for m in moved.values()}.values():
+    for module in cli.MODULES:
         real = module.register
 
         def counted(subparsers, real=real, name=module.__name__):
@@ -66,7 +58,7 @@ def test_every_command_is_registered_from_its_own_module(monkeypatch):
 
         monkeypatch.setattr(module, "register", counted)
     cli.build_parser()
-    assert sorted(calls) == sorted({m.__name__ for m in moved.values()})
+    assert calls == [module.__name__ for module in cli.MODULES]
 
 
 def test_no_command_imports_the_entry_module():
@@ -82,6 +74,24 @@ def test_no_command_imports_the_entry_module():
                 continue
             assert not any(name.split(".")[-1] == "cli" for name in named), (
                 f"{path.name}:{node.lineno} imports the entry module")
+
+
+def test_the_entry_module_holds_the_table_and_no_commands_logic():
+    source = Path(cli.__file__).read_text(encoding="utf-8")
+    defined = [node.name for node in ast.parse(source).body
+               if isinstance(node, ast.FunctionDef)]
+    assert not [name for name in defined if name.startswith("_cmd_")]
+    # One parser, built once; each command adds its own, and `--version` is the entry's.
+    assert source.count("ArgumentParser(") == 1
+    assert "add_parser(" not in source
+    assert source.count("add_argument(") == 1 and '"--version"' in source
+    # The table: each module once, in the order `--help` prints, under each of its names.
+    assert [module.__name__.rsplit(".", 1)[1] for module in cli.MODULES] == [
+        "scan", "update", "read", "doctor", "gate", "cache", "suppress", "init", "check",
+        "mcp"]
+    assert list(cli.COMMANDS) == [name for module in cli.MODULES for name in module.NAMES]
+    assert all(cli.COMMANDS[name] is module
+               for module in cli.MODULES for name in module.NAMES)
 
 
 def test_main_only_parses_and_dispatches():

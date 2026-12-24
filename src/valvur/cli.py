@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import argparse
 import sys
-from typing import Any
+from types import ModuleType
 
-from .commands import cache, check, doctor, gate, init, read, scan, suppress, update
+from .commands import cache, check, doctor, gate, init, mcp, read, scan, suppress, update
 from .version import __version__
 
 
@@ -45,10 +45,21 @@ def _refresh_kev() -> None:
     updating.refresh_kev(print)
 
 
+#: The commands, one module each, in the order `--help` prints them (04, D83g). A
+#: module adds its own parser or parsers, and is in this table once.
+MODULES: tuple[ModuleType, ...] = (scan, update, read, doctor, gate, cache, suppress, init,
+                                   check, mcp)
+
+#: Each printed name, and the module that serves it: `read` serves three. A test holds
+#: this table to the parser's subcommands.
+COMMANDS: dict[str, ModuleType] = {name: module for module in MODULES
+                                   for name in module.NAMES}
+
+
 def build_parser() -> argparse.ArgumentParser:
-    """The nine commands and their arguments — what `valvur --help` prints, held
-    byte for byte by `tests/test_cli_help_golden.py` across the move that made
-    `main` a table (28.4.2)."""
+    """The commands and their arguments: what `valvur --help` prints, held byte for
+    byte by `tests/test_cli_help_golden.py` across the move that made `main` a table
+    (28.4.2) and the one that made each command a module (04)."""
     parser = argparse.ArgumentParser(prog="valvur", description=__doc__)
     # One issue template asks people to run this and it did not exist (task 16.4) —
     # the same class as the verification command found in 11.0, and found the same
@@ -63,67 +74,14 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(
         dest="command", required=True,
         metavar="{scan,update,findings,status,doctor,gate,suppress,init,check}")
-    scan.register(sub)
-
-    update.register(sub)
-
-    read.register(sub)
-
-    doctor.register(sub)
-
-    gate.register(sub)
-
-    cache.register(sub)
-
-    suppress.register(sub)
-
-    init.register(sub)
-
-    check.register(sub)
-
-    sub.add_parser(
-        "mcp",
-        help="The MCP server over stdio, as `valvur-mcp`: what an MCP client starts, "
-        "not run by hand",
-        description="The MCP server over stdio, the one `valvur-mcp` starts. The official "
-        "MCP Registry runs a package's CLI, `uvx valvur==<version> mcp`; the configuration "
-        "`valvur init` writes names `valvur-mcp`. It takes no arguments: profiles and "
-        "workspaces are the tools' arguments.",
-    )
-
+    for module in MODULES:
+        module.register(sub)
     return parser
-
-
-def _cmd_mcp(args: argparse.Namespace, runner=None) -> int:
-    """`mcp`: the server `valvur-mcp` runs, under the name the MCP Registry can start."""
-    # deferred: startup; each command loads only what it runs.
-    from .mcp import server
-
-    return server.main([])
-
-
-#: One command, one function (28.4.2): `main` was 292 lines of parsers and an
-#: `if args.command ==` chain, and the only way to find `doctor`'s behaviour was
-#: to read past `update`'s. A test holds this table to the parser's subcommands.
-COMMANDS: dict[str, Any] = {
-    "findings": read,
-    "explain": read,
-    "status": read,
-    "suppress": suppress,
-    "gate": gate,
-    "cache": cache,
-    "doctor": doctor,
-    "update": update,
-    "scan": scan,
-    "init": init,
-    "check": check,
-    "mcp": _cmd_mcp,
-}
 
 
 def main(argv: list[str] | None = None, *, runner=None) -> int:
     args = build_parser().parse_args(argv)
-    return getattr(COMMANDS[args.command], "run", COMMANDS[args.command])(args, runner)
+    return COMMANDS[args.command].run(args, runner)
 
 
 if __name__ == "__main__":  # pragma: no cover
