@@ -163,3 +163,6 @@ Stale sentences found while this spec was written (2026-12-24). They are not thi
 - **Measured on the remote Linux arm64 machine, 2026-12-24, through `scripts/lane.sh run`, nothing pushed:** all eight checks of `verify.sh` passed in 200 s, **3,180 passed, 4 skipped, 141 deselected**; `generate_docs.py --check` ended 0; the image built from this tree; the container suites (`-m e2e`) **106 passed, 8 skipped** in 439 s; then `scan`, `gate`, `status`, `check` and `--help` each ran from the terminal and ended 0.
 - **The search before the push (5.5):** the 13 terms of the private-terms file, over every line `git diff origin/main...HEAD` adds and every commit message on the branch. One line was found, and it named nothing: the pattern `tests/test_lane.py` uses to hold that the lane's script holds no home folder's path. It is now written in two pieces, and the search finds no line and no message. The push and the pull request follow this commit; the required checks' result is recorded with phase 6.
 
+## Phase 5: a command is one module
+
+2026-12-24. Commit `cf7e9f6`. Gate `./scripts/verify.sh`: passed.
