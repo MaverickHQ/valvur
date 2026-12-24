@@ -49,6 +49,12 @@ def db_flags() -> list[str]:
     return flags
 
 
+def db_checked() -> tuple[str, ...]:
+    """What a fetch of the database checks (04, Requirement 2.6): Trivy's own pull, by
+    the artifact's digest, over TLS unless the operator's switch above turns that off."""
+    return ("puller",) if "--insecure" in db_flags() else ("tls", "puller")
+
+
 #: On every Trivy call (R1.6): with a network Trivy runs a version check and sends
 #: anonymous usage data to Aqua, measured inside the image on 2026-09-27. No scan
 #: of ours has a network, and the database fetch sent none; these make it so by

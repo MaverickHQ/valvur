@@ -92,6 +92,7 @@ def walk(directory: Path, *, ecosystems: Iterable[str] = tuple(_reader.FILES),
     one walked within `WALK_MIN_INTERVAL_HOURS` unless `force`."""
     directory.mkdir(parents=True, exist_ok=True)
     metadata = _reader._read_metadata(directory)
+    walked = False
     for ecosystem in ecosystems:
         if ecosystem not in _reader.FILES:
             raise ValueError(f"no index is defined for {ecosystem!r}")
@@ -102,13 +103,15 @@ def walk(directory: Path, *, ecosystems: Iterable[str] = tuple(_reader.FILES),
             progress(f"{ecosystem}: walked {age * 24:.0f}h ago; not again today")
             continue
         names, entry = _fetch_one(ecosystem, directory, previous, progress)
+        walked = True
         _reader._refuse_if_truncated(ecosystem, len(names), "the registry returned")
         _reader._write_names(directory / _reader.FILES[ecosystem], names)
         entry.update(built_at=_reader._now(), count=len(names))
         metadata["ecosystems"][ecosystem] = entry
         _reader._write_metadata(directory, metadata)
         progress(f"{ecosystem}: {len(names):,} names")
-    return metadata
+    # A walk asks each registry over HTTPS and holds its answer to the floor.
+    return {**metadata, "checked": ["tls", "count"] if walked else []}
 
 
 def _fetch_one(ecosystem: str, directory: Path, previous: dict,
@@ -164,7 +167,10 @@ def fetch_mirror(base: str, directory: Path, *, ecosystems: Iterable[str] | None
         metadata["ecosystems"][ecosystem] = entry
         _reader._write_metadata(directory, metadata)
         progress(f"{ecosystem}: {len(names):,} names, built {entry.get('built_at', '?')}")
-    return metadata
+    # What a static mirror is checked for (04, Requirements 2.6 and 9): that its
+    # metadata is an index's, and each file's count. No digest and no signature.
+    return {**metadata, "checked": ["format", "count"]
+            + (["tls"] if base.startswith("https://") else [])}
 
 
 # --------------------------------------------------------------- the registries

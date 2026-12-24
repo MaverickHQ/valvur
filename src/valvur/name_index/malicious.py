@@ -301,13 +301,17 @@ def fetch_published(ref: str, names: Path, *, progress: Progress = lambda _: Non
         raise IndexUnavailable(str(exc)) from exc
     target = directory(names)
     local = metadata(names)
+    # What this pull checked so far (04, Requirement 2.6), as the index's does.
+    made = ["format", "digests"] + ([] if insecure else ["tls"])
     if (local.get("built_at") and local.get("built_at") == remote.get("built_at")
             and all((target / file).is_file() for file in FILES.values())):
         progress(f"the malicious list is already the published one ({manifest.digest[:19]})")
-        return local
+        return {**local, "checked": made}
     verification = oci.verify_signature(f"{parsed.repository}@{manifest.digest}",
                                         insecure=insecure)
     progress(f"signature: {verification}")
+    # Each file is then checked sorted as it streams. The list has no floor.
+    made += ["order"] + (["signature"] if verification == "verified" else [])
     layers = {(layer.get("annotations") or {}).get("org.opencontainers.image.title", ""): layer
               for layer in manifest.body.get("layers") or []}
     target.mkdir(parents=True, exist_ok=True)
@@ -330,7 +334,7 @@ def fetch_published(ref: str, names: Path, *, progress: Progress = lambda _: Non
                            "signature": verification}
     _reader._write_metadata(target, remote)
     progress(f"malicious list: built {remote.get('built_at', '?')}")
-    return remote
+    return {**remote, "checked": made}
 
 
 def fetch_mirror(base: str, names: Path, *, progress: Progress = lambda _: None) -> dict:
@@ -349,7 +353,9 @@ def fetch_mirror(base: str, names: Path, *, progress: Progress = lambda _: None)
         os.replace(target / f"{file}.tmp", target / file)
     remote["mirror"] = base
     _reader._write_metadata(target, remote)
-    return remote
+    # A static mirror: its metadata read, and each file's order. No digest, no signature.
+    return {**remote, "checked": ["format", "order"]
+            + (["tls"] if base.startswith("https://") else [])}
 
 
 def refresh(names: Path, *, build: bool = False, fallback: bool = True,

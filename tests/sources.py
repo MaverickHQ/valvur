@@ -44,6 +44,8 @@ class Static:
     def __init__(self, files: dict[str, bytes]):
         self.files = files
         self.requests: list[str] = []
+        #: Paths answered 304 to a request that names a date: the file has not changed.
+        self.unchanged: set[str] = set()
         static = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -53,7 +55,12 @@ class Static:
             def do_GET(self):
                 static.requests.append(f"GET {self.path}")
                 body = static.files.get(self.path)
+                if self.path in static.unchanged and self.headers.get("If-Modified-Since"):
+                    self.send_response(304)
+                    self.end_headers()
+                    return
                 self.send_response(200 if body is not None else 404)
+                self.send_header("Last-Modified", "Fri, 18 Dec 2026 15:00:00 GMT")
                 self.send_header("Content-Length", str(len(body or b"")))
                 self.end_headers()
                 self.wfile.write(body or b"")
@@ -142,8 +149,8 @@ class Sources:
 
     def __init__(self, root: Path):
         self.root = root
-        self.index = write_name_index(root / "published", built_at="2026-12-20T02:00:00Z",
-                                      **NAMES)
+        # Built now: a copy of it is current, and is not fetched a second time.
+        self.index = write_name_index(root / "published", **NAMES)
         for file in malicious.FILES.values():
             (self.index / "malicious" / file).write_bytes(b"aaa\nbbb\nccc\n")
         self.registry = FakeRegistry()

@@ -106,15 +106,21 @@ def fetch_published(repository: str, directory: Path, *, ecosystems: Iterable[st
         if (metadata["ecosystems"].get(e) or {}).get("built_at") == entries[e].get("built_at")
         and (directory / _reader.FILES[e]).is_file()
     ]
+    # What this pull checked so far (04, Requirement 2.6): the artifact's type, and the
+    # metadata against its digest, over TLS unless the operator's switch says otherwise.
+    made = ["format", "digests"] + ([] if insecure else ["tls"])
     if len(current) == len(wanted):
         progress(f"the index is already the published one ({manifest.digest[:19]}); "
                  "nothing to fetch")
-        return _reverify(directory, metadata, wanted, reference, manifest.digest,
-                         insecure=insecure, progress=progress)
+        metadata, verified = _reverify(directory, metadata, wanted, reference, manifest.digest,
+                                       insecure=insecure, progress=progress)
+        return {**metadata, "checked": made + (["signature"] if verified else [])}
 
     verification = oci.verify_signature(f"{reference.repository}@{manifest.digest}",
                                         insecure=insecure)
     progress(f"signature: {verification}")
+    # Each file is then checked sorted and over its floor as it streams.
+    made += ["order", "count"] + (["signature"] if verification == "verified" else [])
 
     for ecosystem in wanted:
         if ecosystem in current:
@@ -143,11 +149,11 @@ def fetch_published(repository: str, directory: Path, *, ecosystems: Iterable[st
         metadata["ecosystems"][ecosystem] = entry
         _reader._write_metadata(directory, metadata)
         progress(f"{ecosystem}: {count:,} names, built {entry.get('built_at', '?')}")
-    return metadata
+    return {**metadata, "checked": made}
 
 
 def _reverify(directory: Path, metadata: dict, wanted: list[str], reference,
-              digest: str, *, insecure: bool, progress: Progress) -> dict:
+              digest: str, *, insecure: bool, progress: Progress) -> tuple[dict, bool]:
     """Check the signature of an index already on disk, when the verdict recorded
     for it was "cosign is not installed" and cosign now is (task 27.1.3).
 
@@ -167,16 +173,16 @@ def _reverify(directory: Path, metadata: dict, wanted: list[str], reference,
              if ((metadata["ecosystems"].get(e) or {}).get("published") or {})
              .get("signature", "").startswith(_COSIGN_ABSENT)]
     if not stale or shutil.which("cosign") is None:
-        return metadata
+        return metadata, False
 
     verification = oci.verify_signature(f"{reference.repository}@{digest}", insecure=insecure)
     progress(f"signature: {verification}")
     if verification.startswith(_COSIGN_ABSENT):     # it went away between the two calls
-        return metadata
+        return metadata, False
     for ecosystem in stale:
         metadata["ecosystems"][ecosystem]["published"]["signature"] = verification
     _reader._write_metadata(directory, metadata)
-    return metadata
+    return metadata, verification == "verified"
 
 
 def _stream_layer(registry, layer: dict, handle, ecosystem: str, *, floor: bool = True) -> int:

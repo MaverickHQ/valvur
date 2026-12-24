@@ -10,12 +10,15 @@ the words a fetch record carries are held to the same results.
 
 from __future__ import annotations
 
+import ast
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
-from sources import FLOOR, REPOSITORY, empty_cache, standing
+from sources import FLOOR, REPOSITORY, Runner, empty_cache, standing
 
-from valvur import cache, name_index, oci, osv_offline, updating
+from valvur import cache, datasets, fetching, name_index, oci, osv_offline, settings, updating
+from valvur.invocation import ScannerOutput
 from valvur.name_index import malicious
 
 assert FLOOR == 2      # the cuts below are written for a floor of two names
@@ -199,3 +202,126 @@ def test_what_the_files_over_http_are_checked_for(sources):
     sources.files.files["/osv/npm/all.zip"] = b"not a zip"
     assert osv_offline.fetch("npm")["what"] == "OSV database (npm)"
     assert Path(osv_offline.path("npm")).read_bytes() == b"not a zip"
+
+
+# ------------------------------- the words a fetch record carries (Requirements 2.6, 2.9)
+
+#: OSV-Scanner on the `offline` Profile, which is what makes a scan fetch OSV's databases.
+OSV = SimpleNamespace(name="osv-scanner", network=False)
+
+
+@pytest.fixture
+def project(tmp_path) -> Path:
+    workspace = tmp_path / "ws"
+    workspace.mkdir()
+    (workspace / "package-lock.json").write_text('{"lockfileVersion": 3, "packages": {}}\n')
+    return workspace
+
+
+def _records(project: Path) -> dict[str, list[str]]:
+    """What a scan fetches now, and the checks each record says its fetch made."""
+    fetched, unfetched = fetching.ensure_data(Runner([]), None, workspace=project,
+                                              adapters=[OSV])
+    assert unfetched == {}
+    for record in fetched:
+        # Each word is one of the table's, once, in the table's order.
+        assert record["checked"] == [w for w in datasets.CHECKS if w in record["checked"]]
+    return {record["what"]: record["checked"] for record in fetched}
+
+
+def test_every_fetch_record_carries_the_checks_its_fetch_made(sources, project):
+    assert datasets.CHECKS == ("signature", "digests", "count", "order", "format", "tls",
+                               "puller", "runtime")
+
+    # Every source here is on loopback without TLS, and no program verifies signatures:
+    # the words are the checks the tests above saw each path make, and no other.
+    assert _records(project) == {
+        "vulnerability database": ["tls", "puller"],
+        "package-name index": ["digests", "count", "order", "format"],
+        "malicious list": ["digests", "order", "format"],
+        "KEV catalog": ["format"],
+        "EPSS scores": ["format"],
+        "OSV database (npm)": [],
+    }
+
+    class WithoutTheImage(Runner):
+        def image_present(self):
+            return False
+
+        def pull_size_mb(self):
+            return 420
+
+        def pull_image(self):
+            return ScannerOutput("image", "", "", "", 0)
+
+    # The image is not a dataset; its pull is the container runtime's, and says so.
+    assert fetching.ensure_image(WithoutTheImage([]), None)["checked"] == ["runtime"]
+
+
+def test_a_static_mirror_of_the_index_does_not_say_signature(sources, project, monkeypatch):
+    monkeypatch.setenv("VALVUR_NAME_INDEX_URL", sources.mirror)
+
+    records = _records(project)
+
+    # The count for the index and the order for the list: what the mirror's tests saw.
+    assert records["package-name index"] == ["count", "format"]
+    assert records["malicious list"] == ["order", "format"]
+
+
+def test_a_mirror_over_plain_http_does_not_say_tls(sources, project, monkeypatch):
+    records = _records(project)
+
+    assert [what for what, words in records.items() if "tls" in words] == [
+        "vulnerability database"]              # Trivy's own pull, from the default source
+    # The same fetch over `https://` says it: the word is read from the source's address.
+    assert datasets.checked(["format"], source="https://mirror.internal/kev.json") == (
+        "format", "tls")
+    assert datasets.checked(["format"], source="http://mirror.internal/kev.json") == (
+        "format",)
+    # The database's, once the operator's switch lets Trivy go without TLS.
+    monkeypatch.setenv("VALVUR_DB_REPOSITORY", "mirror.internal:5000/trivy-db:2")
+    monkeypatch.setenv("VALVUR_DB_INSECURE", "1")
+    assert _records(project) == {"vulnerability database": ["puller"]}
+
+
+def test_without_the_verifying_program_no_record_says_signature(sources, project, tmp_path,
+                                                                 monkeypatch):
+    absent = _records(project)
+    assert "signature" not in absent["package-name index"] + absent["malicious list"]
+
+    verifying = tmp_path / "bin" / "cosign"
+    verifying.parent.mkdir()
+    verifying.write_text("#!/bin/sh\nexit 0\n")
+    verifying.chmod(0o755)
+    monkeypatch.setattr(oci.shutil, "which", lambda _: str(verifying))
+    empty_cache(monkeypatch, tmp_path / "another-cache")
+    present = _records(project)
+    assert present["package-name index"] == ["signature", "digests", "count", "order", "format"]
+    assert present["malicious list"] == ["signature", "digests", "order", "format"]
+
+
+def test_a_copy_found_current_says_only_what_was_compared(sources, project):
+    _records(project)                                   # everything is fetched once
+    said: list[str] = []
+
+    # The index and the list: the manifest and the metadata are read and compared, and
+    # no file is fetched, so neither its order nor its count is checked again.
+    assert sorted(_index()["checked"]) == ["digests", "format"]
+    assert sorted(_malicious()["checked"]) == ["digests", "format"]
+    # KEV: the host says the catalog has not changed, and sends nothing to check.
+    sources.files.unchanged.add("/kev.json")
+    made = updating.refresh_kev(said.append)
+    assert made and list(made) == []
+    assert said[-1].startswith("KEV is CISA's newest")
+
+
+def test_osvs_records_gain_the_field_where_they_are_made(sources):
+    assert osv_offline.fetch("npm")["checked"] == []            # over plain HTTP, no check
+
+    # Where they are made: `osv_offline` is `infra`, and asks nothing of the modules
+    # above it for the word.
+    tree = ast.parse(Path(osv_offline.__file__).read_text(encoding="utf-8"))
+    imported = {alias.name for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)
+                for alias in node.names}
+    assert not {"fetching", "updating"} & imported
+    settings.reset()

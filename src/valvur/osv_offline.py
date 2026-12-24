@@ -125,9 +125,12 @@ def fetch(name: str, opener: Callable | None = None, timeout: float = 600) -> di
     except BaseException:
         partial.unlink(missing_ok=True)
         raise
+    # `checked` (04, Requirement 2.6): the transport, when it is TLS. The archive is
+    # kept as it arrives and read by OSV-Scanner later; nothing here checks it.
     return {"what": f"OSV database ({name})", "source": url,
             "size_mb": max(1, round(target.stat().st_size / 1_000_000)),
-            "seconds": round(time.monotonic() - started, 1)}
+            "seconds": round(time.monotonic() - started, 1),
+            "checked": ["tls"] if url.startswith("https://") else []}
 
 
 def _keep_age(name: str, published: str | None) -> None:

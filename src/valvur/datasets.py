@@ -13,7 +13,7 @@ unchanged: fresh data is fetched well before old data stops being evidence.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
 from . import cache, enrichment, epss, osv_offline, settings
@@ -146,6 +146,38 @@ OSV = Dataset("osv", "OSV database", 7, None, "osv_url",
               stated_by="osv_url")
 
 ALL: tuple[Dataset, ...] = (DATABASE, NAME_INDEX, MALICIOUS, KEV, EPSS, OSV)
+
+
+#: The words a fetch record's `checked` may hold (04, Requirement 2.6; D83e), in the
+#: order a record lists them. A word is there only for a check that fetch made:
+#: `signature`, the cosign signature verified; `digests`, what arrived hashed to the
+#: digest that named it; `count`, no file under its floor of names; `order`, each file
+#: sorted; `format`, what arrived was the kind of file expected; `tls`, the transport
+#: was verified TLS; `puller`, what the Scanner's own pull verifies (Trivy's, for its
+#: database); `runtime`, what the container runtime's pull verifies (the image's).
+CHECKS = ("signature", "digests", "count", "order", "format", "tls", "puller", "runtime")
+
+
+class Checked(tuple[str, ...]):
+    """The checks a fetch that succeeded made. True whatever it holds, so a caller that
+    asks only whether the fetch succeeded reads it as the `True` it replaces."""
+
+    __slots__ = ()
+
+    def __bool__(self) -> bool:
+        return True
+
+
+def checked(words: Iterable[str] = (), *, source: str | None = None) -> Checked:
+    """`words` as a record lists them: each one of `CHECKS`, once, in its order. `tls`
+    is added when `source` is an `https://` address, and not when it is plain HTTP."""
+    made = set(words)
+    if source is not None and source.startswith("https://"):
+        made.add("tls")
+    unknown = made - set(CHECKS)
+    if unknown:
+        raise ValueError(f"not a check a fetch record names: {sorted(unknown)}")
+    return Checked(word for word in CHECKS if word in made)
 
 
 def get(key: str) -> Dataset:

@@ -354,6 +354,9 @@ def test_an_index_cached_without_cosign_is_verified_once_cosign_appears(
 
     for ecosystem in metadata["ecosystems"].values():
         assert ecosystem["published"]["signature"] == "verified"
+    # What this call checked is said in what it returns (04), and is not kept: the
+    # file holds the index's own metadata, with the verdict.
+    assert sorted(metadata.pop("checked")) == ["digests", "format", "signature"]
     assert json.loads((cache / "metadata.json").read_text()) == metadata, \
         "the verdict has to survive the process that learned it"
     args = log.read_text().split("\n")

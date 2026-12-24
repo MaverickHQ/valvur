@@ -45,16 +45,19 @@ def ensure_image(runner: Runtime, on_progress) -> dict | None:
     seconds = time.monotonic() - started
     if on_progress is not None:
         on_progress(_events.fetch_ended("image", seconds=seconds))
-    return fetch_record("image", runner.image, size, seconds)
+    return fetch_record("image", runner.image, size, seconds, ["runtime"])
 
 
 def fetch_record(what: str, source: str, size_mb: int | None, seconds: float,
-                  **extra) -> dict:
+                 checked=(), **extra) -> dict:
     """One fetch, for the record (28.0.4): what arrived, from where, how large as
     the source stated it, how long. `seconds` rounded to a tenth like every other
-    duration `run.json` carries."""
+    duration `run.json` carries. `checked` is the checks this fetch made (04,
+    Requirement 2.6), as words of `datasets.CHECKS`: what the function that fetched
+    said, and nothing for one that said nothing."""
+    made = checked if isinstance(checked, list | tuple) else ()
     return {"what": what, "source": source, "size_mb": size_mb,
-            "seconds": round(seconds, 1), **extra}
+            "seconds": round(seconds, 1), "checked": list(_datasets.checked(made)), **extra}
 
 
 def ensure_data(runner: Runtime, on_progress, *, workspace=None, adapters=(),
@@ -117,11 +120,15 @@ def _ensure_database(runner: Runtime, say, fetched: list[dict],
             unfetched["trivy"] = f"the vulnerability database could not be fetched: {detail}"
             say(_events.fetch_ended("database", ok=False, detail=detail))
         else:
+            # deferred: startup; the adapters load only for a fetch or a scan.
+            from .adapters import trivy as _trivy
+
             seconds = time.monotonic() - started
             say(_events.fetch_ended("database", seconds=seconds))
             fetched.append(fetch_record(
                 "vulnerability database",
-                _egress.db_repository() or _egress.DEFAULT_DB_REPOSITORY, db_size, seconds))
+                _egress.db_repository() or _egress.DEFAULT_DB_REPOSITORY, db_size, seconds,
+                _trivy.db_checked()))
 
 
 def _ensure_index(say, fetched: list[dict], unfetched: dict[str, str]) -> None:
@@ -151,6 +158,7 @@ def _ensure_index(say, fetched: list[dict], unfetched: dict[str, str]) -> None:
             say(_events.fetch_ended("index", seconds=seconds))
             fetched.append(fetch_record(
                 "package-name index", name_index.published.repository(), index_size, seconds,
+                metadata.get("checked", ()) if isinstance(metadata, dict) else (),
                 signature=_index_signature(metadata)))
 
 
@@ -181,7 +189,7 @@ def _ensure_malicious(say, fetched: list[dict]) -> None:
 
     fetched.append(fetch_record(
         "malicious list", settings.get("name_index_url") or malicious.reference(), None,
-        seconds))
+        seconds, refreshed))
 
 
 def _ensure_kev(say, fetched: list[dict]) -> None:
@@ -197,10 +205,11 @@ def _ensure_kev(say, fetched: list[dict]) -> None:
         return
     say(_events.fetch_started("kev", age_days=age))
     started = time.monotonic()
-    if updating.refresh_kev(lambda line: say(_events.fetch_ended("kev", said=line))):
+    made = updating.refresh_kev(lambda line: say(_events.fetch_ended("kev", said=line)))
+    if made:
         fetched.append(fetch_record(
             "KEV catalog", settings.get("kev_url") or settings.default("kev_url"), None,
-            time.monotonic() - started))
+            time.monotonic() - started, made))
 
 
 def _ensure_epss(say, fetched: list[dict]) -> None:
@@ -214,11 +223,12 @@ def _ensure_epss(say, fetched: list[dict]) -> None:
         return
     say(_events.fetch_started("epss", age_days=age))
     started = time.monotonic()
-    if updating.refresh_epss(lambda line: say(_events.fetch_ended("epss", said=line))):
+    made = updating.refresh_epss(lambda line: say(_events.fetch_ended("epss", said=line)))
+    if made:
         fetched.append(fetch_record(
             "EPSS scores", settings.get("epss_url") or settings.default("epss_url"),
             max(1, round(epss.path().stat().st_size / 1_000_000)),
-            time.monotonic() - started))
+            time.monotonic() - started, made))
 
 
 def _ensure_osv(workspace, say, fetched: list[dict], unfetched: dict[str, str],

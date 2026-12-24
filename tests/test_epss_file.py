@@ -74,7 +74,8 @@ def test_update_fetches_the_daily_file_into_the_host_cache(served):
     asked, _ = served
     said: list[str] = []
 
-    assert updating.refresh_epss(said.append) is True
+    # True, and since 04 what the fetch checked: the file's form, over TLS.
+    assert updating.refresh_epss(said.append) == ("format", "tls")
 
     assert asked == [epss.URL]
     assert epss.path() == cache.root() / "epss_scores.csv.gz"
@@ -86,7 +87,7 @@ def test_epss_url_names_a_mirror(served, monkeypatch):
     asked, _ = served
     monkeypatch.setenv("VALVUR_EPSS_URL", "http://files.internal/epss_scores-current.csv.gz")
 
-    assert updating.refresh_epss(lambda _: None) is True
+    assert updating.refresh_epss(lambda _: None) == ("format",)      # plain HTTP: no `tls`
 
     assert asked == ["http://files.internal/epss_scores-current.csv.gz"]
     assert settings.ENVIRONMENT["epss_url"] == "VALVUR_EPSS_URL"

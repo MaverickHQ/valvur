@@ -90,21 +90,23 @@ def refresh_index(say: Say, *, build: bool = False, malicious: bool = True) -> b
     return True
 
 
-def refresh_malicious(say: Say, *, build: bool = False, fallback: bool = False) -> bool:
+def refresh_malicious(say: Say, *, build: bool = False,
+                      fallback: bool = False) -> datasets.Checked | bool:
     """The known-malicious list beside the index (D26, R11.5), with it. It adds to
     what OSV's database already reports, so a failure is said and costs the index
     nothing. `fallback` builds it from its source when it is not published, as
     `valvur update` does until `index.yml` publishes it from `main`; a scan never
     does. The caller holds the cache lock. A refused signature is not caught."""
     try:
-        malicious.refresh(cache.name_index(), build=build, fallback=fallback,
-                          progress=lambda msg: say(f"  {msg}"))
+        listed = malicious.refresh(cache.name_index(), build=build, fallback=fallback,
+                                   progress=lambda msg: say(f"  {msg}"))
     except name_index.IndexUnavailable as exc:
         say(f"  malicious list not refreshed ({exc}); "
             + ("the previous list remains in use." if malicious.age_days(cache.name_index())
                is not None else "OSV's database still reports malicious packages."))
         return False
-    return True
+    # True, and what the fetch checked (04, Requirement 2.6).
+    return datasets.checked(listed.get("checked", ()) if isinstance(listed, dict) else ())
 
 
 def ensure_image(runner, say: Say) -> bool:
@@ -122,7 +124,7 @@ def ensure_image(runner, say: Say) -> bool:
     return True
 
 
-def refresh_kev(say: Say) -> bool:
+def refresh_kev(say: Say) -> datasets.Checked | bool:
     """CISA KEV into the host cache. The image ships a snapshot as an offline floor;
     exploitation data changes daily and image releases do not (ADR-0012). True when
     the check succeeded: a newer catalog was written, or none newer exists, which is
@@ -153,7 +155,7 @@ def refresh_kev(say: Say) -> bool:
         if exc.code == 304 and held:
             _write_kev(path, {**held, "checked": _now()})
             say(_newest(held))
-            return True
+            return datasets.checked(source=url)     # nothing arrived to check
         say(f"KEV refresh skipped ({exc}); the bundled snapshot remains in use.")
         return False
     except (urllib.error.URLError, OSError, TimeoutError, json.JSONDecodeError) as exc:
@@ -185,7 +187,7 @@ def refresh_kev(say: Say) -> bool:
     else:
         say(f"KEV refreshed: {len(entries)} entries "
             f"(catalog {raw.get('catalogVersion', '?')}).")
-    return True
+    return datasets.checked(["format"], source=url)
 
 
 def _held_kev(path: Path) -> dict:
@@ -213,7 +215,7 @@ def _newest(held: dict) -> str:
             "checked now; nothing newer to fetch.")
 
 
-def refresh_epss(say: Say) -> bool:
+def refresh_epss(say: Say) -> datasets.Checked | bool:
     """FIRST's EPSS scores into the host cache (D25, R11.4): one public file a day,
     read on every Profile, so no scan sends a CVE identifier anywhere. True when a
     fresh copy was written; a skip is said, and the copy in use, if any, stays."""
@@ -233,7 +235,7 @@ def refresh_epss(say: Say) -> bool:
                else "findings rank without EPSS until it is fetched."))
         return False
     say(f"EPSS refreshed: {count:,} scores (scored {day}).")
-    return True
+    return datasets.checked(["format"], source=url)
 
 
 def refresh_osv(say: Say, workspace: Path | None, updated: Updated) -> None:
