@@ -10,6 +10,8 @@ import sys
 from . import _shared
 
 NAMES = ("findings", "explain", "status")
+#: The old name of `findings --fingerprint`: it parses through 1.x, and is not listed.
+UNLISTED = ("explain",)
 
 
 def register(subparsers) -> None:

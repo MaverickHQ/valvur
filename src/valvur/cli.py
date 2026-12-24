@@ -19,6 +19,12 @@ MODULES: tuple[ModuleType, ...] = (scan, update, read, doctor, gate, cache, supp
 COMMANDS: dict[str, ModuleType] = {name: module for module in MODULES
                                    for name in module.NAMES}
 
+#: What the usage line and the guide list (04, Requirement 3.4): every printed name
+#: but the ones a module marks `UNLISTED`, which still parse. `explain` and `cache`
+#: are old names kept through 1.x (D12); `mcp` is for an MCP client, not a person.
+LISTED: tuple[str, ...] = tuple(name for module in MODULES for name in module.NAMES
+                                if name not in getattr(module, "UNLISTED", ()))
+
 
 def build_parser() -> argparse.ArgumentParser:
     """The commands and their arguments: what `valvur --help` prints, held byte for
@@ -32,12 +38,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--version", action="version", version=f"valvur {__version__}"
     )
-    # Seven commands (D12, R6.5), `init` the eighth and `check` the ninth (D28);
-    # `explain` and `cache` still parse, for one release, and say what replaced them.
-    # `mcp` is for an MCP client, not a person, so the usage line keeps the nine.
-    sub = parser.add_subparsers(
-        dest="command", required=True,
-        metavar="{scan,update,findings,status,doctor,gate,suppress,init,check}")
+    sub = parser.add_subparsers(dest="command", required=True,
+                                metavar="{" + ",".join(LISTED) + "}")
     for module in MODULES:
         module.register(sub)
     return parser

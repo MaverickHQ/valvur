@@ -55,12 +55,9 @@ NUMBERS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight",
 def cli_commands() -> str:
     """The CLI's commands, as `valvur --help` names them: the retired ones that still
     parse for a release are not among them."""
-    import argparse
+    from valvur.cli import LISTED
 
-    from valvur.cli import build_parser
-
-    [sub] = [a for a in build_parser()._actions if isinstance(a, argparse._SubParsersAction)]
-    commands = [f"`{name}`" for name in sub.metavar.strip("{}").split(",")]
+    commands = [f"`{name}`" for name in LISTED]
     listed = ", ".join(commands[:-1]) + f" and {commands[-1]}"
     return (f"{NUMBERS[len(commands)].capitalize()} commands in all: {listed}. `--help` on "
             "each says what it takes.\n")

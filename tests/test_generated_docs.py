@@ -109,3 +109,29 @@ def test_the_air_gapped_table_names_what_it_named_with_its_own_text():
                   "The shim fetches them itself", "mirror of `ghcr.io/maverickhq/valvur`",
                   "ADR-0025", "`--network=none`", "says so once"):
         assert words in kept, words
+
+
+def test_the_cli_guide_counts_the_commands_once_from_the_table():
+    """04, Requirement 3.4. `docs/CLI.md` said nine commands in its generated list and
+    eight in a sentence written by hand further down, which had missed `check`."""
+    import argparse
+    import re
+
+    from valvur import cli
+
+    generate = _generator()
+    # What `--help` lists: every printed name but the old ones and the client's own.
+    assert cli.LISTED == tuple(
+        name for module in cli.MODULES for name in module.NAMES
+        if name not in getattr(module, "UNLISTED", ()))
+    assert set(cli.COMMANDS) - set(cli.LISTED) == {"explain", "cache", "mcp"}
+    [sub] = [a for a in cli.build_parser()._actions
+             if isinstance(a, argparse._SubParsersAction)]
+    assert sub.metavar == "{" + ",".join(cli.LISTED) + "}"
+
+    text = (REPO / "docs" / "CLI.md").read_text(encoding="utf-8")
+    counts = [word.lower() for word in re.findall(r"(\w+)\s+commands\b", text)
+              if word.lower() in generate.NUMBERS or word.isdigit()]
+    assert counts == [generate.NUMBERS[len(cli.LISTED)]]
+    assert generate.cli_commands().startswith(
+        f"{generate.NUMBERS[len(cli.LISTED)].capitalize()} commands in all: `scan`")

@@ -9,6 +9,8 @@ import sys
 from . import _shared
 
 NAMES = ("cache",)
+#: An old name: it parses through 1.x, and is not listed.
+UNLISTED = ("cache",)
 
 
 def register(subparsers) -> None:

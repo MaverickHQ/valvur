@@ -6,6 +6,8 @@ from __future__ import annotations
 import argparse
 
 NAMES = ("mcp",)
+#: For an MCP client, not a person, so the usage line does not list it.
+UNLISTED = ("mcp",)
 
 
 def register(subparsers) -> None:

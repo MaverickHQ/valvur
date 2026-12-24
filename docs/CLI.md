@@ -143,6 +143,5 @@ value in use. Each setting, and what it falls back to:
 
 `valvur doctor` says what is cached, how old and how large; `valvur update --prune`
 removes only what is superseded, listing each first, and `valvur update --clear`
-removes the data. The eight commands are `scan`, `update`, `findings`, `status`,
-`doctor`, `gate`, `suppress` and `init`; `explain` and `cache`, their old names, still
-work through 1.x and say what replaced them.
+removes the data. `explain` and `cache` are old names: they still work through 1.x
+and say what replaced them.
