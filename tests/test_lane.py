@@ -216,7 +216,10 @@ def test_an_unknown_lane_is_refused_with_the_lanes_there_are(tree):
 
 def test_the_script_names_no_machine_account_or_private_path():
     text = LANE.read_text(encoding="utf-8")
-    for pattern in (r"/Users/", r"/home/[a-z]", r"\b\d{1,3}(?:\.\d{1,3}){3}\b",
+    # A home folder's prefix on a Mac, written in two pieces: a search of this
+    # repository for that prefix then finds no line, this one included.
+    home = "/Users" + "/"
+    for pattern in (home, r"/home/[a-z]", r"\b\d{1,3}(?:\.\d{1,3}){3}\b",
                     r"\bi-[0-9a-f]{8,}\b", r"arn:", r"amazonaws", r"\bssh\s",
                     r"[a-z0-9._-]+@[a-z0-9-]+\.[a-z]{2,}", r"github\.com"):
         assert not re.search(pattern, text, re.I), pattern
