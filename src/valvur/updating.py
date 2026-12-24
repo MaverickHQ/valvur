@@ -293,9 +293,17 @@ def run(say: Say, runner, *, build_index: bool = False, if_stale: bool = False,
         else:
             updated.ok = False
     elif "malicious" in wanted:
-        with locking.held(locking.cache_lock(cache.root()), exclusive=True, wait=True):
-            if refresh_malicious(say, build=build_index, fallback=True):
-                updated.fetched.append("malicious list")
+        try:
+            with locking.held(locking.cache_lock(cache.root()), exclusive=True, wait=True):
+                if refresh_malicious(say, build=build_index, fallback=True):
+                    updated.fetched.append("malicious list")
+        except oci.SignatureInvalid as exc:
+            # As the index's branch does (04, Requirement 2.8): a refused signature is
+            # said and fails the update. It used to leave this branch as a traceback.
+            say(f"Malicious list refresh REFUSED: {exc}")
+            say("To build the list from its source directly instead: "
+                "valvur update --build-index")
+            updated.ok = False
     refresh_osv(say, workspace, updated)
     if "database" in wanted:
         say(f"Database ready at {cache.trivy_db()}. Scans now run offline.")

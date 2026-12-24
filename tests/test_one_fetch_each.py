@@ -215,6 +215,29 @@ def test_a_refused_signature_stops_a_scan_and_is_reported_by_update(recorded, pr
     assert _reached(recorded) == ["database", "kev", "epss", "name_index", "osv"]
 
 
+def test_update_reports_a_refused_malicious_signature_and_ends_not_ok(recorded, project,
+                                                                      monkeypatch):
+    """With that list alone due, `update` takes its other branch, which let the refusal
+    out as a traceback (04, Requirement 2.8). It is reported as the index's is."""
+    _aged(monkeypatch, 1.0, malicious=9.0)
+
+    def refused(say, **kwargs):
+        recorded.append(("malicious", {}))
+        raise oci.SignatureInvalid("the signature does not verify")
+
+    monkeypatch.setattr(updating, "refresh_malicious", refused)
+    said: list[str] = []
+
+    updated = _update(recorded, project, said, if_stale=True)
+
+    assert updated.ok is False
+    assert updated.fetched == []
+    assert said == ["Malicious list refresh REFUSED: the signature does not verify",
+                    "To build the list from its source directly instead: "
+                    "valvur update --build-index"]
+    assert _reached(recorded) == ["malicious", "osv"]       # and it goes on, as after the index
+
+
 def test_a_scan_asks_for_sizes_first_and_update_does_not(recorded, project, monkeypatch):
     _aged(monkeypatch, None)
 
