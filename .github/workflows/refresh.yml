@@ -11,7 +11,7 @@ name: refresh
 # `release/` branch.
 on:
   schedule:
-    - cron: "23 5 * * 1"     # Mondays, 05:23 UTC; the first step keeps the first of the month
+    - cron: "23 5 * * 1"     # Mondays, 05:23 UTC; the second step keeps the first of the month
   workflow_dispatch:
 
 permissions:
@@ -28,27 +28,30 @@ jobs:
       pull-requests: write  # the release pull request
     timeout-minutes: 90
     steps:
-      - name: The first Monday of the month, or asked
-        id: when
-        # Cron cannot say "the first Monday": a day of the month and a day of the
-        # week together mean either one. So it wakes each Monday, and this lets the
-        # first seven days of the month through.
-        env:
-          EVENT: ${{ github.event_name }}
-        run: |
-          if [ "$EVENT" = "workflow_dispatch" ] || [ "$(date -u +%-d)" -le 7 ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "run=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      # Every Monday, not only the first: the local actions below are read from the
-      # checkout, the issue a failure files among them (2026-10-12 and 10-19 failed
-      # without one).
+      # Every Monday, not only the first, and before anything else: the first step's
+      # script and the local actions below are read from the checkout, the issue a
+      # failure files among them (2026-10-12 and 10-19 failed without one).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0     # the release tags: the latest one's pins are read from it
+
+      - name: The first Monday of the month, or asked
+        id: when
+        # Cron cannot say "the first Monday": a day of the month and a day of the
+        # week together mean either one. So it wakes each Monday, and this lets the
+        # month's first through. It asks for the Monday the run was scheduled for, not
+        # the clock's day: GitHub has started this run up to 17 hours 25 minutes late
+        # (2026-12-14), and past midnight Monday the 7th would read as the 8th.
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          first=$(python3 scripts/first_monday.py)
+          if [ "$EVENT" = "workflow_dispatch" ] || [ "$first" = "true" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: What moved since the latest release
         id: pins

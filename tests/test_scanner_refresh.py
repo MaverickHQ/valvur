@@ -90,7 +90,49 @@ def test_it_runs_on_the_first_monday_of_each_month_and_on_dispatch():
     [cron] = re.findall(r'^\s+- cron: "([^"]+)"', text, re.M)
     assert cron.split()[2:] == ["*", "*", "1"]
     assert "workflow_dispatch:" in text
-    assert re.search(r'date -u \+%-?d\)?"? -le 7', text)
+    when = text[text.index("id: when"):text.index("- name: What moved since")]
+    assert '"$EVENT" = "workflow_dispatch"' in when
+    assert "python3 scripts/first_monday.py" in when
+
+
+FIRST_MONDAY = REPO / "scripts" / "first_monday.py"
+
+
+def _first_monday(now: str) -> str:
+    done = subprocess.run([sys.executable, str(FIRST_MONDAY), "--now", now],
+                          capture_output=True, text=True, check=True)
+    return done.stdout.strip()
+
+
+@pytest.mark.parametrize(("now", "said"), [
+    ("2026-12-07T05:23:00Z", "true"),     # Monday the 7th, on time
+    ("2026-12-07T17:07:18Z", "true"),     # as it really started, 11 hours 44 minutes late
+    ("2026-12-08T00:10:00Z", "true"),     # the same run, started after midnight
+    ("2026-12-14T22:48:16Z", "false"),    # the second Monday, as it really started
+    ("2026-12-15T00:10:00Z", "false"),
+    ("2027-06-01T00:10:00Z", "false"),    # Monday 31 May's run, started on Tuesday the 1st
+    ("2027-06-07T19:00:00Z", "true"),
+    ("2027-03-01T05:23:00Z", "true"),     # a month that begins on a Monday
+    ("2027-03-07T23:59:00Z", "true"),     # its run, six days late: still Monday the 1st's
+    ("2027-03-08T05:23:00Z", "false"),
+])
+def test_a_late_run_is_judged_by_the_monday_it_was_scheduled_for(now, said):
+    """GitHub starts this repository's schedules late: the refresh's run of 2026-12-14
+    started at 22:48 UTC, 17 hours 25 minutes after its cron time and 72 minutes before
+    midnight. The step read the clock's day of the month, so a run for Monday the 7th that
+    started after midnight would have read the 8th and done nothing, in silence, and one
+    for Monday the 31st would have read the 1st and acted a week early."""
+    assert _first_monday(now) == said
+
+
+def test_the_first_monday_is_asked_of_a_file_the_checkout_brought():
+    """The script is read from the checkout, so the checkout comes first, as it must for
+    the local actions (`test_a_local_action_is_found_because_its_checkout_always_runs`).
+    And the clock's own day is no longer asked."""
+    text = _workflow()
+
+    assert text.index("uses: actions/checkout@") < text.index("scripts/first_monday.py")
+    assert not re.search(r"date -u \+%-?d", text)
 
 
 def test_its_permissions_are_what_it_does_and_no_more():

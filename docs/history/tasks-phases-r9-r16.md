@@ -1145,6 +1145,22 @@ no track under the baseline.
   - **Not run here.** GitHub dispatches only a workflow on the default branch. A run
     would also dispatch a rehearsal and open an issue in the owner's repository, so
     §8 asks the owner to dispatch it once after landing.
+  **STATUS 2026-12-24, amended: a late run is judged by the Monday it was scheduled for.**
+  - **Measured,** from the refresh's twelve scheduled runs, 2026-10-05 to 2026-12-21: each
+    started 5 hours 27 minutes to 17 hours 25 minutes after 05:23 UTC, the latest on
+    2026-12-14 at 22:48, 72 minutes before midnight. The step read `date -u +%-d`, the
+    day the run started.
+  - **What that would have done.** A run for a Monday the 7th that started after midnight
+    reads the 8th, and the month's refresh does not happen, with a green run and no
+    issue. One for a Monday the 31st reads the 1st and acts a week early, and the 7th
+    acts again. Neither has happened: 2026-12-07's started at 17:07. The next month whose
+    first Monday is the 7th is June 2027.
+  - **Now** `scripts/first_monday.py` says whether the Monday of the week the run started
+    in is within the month's first seven days, and the step asks it. A scheduled run
+    never starts before its cron time, so a run up to six days late is still its own
+    Monday's. The checkout moved before the step, since the script is read from it; it
+    already ran every Monday. A dispatch still always runs.
+    `tests/test_scanner_refresh.py` holds ten moments, two of them real starts.
 - [x] **R16.4** **The documents as built.** The README (the Score and its tracks, freshness,
   `check_package`, seven tools, nine commands, the skill, and installing the plugin or the
   power), `EVALUATING.md`, `AIR-GAPPED.md` (the EPSS and malicious-list mirrors),
