@@ -14,24 +14,19 @@ from __future__ import annotations
 import contextlib
 import dataclasses
 import inspect
-import urllib.parse
-import urllib.request
 from pathlib import Path
 from types import SimpleNamespace
 
-import conftest
 import pytest
-from sources import REPOSITORY, Runner, Sources
+from sources import REPOSITORY, Runner, empty_cache, standing
 
 from valvur import (
-    cache,
     datasets,
     fetching,
     locking,
     name_index,
     oci,
     osv_offline,
-    settings,
     updating,
 )
 
@@ -330,47 +325,20 @@ def test_fetch_never_stops_a_scans_fetches_and_not_updates(recorded, project, mo
 
 @pytest.fixture
 def sources(tmp_path, monkeypatch):
-    """Everything published on loopback, the settings pointing at it, no settings file,
-    no program to verify signatures, and floors a five-name index passes."""
-    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
-    for variable in settings.ENVIRONMENT.values():
-        monkeypatch.delenv(variable, raising=False)
-    monkeypatch.setattr(oci.shutil, "which", lambda _: None)
-    monkeypatch.setattr(name_index.reader, "MINIMUM_NAMES",
-                        dict.fromkeys(name_index.reader.FILES, 1))
-
-    def loopback_only(request, *args, **kwargs):
-        url = getattr(request, "full_url", request)
-        assert urllib.parse.urlsplit(url).hostname == "127.0.0.1", url
-        return conftest.REAL_URLOPEN(request, *args, **kwargs)
-
-    monkeypatch.setattr(urllib.request, "urlopen", loopback_only)
-    with Sources(tmp_path) as published:
-        for variable, value in published.environment().items():
-            monkeypatch.setenv(variable, value)
-        settings.reset()
+    with standing(tmp_path, monkeypatch) as published:
         yield published
-    settings.reset()
-
-
-def _empty_cache(monkeypatch, root: Path) -> Path:
-    """A host cache with nothing in it."""
-    monkeypatch.setattr(cache, "root", lambda: root)
-    monkeypatch.setattr(cache, "name_index", lambda: root / "names")
-    monkeypatch.setattr(cache, "trivy_db", lambda: root / "trivy")
-    return root
 
 
 def test_a_scan_and_an_update_ask_the_same_source_the_same_thing(sources, project, tmp_path,
                                                                  monkeypatch):
     runtime: list[str] = []
 
-    _empty_cache(monkeypatch, tmp_path / "cache-of-the-scan")
+    empty_cache(monkeypatch, tmp_path / "cache-of-the-scan")
     fetching.ensure_data(Runner(runtime), None, workspace=project, adapters=[OSV])
     by_scan = {**sources.asked(), "runtime": list(runtime)}
     runtime.clear()
 
-    _empty_cache(monkeypatch, tmp_path / "cache-of-the-update")
+    empty_cache(monkeypatch, tmp_path / "cache-of-the-update")
     updated = updating.run(lambda _: None, Runner(runtime), workspace=project)
     by_update = {**sources.asked(), "runtime": list(runtime)}
 
@@ -394,7 +362,7 @@ def test_a_scan_and_an_update_ask_the_same_source_the_same_thing(sources, projec
 def test_each_fetch_record_has_the_fields_1_7_0_writes(sources, project, tmp_path, monkeypatch):
     (project / "requirements.txt").write_text("requests==2.32.0\n")
     sources.files.files["/osv/PyPI/all.zip"] = b"PK\x03\x04 another zip"
-    _empty_cache(monkeypatch, tmp_path / "cache")
+    empty_cache(monkeypatch, tmp_path / "cache")
 
     fetched, unfetched = fetching.ensure_data(Runner([]), None, workspace=project,
                                               adapters=[OSV])

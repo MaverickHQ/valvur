@@ -127,6 +127,7 @@ product = [
     "test_one_concept_once.py",
     "test_one_deadline.py",
     "test_one_fetch_each.py",
+    "test_what_a_fetch_checks.py",
     "test_one_flaw_one_finding.py",
     "test_opengrep_reads_every_directory.py",
     "test_orchestrator_small.py",
