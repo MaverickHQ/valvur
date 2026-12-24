@@ -121,6 +121,16 @@ _Avoid_: hint, informational finding, low-confidence finding, hidden finding
 A statement of what a Scan Run could not inspect, written by valvur about itself. Not a Finding about the code, and never active. Some coverage notes make a nil result `inconclusive`.
 _Avoid_: warning, gap finding, limitation finding
 
+### Operating
+
+**Machine setting**:
+A value an operator sets for one machine, by a variable or in the user's `config.toml`: where the image, the cache and each mirror are. The project's committed `.security-scan.toml` holds none of them.
+_Avoid_: option, config, environment (that is one of the two places it is set)
+
+**Lane**:
+One way valvur's own checks are run: on the developer's machine, on a remote Linux machine, in CI, in the release. A test that passes in one lane and fails in another has found a difference between lanes, not a fault in valvur.
+_Avoid_: environment, pipeline (that is the workflows), stage (that is the release's)
+
 ### Measurement
 
 **Score**:
