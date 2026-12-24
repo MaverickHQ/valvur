@@ -138,7 +138,7 @@ def refresh_kev(say: Say) -> bool:
         say(f"KEV refresh skipped ({KEV_URL_ENV} is not an http(s) URL); "
             "the bundled snapshot remains in use.")
         return False
-    path = cache.root() / "kev.json"
+    path = cache.place("kev")
     held = _held_kev(path)
     # Conditional (D76): CISA releases on working days, so most weekend checks find
     # Friday's catalog, and a 304 says so without sending it again.

@@ -142,7 +142,7 @@ def _load_kev() -> tuple[dict, float | None, str, str, str, float | None]:
     catalog new. A copy that carries no release date is aged by its file and says
     so, `fetched`, never `released`.
     """
-    cached = cache.root() / "kev.json"
+    cached = cache.place("kev")
     candidates = [(cached, "host cache"), (_BUNDLED, "bundled snapshot")]
     best: tuple[dict, float | None, str, str, str, float | None] = (
         {}, None, "unavailable", "", "", None)

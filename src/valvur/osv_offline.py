@@ -40,7 +40,7 @@ OSV_NAMES = {"pip": "PyPI", "npm": "npm", "cargo": "crates.io", "gomod": "Go",
 
 
 def directory() -> Path:
-    return cache.root() / "osv"
+    return cache.place("osv")
 
 
 def path(name: str) -> Path:

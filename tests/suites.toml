@@ -47,6 +47,7 @@ product = [
     "test_coverage_gaps.py",
     "test_customer_mirror.py",
     "test_cwe_on_findings.py",
+    "test_dataset_table.py",
     "test_datasets.py",
     "test_declared_context.py",
     "test_deferred_imports.py",
@@ -387,6 +388,11 @@ documents = [
 file = "test_codeql_corpus.py"
 call = "rglob"
 reason = "the image takes every rule file in this folder, tracked or not, so the test reads what would ship"
+
+[[allowed]]
+file = "test_dataset_table.py"
+call = "rglob"
+reason = "the installed package is every file under src/, tracked or not, so the test reads what would run"
 
 [[allowed]]
 file = "test_datasets.py"

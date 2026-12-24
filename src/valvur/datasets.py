@@ -16,7 +16,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from . import cache, enrichment, epss, osv_offline
+from . import cache, enrichment, epss, osv_offline, settings
 
 
 def _database_age(_: str | None) -> float | None:
@@ -74,6 +74,20 @@ class Dataset:
     #: Days since a check last found it the newest its publisher has (D76); None for
     #: a dataset nobody checks that way, or one never checked.
     checked: Callable[[], float | None] | None = None
+    #: The machine setting whose default is where it comes from when nothing names a
+    #: mirror (D83c): the one place that source is stated. For the index and the
+    #: malicious list it is the repository's setting; `setting` names a static mirror.
+    stated_by: str = ""
+
+    @property
+    def source(self) -> str:
+        """Its default source, read from the setting that states it."""
+        return settings.default(self.stated_by)
+
+    @property
+    def place(self) -> str:
+        """Where it is kept under the host cache's root, from `cache.PLACES`."""
+        return cache.PLACES[self.key]
 
     def age(self, ecosystem: str | None = None) -> float | None:
         return self.reader(ecosystem)
@@ -104,28 +118,32 @@ class Dataset:
 #: hours, so seven days is seven missed rebuilds: the difference between "we looked
 #: and found nothing" and "we did not look recently enough to know".
 DATABASE = Dataset("database", "vulnerability database", 7, 7, "db_repository",
-                   "Trivy's own pull, by the artifact's digest", _database_age)
+                   "Trivy's own pull, by the artifact's digest", _database_age,
+                   stated_by="db_repository")
 #: The package-name index (ADR-0018), published daily. Thirty days is roughly 16,000
 #: PyPI and 48,000 npm names of drift; an old index is missing names, so it
 #: overstates, reporting a package newer than it as nonexistent.
 NAME_INDEX = Dataset("name_index", "package-name index", 2, 30, "name_index_url",
-                     "its cosign signature, pulled back and verified", _index_age)
+                     "its cosign signature, pulled back and verified", _index_age,
+                     stated_by="index_repository")
 #: Known-malicious names beside the index (D26), published daily.
 MALICIOUS = Dataset("malicious", "malicious list", 2, None, "name_index_url",
-                    "its cosign signature, as the index's", _malicious_age)
+                    "its cosign signature, as the index's", _malicious_age,
+                    stated_by="index_repository")
 #: CISA KEV, released on working days. It ranks and finds nothing, so its age makes
 #: no verdict; past thirty days the summary says how old the ranking's evidence is.
 #: Current while a check within two days found no newer catalog (D76), so Friday's
 #: catalog is not refetched all weekend, nor called stale.
 KEV = Dataset("kev", "KEV catalog", 2, None, "kev_url",
               "HTTPS to cisa.gov, or the operator's mirror", _kev_age, warn_after_days=30,
-              checked=_kev_checked)
+              checked=_kev_checked, stated_by="kev_url")
 #: FIRST's EPSS scores, one file a day (D25).
 EPSS = Dataset("epss", "EPSS scores", 2, None, "epss_url",
-               "HTTPS to FIRST, or the operator's mirror", _epss_age)
+               "HTTPS to FIRST, or the operator's mirror", _epss_age, stated_by="epss_url")
 #: OSV's offline databases, one per ecosystem the File Set has a lockfile for (R4.6).
 OSV = Dataset("osv", "OSV database", 7, None, "osv_url",
-              "HTTPS to OSV's export, or the operator's mirror", _osv_age)
+              "HTTPS to OSV's export, or the operator's mirror", _osv_age,
+              stated_by="osv_url")
 
 ALL: tuple[Dataset, ...] = (DATABASE, NAME_INDEX, MALICIOUS, KEV, EPSS, OSV)
 

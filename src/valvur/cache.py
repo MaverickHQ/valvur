@@ -27,15 +27,33 @@ def root() -> Path:
     return Path(base or (Path.home() / ".cache")) / "valvur"
 
 
+#: Where each dataset is kept under the cache's root, by its key in `datasets.ALL`
+#: (04, Requirement 2.1): the one statement of each place. The functions below read
+#: it, and so does the listing. The malicious list sits inside the index's folder.
+PLACES: dict[str, str] = {
+    "database": "trivy",
+    "name_index": "names",
+    "malicious": "names/malicious",
+    "kev": "kev.json",
+    "epss": "epss_scores.csv.gz",
+    "osv": "osv",
+}
+
+
+def place(key: str) -> Path:
+    """Where the dataset `key` is kept in this machine's cache."""
+    return root() / PLACES[key]
+
+
 def trivy_db() -> Path:
-    return root() / "trivy"
+    return place("database")
 
 
 def name_index() -> Path:
     """Where the package-name index lives: one sorted plain-text file per ecosystem
     and a `metadata.json` saying when each was built (ADR-0018). Mounted read-only
     into every container at `/cache/names`."""
-    return root() / "names"
+    return place("name_index")
 
 
 def name_index_present() -> bool:
@@ -185,7 +203,7 @@ def inventory() -> list[Entry]:
     entries.append(Entry("index", names, name_index_present(), _tree_size(names),
                          name_index_age_days(), detail))
 
-    kev = root() / "kev.json"
+    kev = place("kev")
     present = kev.is_file()
     age = _kev_age(kev) if present else None
     entries.append(Entry("kev", kev, present, kev.stat().st_size if present else 0, age))
@@ -206,14 +224,14 @@ def inventory() -> list[Entry]:
 
 
 #: FIRST's daily EPSS file (D25), kept as fetched: `epss` reads and fetches it.
-EPSS_FILE = "epss_scores.csv.gz"
+EPSS_FILE = PLACES["epss"]
 #: Where Trivy's and OSV-Scanner's results are kept for reuse (R14.4, D32): named
 #: here so the listing and `--clear` reach it; `reuse` decides what is in it.
 REUSE = "reuse"
 
 
 def epss_path() -> Path:
-    return root() / EPSS_FILE
+    return place("epss")
 
 
 def score_date(first_line: str) -> str:

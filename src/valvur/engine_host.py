@@ -512,7 +512,7 @@ class ImageRuntime(LocalRuntime):
         """Trivy's own fetch, run here, into the job's cache (ADR-0012)."""
         fetch = database_fetch()
         root = cache.root()
-        (root / "trivy").mkdir(parents=True, exist_ok=True)
+        cache.place("database").mkdir(parents=True, exist_ok=True)
         argv = tuple(_mapped(a, Path(WORKSPACE), Path(RESULTS), root) for a in fetch.argv)
         with locking.held(locking.cache_lock(root), exclusive=True, wait=True):
             try:
