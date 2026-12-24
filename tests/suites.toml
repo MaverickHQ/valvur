@@ -261,6 +261,7 @@ pipeline = [
     "test_fixture_manifests.py",
     "test_fixtures_unscanned.py",
     "test_fuzzers.py",
+    "test_git_configuration.py",
     "test_gitleaks_from_source.py",
     "test_guards_unreadable.py",
     "test_heal_apply.py",

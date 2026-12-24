@@ -84,6 +84,23 @@ def default_name_index(tmp_path_factory) -> Path:
     )
 
 
+@pytest.fixture(autouse=True, scope="session")
+def _git_reads_a_clean_configuration():
+    """Every `git` a test starts reads no configuration of the developer's or the
+    machine's (04, Requirement 4.2): one that signs commits, renames the default branch
+    or sets hooks changed results on that machine alone. The one setting kept names this
+    repository safe, since a checkout owned by another user is refused without it and
+    the name the checkout step wrote went with the rest. A test that needs an identity
+    or a branch name gives its own, as it had to on a machine with none."""
+    clean = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
+             "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "safe.directory",
+             "GIT_CONFIG_VALUE_0": str(Path(__file__).resolve().parent.parent)}
+    with pytest.MonkeyPatch.context() as patch:
+        for name, value in clean.items():
+            patch.setenv(name, value)
+        yield
+
+
 @pytest.fixture(autouse=True)
 def _no_sockets_from_unit_tests(monkeypatch):
     """The unit suite never opens a socket. Anything that needs one is `e2e`.
