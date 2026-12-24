@@ -340,6 +340,7 @@ pipeline = [
     "test_timing_marked.py",
     "test_traceability_defined.py",
     "test_traceability_reads.py",
+    "test_untracked_files.py",
     "test_verify_mirror.py",
     "test_watchdog.py",
     "test_watchdog_maintenance.py",

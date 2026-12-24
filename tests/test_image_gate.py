@@ -18,6 +18,8 @@ import re
 import sys
 from pathlib import Path
 
+from tracked import files
+
 REPO = Path(__file__).resolve().parent.parent
 SCRIPT = REPO / "scripts" / "image_gate.py"
 RECORDED = Path(__file__).resolve().parent / "fixtures" / "image-gate" / "trivy-rootfs-1.5.3.json"
@@ -126,13 +128,21 @@ def test_the_published_1_5_3_image_is_red_on_each_of_the_five(tmp_path):
     assert len(verdict["unfixed"]) == 5
 
 
+def _writes_of_the_accepted_file(root: Path) -> list[tuple[str, str]]:
+    """Each line of a script, a module or a workflow git holds under `root` that
+    writes the accepted file."""
+    writes = re.compile(r"(>|tee |write_text|open\([^)]*['\"]w|\.write\()")
+    found = []
+    for top in ("scripts", "src", ".github"):
+        for path in files(root, top):
+            if path.suffix not in {".py", ".sh", ".yml", ".yaml"}:
+                continue
+            found += [(path.relative_to(root).as_posix(), line)
+                      for line in path.read_text(errors="ignore").splitlines()
+                      if "image-accepted" in line and writes.search(line)]
+    return found
+
+
 def test_nothing_in_the_tree_writes_the_accepted_file():
     """The owner's alone, as a Suppression is (R43.4, Requirement 16.3)."""
-    writes = re.compile(r"(>|tee |write_text|open\([^)]*['\"]w|\.write\()")
-    for path in [*REPO.glob("scripts/**/*"), *REPO.glob("src/**/*"),
-                 *REPO.glob(".github/**/*")]:
-        if not path.is_file() or path.suffix not in {".py", ".sh", ".yml", ".yaml"}:
-            continue
-        for line in path.read_text(errors="ignore").splitlines():
-            if "image-accepted" in line:
-                assert not writes.search(line), (path, line)
+    assert _writes_of_the_accepted_file(REPO) == []

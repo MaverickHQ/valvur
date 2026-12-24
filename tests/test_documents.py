@@ -13,38 +13,34 @@ import re
 import tomllib
 from pathlib import Path
 
+from tracked import files
 from user_docs import broken_links
 
 REPO = Path(__file__).resolve().parent.parent
 DOCS = REPO / "docs"
 
 
-def _ignores_itself(folder: Path) -> bool:
-    """Its own `.gitignore` ignores everything in it, as the Results Folder's does: the
-    folder is local to one machine and git holds none of it."""
-    own = folder / ".gitignore"
-    return own.is_file() and "*" in own.read_text(encoding="utf-8").split()
-
-
 def _folders(docs: Path) -> list[Path]:
-    """The folders of `docs/` that the repository holds."""
-    return sorted(p for p in docs.iterdir() if p.is_dir() and not _ignores_itself(p))
+    """The folders of `docs/` that the repository holds: the ones with a file git holds.
+    A developer's own folder there is not the repository's, ignored or not."""
+    return sorted({docs / p.relative_to(docs).parts[0] for p in files(docs.parent, docs.name)
+                   if len(p.relative_to(docs).parts) > 1})
 
 
-def _documents() -> list[Path]:
-    """Every live document. `docs/history/` is closed records, kept as they were written,
-    as `check_traceability.py` skips it too; a folder that ignores itself is not the
-    repository's."""
-    kept = set(_folders(DOCS)) - {DOCS / "history"}
-    return sorted(p for p in [*REPO.glob("*.md"), *DOCS.rglob("*.md"),
-                              *(REPO / ".kiro" / "specs" / "valvur").glob("*.md")]
-                  if DOCS not in p.parents or p.parent == DOCS or kept & set(p.parents))
+def _documents(repo: Path = REPO) -> list[Path]:
+    """Every live document git holds. `docs/history/` is closed records, kept as they
+    were written, as `check_traceability.py` skips it too."""
+    docs, spec = repo / "docs", repo / ".kiro" / "specs" / "valvur"
+    return [p for p in files(repo) if p.suffix == ".md" and (
+        p.parent in (repo, docs, spec)
+        or (docs in p.parents and docs / "history" not in p.parents))]
 
 
 def test_the_index_lists_every_document_and_folder():
     index = (DOCS / "README.md").read_text(encoding="utf-8")
     listed = set(re.findall(r"\]\(([^)#\s]+)\)", index))
-    wanted = {p.name for p in DOCS.glob("*.md") if p.name != "README.md"}
+    wanted = {p.name for p in files(REPO, "docs")
+              if p.parent == DOCS and p.suffix == ".md" and p.name != "README.md"}
     wanted |= {f"{p.name}/" for p in _folders(DOCS)}
 
     assert sorted(wanted - listed) == []
@@ -85,19 +81,3 @@ def test_a_release_moves_the_citation_with_the_version():
 
     assert re.search(r'^version: "9\.9\.9"$', citation, re.M)
     assert re.search(r"^date-released: 2030-01-02$", citation, re.M)
-
-
-def test_a_folder_that_ignores_itself_is_not_one_the_index_lists(tmp_path):
-    """A folder whose own `.gitignore` ignores everything in it is local to one machine,
-    as the Results Folder is: git holds none of it, so the index has nothing to list and
-    its documents are nobody's to keep current. Without this, a developer's notes under
-    `docs/` failed the index test on their machine alone."""
-    docs = tmp_path / "docs"
-    (docs / "adr").mkdir(parents=True)
-    (docs / "notes").mkdir()
-    (docs / "notes" / ".gitignore").write_text("# local\n*\n", encoding="utf-8")
-    (docs / "notes" / "draft.md").write_text("[gone](nowhere.md)\n", encoding="utf-8")
-    (docs / "partly").mkdir()
-    (docs / "partly" / ".gitignore").write_text("*.tmp\n", encoding="utf-8")
-
-    assert [p.name for p in _folders(docs)] == ["adr", "partly"]

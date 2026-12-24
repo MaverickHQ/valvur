@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from tracked import files
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
@@ -47,9 +48,9 @@ EXCEPTIONS: dict[tuple[str, str], str] = {
 
 def _files(root: Path):
     for top in WHERE:
-        for path in sorted((root / top).rglob("*")):
+        for path in files(root, top):
             name = path.relative_to(root).as_posix()
-            if not path.is_file() or name.startswith(SKIPPED):
+            if name.startswith(SKIPPED):
                 continue
             try:
                 yield name, path.read_text(encoding="utf-8").splitlines()
