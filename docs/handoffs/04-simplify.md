@@ -10,6 +10,26 @@
 
 Phase records are appended below as each phase closes.
 
+## Build plan
+
+Written 2026-12-24, before anything is built.
+
+- **Where it runs:** in the session, on the one branch `build/04-simplify`. No worktrees: phases 3, 4 and 5 edit the same modules, and 3 and 5 both edit `cli.py`.
+- **The phases, in order:** 0 the preflight (facts re-checked by commands; no commit) → 1 the hook, the lane → 2 the tests → 3 settings → 4 datasets → 5 commands, then the first push and the pull request → 6 the container suites and the workflows' one diff → 7 the image lane → 8 the guard. Each depends on the one before; nothing runs at once.
+- **The gate:** `./scripts/verify.sh`, whole, as every phase closes. At the preflight it runs on the developer's machine, once, on the owner's word that the machine is free. From the close of phase 1 it is `scripts/lane.sh gate`, the same script on the remote machine, once the owner has accepted the changed command (task 1.4; open decision 14).
+- **How long it takes:** the unit suite alone took 209 s on the remote Linux arm64 machine on 2026-12-24 (3,077 passed). `verify.sh` whole, through the lane, is not yet measured: task 1.2 records it here. The builder allows the gate 1,200 s.
+- **Gate scoping:** the full gate at every phase's end; no scoped gate. The container suites are not part of it: they run through `scripts/lane.sh run` at the end of phases 2 and 4, through `scripts/lane.sh image` in phase 7, and in CI from phase 5's push.
+- **Locks:** one heavy run at a time on the remote machine (the gate, or a container run, never both). No heavy run on the developer's machine without the owner's word.
+- **What the build may write:** the hook, `scripts/`, `tests/`, `src/valvur/`, `pyproject.toml`, `docs/CLI.md`, `docs/AIR-GAPPED.md`, `CHANGELOG.md`, `CONTEXT.md`, the two workflow files (after 6.2's approval only), this spec's task list, and `signal-and-adoption`'s task list for R52.3's mark. `.github/image-accepted.yaml` is not in the list.
+- **The owner's steps:** the word that the machine is free, for the preflight; the changed gate command at 1.4; the workflows' diff at 6.2; the release gate. Group 8 also waits for 1.7.0 to be published.
+- **What would change this plan** (each is parked and told to the owner, not worked around):
+  - the gate through the lane takes over 900 s, or times out;
+  - the remote machine cannot be reached when a phase is ready to close;
+  - the passing count falls below the base's, other than by the tests 5.3 names;
+  - a byte of `--help`, a Fingerprint, a tier or a Status moves outside Requirement 8.6's list;
+  - the first slice of phase 4 finds a dataset with two fetch functions;
+  - phase 52's R52.3 needs a job to gain a grant after all.
+
 ## ADR notes, for the owner at the release gate
 
 Written on the fast track in place of a grill; each is a choice that later specs build on.
@@ -18,6 +38,7 @@ Written on the fast track in place of a grill; each is a choice that later specs
 - **ADR note:** `checked`, in a fetch's record, is the list of checks that fetch made on the path it took, from a fixed vocabulary; a signature is named only when this fetch verified one, so not from a static mirror, not without the verifying program, and not when the copy held was found current (D83e; open decision 12). (stage 4)
 - **ADR note:** a command is one module under `valvur/commands/` with `register`, called once, and `run(args, runner=None)`, and `cli.COMMANDS` names them in the order `--help` prints; a command is not discovered by scanning the package, and never imports `cli` (D83g). (stage 2, reworked at stage 4)
 - **ADR note:** the builder's gate is `./scripts/verify.sh` here at the preflight, and `scripts/lane.sh gate` from the close of phase 1, the same script run whole on a remote machine; the owner accepts the changed command once (D83q). (stage 4)
+- **ADR note:** the build is one branch and one phase at a time, with the full gate at each phase's end and no scoped gate; one heavy run at a time on the remote machine. (stage 5)
 
 ## For R53.9
 
