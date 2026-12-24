@@ -1,6 +1,6 @@
 # Tasks: Phase 4, simplify
 
-**Grilled 2026-12-24:** the owner settled the items in `requirements.md` §Open decisions that day. `design.md` §Seams under test is proposed, for the owner's word before the build. **Reviewed 2026-12-24** by fresh-eyes (agent), three times: the requirements (19 findings), the whole plan (NOT READY, 27 findings), and the reworked plan (NOT READY, 16 findings: the builder's gate and first commit, an import cycle, `checked` on the ordinary path, a decision misquoted, the search before a push). Each was folded in; the third review's fixes were checked against the code and not reviewed again.
+**Grilled 2026-12-24:** the owner settled the items in `requirements.md` §Open decisions that day. The owner confirmed `design.md` §Seams under test that day, and settled where the builder's gate runs (open decision 14). **Reviewed 2026-12-24** by fresh-eyes (agent), three times: the requirements (19 findings), the whole plan (NOT READY, 27 findings), and the reworked plan (NOT READY, 16 findings: the builder's gate and first commit, an import cycle, `checked` on the ordinary path, a decision misquoted, the search before a push). Each was folded in; the third review's fixes were checked against the code and not reviewed again.
 
 **How to run:** in session, on `build/04-simplify`, which stands on `main` at `986769f` (1.7.0) and `893e7ed`. The gate is `./scripts/verify.sh` with the build's own tools and cache (`docs/handoffs/04-simplify.md`); from the close of group 1 the builder starts it as `scripts/lane.sh gate` (D83q).
 

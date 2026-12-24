@@ -1,6 +1,6 @@
 # Design: 04, simplify
 
-**Status:** drafted 2026-12-24, from the tree at `986769f` (1.7.0); reworked twice that day after the plan's two reviews (27 and 16 findings). The second rework found that each dataset already has one fetch function, so no table of fetches is built and no function moves; it also set where the builder's gate runs, and what `checked` may say on every path. The decisions are D83a to D83q. §Seams under test is proposed.
+**Status:** drafted 2026-12-24, from the tree at `986769f` (1.7.0); reworked twice that day after the plan's two reviews (27 and 16 findings). The second rework found that each dataset already has one fetch function, so no table of fetches is built and no function moves; it also set where the builder's gate runs, and what `checked` may say on every path. The decisions are D83a to D83q. §Seams under test was confirmed by the owner on 2026-12-24.
 
 ## Overview
 
@@ -126,7 +126,7 @@ The builder runs the project's gate itself, on the machine the session is on: on
 
 ## Seams under test
 
-**Status: proposed 2026-12-24**
+**Status: confirmed 2026-12-24**
 
 | seam | what it catches | what it misses | fakes at the boundary |
 |---|---|---|---|
