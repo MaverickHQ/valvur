@@ -102,3 +102,15 @@ def test_pyproject_declares_the_three_suites():
     names = {marker.split(":")[0] for marker in markers}
     assert {"product", "pipeline", "documents"} <= names
 
+
+def test_every_test_file_here_is_in_exactly_one_suite():
+    done = _check(REPO)
+    assert done.returncode == 0, done.stdout
+
+
+def test_the_gate_runs_the_test_check():
+    gate = (REPO / "scripts" / "verify.sh").read_text(encoding="utf-8")
+    steps = [line for line in gate.splitlines() if line.startswith("want ")]
+    assert any("scripts/check_tests.py" in line for line in steps)
+    # One step still runs every suite: no marker but the container's and the clock's.
+    assert any('pytest -q -m "not e2e and not timing"' in line for line in steps)

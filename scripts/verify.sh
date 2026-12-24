@@ -11,7 +11,7 @@
 # This is the fast half: the checks worth having before every push.
 #
 #   scripts/verify.sh              # everything that needs no container
-#   scripts/verify.sh lint types   # just those (lint types strict traceability layers tests build)
+#   scripts/verify.sh lint types   # just those (lint types strict traceability layers suites tests build)
 #   scripts/verify.sh image        # the local image was built from this tree (22.C.1)
 #
 set -uo pipefail
@@ -84,6 +84,9 @@ want strict       && run "strict"       bash -c 'uv run mypy --strict $(uv run p
 want traceability && run "traceability" uv run python scripts/check_traceability.py
 # The host side in layers (D50): every module in one, every import pointing down.
 want layers       && run "layers"       uv run python scripts/check_layers.py
+# Every test file in exactly one suite (04, D83i). The step below runs all three: it
+# names no suite, so a file in none would still run, and be in no suite's count.
+want suites       && run "suites"       uv run python scripts/check_tests.py
 want tests        && run "tests"        uv run pytest -q -m "not e2e and not timing"
 want build        && run "build"        uv build --out-dir "${TMPDIR:-/tmp}/valvur-verify-dist"
 
@@ -96,7 +99,7 @@ want image        && run "image"        uv run python scripts/check_image.py
 
 printf '\n'
 if [ "$RAN" -eq 0 ]; then
-  printf '\033[31mno checks ran\033[0m — %s matched nothing. Known checks: lint types strict traceability layers tests build image\n' "${*:-(no arguments)}"
+  printf '\033[31mno checks ran\033[0m — %s matched nothing. Known checks: lint types strict traceability layers suites tests build image\n' "${*:-(no arguments)}"
   exit 1
 fi
 if [ "${#FAILED[@]}" -ne 0 ]; then
