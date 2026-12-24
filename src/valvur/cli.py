@@ -12,7 +12,7 @@ from . import gate as _gate
 from . import locking as _locking
 from . import reftree as _reftree
 from . import service
-from .commands import _shared, check, scan, update
+from .commands import _shared, check, read, scan, update
 from .commands._shared import workspace as _workspace
 from .version import __version__
 
@@ -114,32 +114,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     update.register(sub)
 
-    # The same operations the MCP tools expose, so the two surfaces cannot drift
-    # (F9.3). Both call valvur.operations; there is no second implementation.
-    findings_cmd = sub.add_parser(
-        "findings", help="The last scan's findings, filtered; one in full by --fingerprint")
-    findings_cmd.add_argument("path", nargs="?", default=".", type=_workspace)
-    findings_cmd.add_argument("--fingerprint", help="One finding, in full")
-    findings_cmd.add_argument("--group", help="A group's id, from findings.json")
-    findings_cmd.add_argument("--rule")
-    findings_cmd.add_argument("--path", dest="finding_path", metavar="PREFIX",
-                              help="Findings under this path, on whole segments")
-    findings_cmd.add_argument("--status", choices=["new", "persisting", "regressed"])
-    findings_cmd.add_argument(
-        "--owasp", metavar="CATEGORY",
-        help="An OWASP category the findings' rules are mapped to, such as A05:2025")
-    findings_cmd.add_argument("--limit", type=int)
-    findings_cmd.add_argument("--include-suppressed", action="store_true")
-    findings_cmd.add_argument(
-        "--inventory", action="store_true",
-        help="Also list the sinks named for review, which are not findings by themselves")
-
-    explain_cmd = sub.add_parser("explain", help="Now `findings --fingerprint`")
-    explain_cmd.add_argument("fingerprint")
-    explain_cmd.add_argument("path", nargs="?", default=".", type=_workspace)
-
-    status_cmd = sub.add_parser("status", help="What the last scan actually did")
-    status_cmd.add_argument("path", nargs="?", default=".", type=_workspace)
+    read.register(sub)
 
     doctor_cmd = sub.add_parser(
         "doctor",
@@ -286,39 +261,6 @@ def _cmd_mcp(args: argparse.Namespace, runner=None) -> int:
     return server.main([])
 
 
-def _cmd_read(args: argparse.Namespace, runner=None) -> int:
-    """`findings`, `explain`, `status`: the same operations the MCP tools call (F9.3)."""
-    # deferred: startup; each command loads only what it runs.
-    from . import operations
-
-    if args.command == "explain":
-        # One release, then gone (D12): the old name says what replaced it, on
-        # stderr, so a script reading stdout still reads the finding.
-        print(f"`valvur explain` is now `valvur findings --fingerprint {args.fingerprint}`.",
-              file=sys.stderr)
-    handler = {
-        "findings": operations.findings,
-        "explain": operations.findings,
-        "status": operations.scan_status,
-    }[args.command]
-    payload = {"workspace": args.path}
-    for field, key in (("status", "status"), ("limit", "limit"),
-                       ("fingerprint", "fingerprint"), ("group", "group"),
-                       ("rule", "rule"), ("finding_path", "path"), ("owasp", "owasp")):
-        if getattr(args, field, None) is not None:
-            payload[key] = getattr(args, field)
-    if getattr(args, "include_suppressed", False):
-        payload["include_suppressed"] = True
-    if getattr(args, "inventory", False):
-        payload["inventory"] = True
-    try:
-        print(handler(payload))
-    except (FileNotFoundError, ValueError) as exc:
-        print(str(exc))
-        return 1
-    return 0
-
-
 def _cmd_suppress(args: argparse.Namespace, runner=None) -> int:
     """`suppress`: a ready-to-paste block; never writes."""
     return _print_suppression(args)
@@ -394,9 +336,9 @@ def _cmd_doctor(args: argparse.Namespace, runner=None) -> int:
 #: `if args.command ==` chain, and the only way to find `doctor`'s behaviour was
 #: to read past `update`'s. A test holds this table to the parser's subcommands.
 COMMANDS: dict[str, Any] = {
-    "findings": _cmd_read,
-    "explain": _cmd_read,
-    "status": _cmd_read,
+    "findings": read,
+    "explain": read,
+    "status": read,
     "suppress": _cmd_suppress,
     "gate": _cmd_gate,
     "cache": _cmd_cache,

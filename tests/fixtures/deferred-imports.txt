@@ -9,7 +9,6 @@ valvur.cli -> valvur.mcp.clients: startup; each command loads only what it runs.
 valvur.cli -> valvur.mcp.clients: startup; each command loads only what it runs.
 valvur.cli -> valvur.mcp.clients: startup; each command loads only what it runs.
 valvur.cli -> valvur.mcp.server: startup; each command loads only what it runs.
-valvur.cli -> valvur.operations: startup; each command loads only what it runs.
 valvur.cli -> valvur.text: startup; each command loads only what it runs.
 valvur.cli -> valvur.updating: startup; each command loads only what it runs.
 valvur.cli -> valvur.updating: startup; each command loads only what it runs.
@@ -22,6 +21,7 @@ valvur.commands._shared -> valvur.reuse: startup; each command loads only what i
 valvur.commands._shared -> valvur.runner: startup; each command loads only what it runs.
 valvur.commands.check -> valvur.operations, valvur.packages: startup; each command loads only what it runs.
 valvur.commands.check -> valvur.refusal: startup; each command loads only what it runs.
+valvur.commands.read -> valvur.operations: startup; each command loads only what it runs.
 valvur.commands.scan -> valvur.datasets: startup; each command loads only what it runs.
 valvur.commands.scan -> valvur.datasets: startup; each command loads only what it runs.
 valvur.commands.scan -> valvur.owner: startup; each command loads only what it runs.
