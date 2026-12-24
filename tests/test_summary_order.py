@@ -94,7 +94,8 @@ def test_no_title_is_cut_mid_word_on_any_surface(tmp_path, capsys):
     import argparse
     import json
 
-    from valvur import artifacts, cli, remediation
+    from valvur import artifacts, remediation
+    from valvur.commands import suppress
 
     # Every limit falls at least seven letters into the word.
     assert LONG.index(WORD) + 7 <= 100 and LONG.index(WORD) + len(WORD) > 120
@@ -114,8 +115,8 @@ def test_no_title_is_cut_mid_word_on_any_surface(tmp_path, capsys):
     results.mkdir()
     (results / "findings.json").write_text(artifacts.findings_json(
         single, status="findings", complete=True))
-    cli._print_suppression(argparse.Namespace(path=str(tmp_path), days=30, reason="r",
-                                              fingerprint=single[0].fingerprint))
+    suppress.run(argparse.Namespace(path=str(tmp_path), days=30, reason="r",
+                                    fingerprint=single[0].fingerprint))
     surfaces["the suppression snippet"] = capsys.readouterr().out
 
     halved = [name for name, text in surfaces.items() if not _whole_or_absent(text)]

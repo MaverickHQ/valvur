@@ -4,11 +4,10 @@ from __future__ import annotations
 
 import argparse
 import sys
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from .commands import _shared, check, doctor, gate, read, scan, update
+from .commands import _shared, check, doctor, gate, read, scan, suppress, update
 from .commands._shared import workspace as _workspace
 from .version import __version__
 
@@ -39,46 +38,6 @@ def _ensure_image_for_update(runner) -> bool:
     from . import updating
 
     return updating.ensure_image(runner, print)
-
-
-def _print_suppression(args) -> int:
-    """Print a suppression block. We never write the file (F8.7) — but nobody will
-    hand-copy a 32-character hash out of findings.json either, so we print one (F8.8).
-    """
-    import json
-    from datetime import timedelta
-
-    workspace = Path(args.path).resolve()
-    findings_file = workspace / ".security-scan" / "findings.json"
-    if not findings_file.is_file():
-        print(f"No findings.json at {findings_file}. Run `valvur scan` first.")
-        return 1
-
-    findings = json.loads(findings_file.read_text(encoding="utf-8"))["findings"]
-    match = next((f for f in findings if f["fingerprint"] == args.fingerprint), None)
-    if match is None:
-        print(f"No finding with fingerprint {args.fingerprint}.")
-        print("Fingerprints are listed in .security-scan/findings.json.")
-        return 1
-
-    expires = (datetime.now(UTC).date() + timedelta(days=args.days)).isoformat()
-    reason = args.reason or "TODO: say why this risk is accepted, for the reviewer."
-
-    print("# Append to .security-scan.toml in your project root, then commit it.")
-    print("# valvur does not write this file; a suppression is your decision.")
-    print()
-    print("[[suppress]]")
-    print(f'fingerprint = "{match["fingerprint"]}"')
-    print(f'rule = "{match["rule"]}"')
-    print(f'path = "{match["path"]}"')
-    print(f"expires = {expires}")
-    print(f'reason = "{reason}"')
-    print()
-    # deferred: startup; each command loads only what it runs.
-    from .text import cut
-
-    print(f"# {cut(match['title'], 100)}")
-    return 0
 
 
 def _refresh_kev() -> None:
@@ -131,15 +90,7 @@ def build_parser() -> argparse.ArgumentParser:
         "database, never this shim's image. Waits for a running scan.",
     )
 
-    suppress_cmd = sub.add_parser(
-        "suppress",
-        help="Print a ready-to-paste suppression block for a finding (never writes)",
-    )
-    suppress_cmd.add_argument("fingerprint", help="Fingerprint from findings.json")
-    suppress_cmd.add_argument("path", nargs="?", default=".", type=_workspace, help="Workspace")
-    suppress_cmd.add_argument("--days", type=int, default=90,
-                              help="Days until the suppression expires (default: 90)")
-    suppress_cmd.add_argument("--reason", default="", help="Why this risk is accepted")
+    suppress.register(sub)
 
     init_cmd = sub.add_parser(
         "init",
@@ -203,11 +154,6 @@ def _cmd_mcp(args: argparse.Namespace, runner=None) -> int:
     return server.main([])
 
 
-def _cmd_suppress(args: argparse.Namespace, runner=None) -> int:
-    """`suppress`: a ready-to-paste block; never writes."""
-    return _print_suppression(args)
-
-
 def _cmd_cache(args: argparse.Namespace, runner=None) -> int:
     """`cache`, kept through 1.x (D12): `doctor` shows the inventory, and `update
     --prune` and `update --clear` tidy it."""
@@ -224,7 +170,7 @@ COMMANDS: dict[str, Any] = {
     "findings": read,
     "explain": read,
     "status": read,
-    "suppress": _cmd_suppress,
+    "suppress": suppress,
     "gate": gate,
     "cache": _cmd_cache,
     "doctor": doctor,
