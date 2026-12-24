@@ -23,8 +23,10 @@ for vulnerabilities.
 
 `valvur doctor --bundle` writes a tarball to attach to an issue: this machine's doctor
 report, the versions of everything involved, and the last scan's `run.json`. It never holds
-your source, the Scanners' raw output, or your findings. Read it before you attach it; it
-is yours.
+your source, the Scanners' raw output, or your findings: where `run.json` says which
+finding went and which came since the scan before, the tarball's copy says only how many.
+It does hold this project's folder on your machine, and the paths `run.json` records as
+not read or excluded. Read it before you attach it; it is yours.
 
 ## What to expect
 

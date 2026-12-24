@@ -21,6 +21,7 @@ product = [
     "test_budget.py",
     "test_budget_message.py",
     "test_build_hash.py",
+    "test_bundle_holds_no_finding.py",
     "test_cache_prune.py",
     "test_cancel_jobs.py",
     "test_cancel_stops_the_queue.py",

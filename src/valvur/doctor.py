@@ -819,6 +819,29 @@ def failed(checks: list[Check]) -> bool:
 BUNDLE_MEMBERS = ("doctor.txt", "versions.txt", "run.json")
 
 
+def _record_for_bundle(run_json: Path) -> bytes | None:
+    """The last scan's record as the bundle may carry it, or None when it cannot be
+    read. On a rescan `resolution` says which Finding went and which came, by rule
+    and path; a bundle never holds a finding, so it keeps how many and drops which."""
+    import json
+    from collections import Counter
+
+    try:
+        record = json.loads(run_json.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(record, dict):
+        return None
+    resolution = record.get("resolution")
+    if resolution is not None:
+        went = resolution.get("earlier") if isinstance(resolution, dict) else None
+        came = resolution.get("new") if isinstance(resolution, dict) else None
+        states = Counter(str(e.get("now")) for e in went or [] if isinstance(e, dict))
+        record["resolution"] = {"earlier": dict(sorted(states.items())),
+                                "new": len(came or [])}
+    return (json.dumps(record, indent=2) + "\n").encode("utf-8")
+
+
 def bundle(workspace: Path, checks: list[Check], out_dir: Path) -> Path:
     """A tarball for an issue: the doctor report, the versions of everything
     involved, and the last scan's `run.json` when there is one. Written to
@@ -831,8 +854,11 @@ def bundle(workspace: Path, checks: list[Check], out_dir: Path) -> Path:
     workspace = Path(workspace).resolve()
     run_json = workspace / RESULTS_DIR / "run.json"
     report = render(checks, workspace)
+    record = _record_for_bundle(run_json) if run_json.is_file() else None
     if not run_json.is_file():
         report += "\nno scan has run in this workspace: run.json not included\n"
+    elif record is None:
+        report += "\nrun.json could not be read: not included\n"
     versions = "\n".join([
         f"valvur {__version__}",
         f"python {platform.python_version()} ({platform.python_implementation()})",
@@ -846,8 +872,8 @@ def bundle(workspace: Path, checks: list[Check], out_dir: Path) -> Path:
         ("doctor.txt", report.encode("utf-8")),
         ("versions.txt", versions.encode("utf-8")),
     ]
-    if run_json.is_file():
-        members.append(("run.json", run_json.read_bytes()))
+    if record is not None:
+        members.append(("run.json", record))
 
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)

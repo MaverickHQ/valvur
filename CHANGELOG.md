@@ -8,8 +8,30 @@ break things, and has.
 
 ## [Unreleased]
 
-Nothing a scan reports changes. valvur's output differs from 1.7.0's in the six places
-below and no other.
+Three corrections to what valvur writes, under *Security*. Beside them nothing a scan
+reports changes: valvur's output differs from 1.7.0's in the six places under *Added*,
+*Changed* and *Fixed*, and no other.
+
+### Security
+
+Three places where valvur wrote what it says it does not. Each is a file on the machine
+that ran the scan, and nothing was sent anywhere. All three date from before `1.0.0`.
+
+- **A secret whose value JSON escapes stayed in `raw/`.** `raw/` holds each Scanner's own
+  JSON, and a value with a newline, a quote or a backslash, a private key among them, was
+  searched for as Gitleaks reports it and never found as it was written. It was in clear in
+  `raw/gitleaks.json`. Each string is now read as JSON reads it before it is searched.
+- **A secret in a line another Scanner quoted stayed in that Finding's evidence.** When a
+  static-analysis rule matched a line Gitleaks had found a secret in, `findings.json` held
+  the line whole. Every Finding's evidence now loses each value Gitleaks reported. No
+  Fingerprint moves.
+- **`valvur doctor --bundle` named findings after a rescan.** Its copy of `run.json` said
+  which finding went and which came, by rule and path, though `SUPPORT.md` says the tarball
+  never holds your findings. The copy now says how many. **If you attached such a tarball
+  to a public issue after a rescan, read it again.**
+
+A Results Folder written by an earlier version keeps what that version wrote: scan again,
+or delete `.security-scan/`.
 
 ### Added
 
