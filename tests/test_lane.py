@@ -25,7 +25,7 @@ LANE = Path(__file__).resolve().parents[1] / "scripts" / "lane.sh"
 STUB_GATE = """#!/bin/sh
 echo "ran in $(pwd)"
 for name in committed.txt tracked.txt untracked.txt ignored.txt big.bin; do
-  if [ -f "$name" ]; then echo "has $name $(shasum -a 256 "$name" | cut -c1-64)"
+  if [ -f "$name" ]; then echo "has $name $(git hash-object "$name")"
   else echo "lacks $name"; fi
 done
 echo "staged: $(git diff --cached --name-only | sort | tr '\\n' ' ')"
@@ -33,6 +33,13 @@ echo "THE GATE'S OWN LAST LINE"
 [ -f fail.flag ] && exit 3
 exit 0
 """
+
+
+def _blob(path: Path) -> str:
+    """What `git hash-object` prints for a file: the one digest every machine with git
+    can make, where the name of the SHA-256 program differs between them."""
+    data = path.read_bytes()
+    return hashlib.sha1(b"blob %d\0" % len(data) + data, usedforsecurity=False).hexdigest()
 
 
 def _git(cwd: Path, *args: str) -> str:
@@ -93,6 +100,9 @@ def _lane(tree: Path, *args: str, runner: Path | None = None, **env: str):
     environ |= {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1", **env}
     if runner is not None:
         environ["VALVUR_LANE_REMOTE"] = str(runner)
+    if "TMPDIR" in env:
+        # Linux's `mktemp` refuses a folder that is not there; macOS's goes elsewhere.
+        Path(env["TMPDIR"]).mkdir(exist_ok=True)
     return subprocess.run([str(tree / "scripts" / "lane.sh"), *args], cwd=tree, env=environ,
                           capture_output=True, text=True, check=False)
 
@@ -124,7 +134,7 @@ def test_gate_sends_the_base_commit_and_one_patch_and_pushes_nothing(tree, tmp_p
     assert _git(origin, "for-each-ref") == before
     said = done.stdout
     for name in ("committed.txt", "tracked.txt", "untracked.txt"):
-        assert f"has {name} {hashlib.sha256((tree / name).read_bytes()).hexdigest()}" in said
+        assert f"has {name} {_blob(tree / name)}" in said
     assert "lacks ignored.txt" in said
 
 
@@ -150,8 +160,7 @@ def test_a_large_patch_travels_in_pieces_and_is_joined(tree, tmp_path):
     done = _lane(tree, "gate", runner=runner, TMPDIR=str(there), VALVUR_LANE_PIECE_BYTES="3000")
     assert done.returncode == 0, done.stdout + done.stderr
     assert len(_handed(kept)) > 3
-    digest = hashlib.sha256((tree / "big.bin").read_bytes()).hexdigest()
-    assert f"has big.bin {digest}" in done.stdout
+    assert f"has big.bin {_blob(tree / 'big.bin')}" in done.stdout
     assert list(there.iterdir()) == []
 
 
