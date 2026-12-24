@@ -233,7 +233,7 @@ def test_the_inventory_says_what_is_cached_how_old_and_how_large(host_cache):
     assert entries["kev"].present and entries["kev"].size > 0
     assert entries["epss"].present and entries["epss"].detail == "scored 2026-09-29"
     assert [e.name for e in cache.inventory()] == ["database", "index", "kev", "epss",
-                                                   "reuse"]
+                                                   "osv", "reuse"]
 
 
 def test_an_empty_cache_is_described_not_invented(host_cache):
@@ -292,6 +292,109 @@ def test_the_cli_lists_the_cache_and_clears_it_on_request(host_cache, capsys):
 
     assert cli.main(["cache"]) == 0
     assert "absent" in capsys.readouterr().out
+
+
+# ------------------------------------ every dataset, listed and cleared (04, seam S5)
+
+
+def _fill_the_rest(root: Path) -> None:
+    """What `_fill` leaves out: OSV's databases, the malicious list and kept results."""
+    from email.utils import format_datetime
+
+    now = datetime.now(UTC)
+    held = root / "osv" / "osv-scalibr"
+    for name, size in (("npm", 40_000), ("PyPI", 20_000)):
+        (held / name).mkdir(parents=True)
+        (held / name / "all.zip").write_bytes(b"z" * size)
+    (root / "osv" / "ages.json").write_text(json.dumps({
+        "npm": {"last_modified": format_datetime(now - timedelta(days=3), usegmt=True)},
+        "PyPI": {"last_modified": format_datetime(now - timedelta(days=1), usegmt=True)}}))
+    (root / "names" / "malicious").mkdir(exist_ok=True)
+    (root / "names" / "malicious" / "pypi.txt").write_bytes(b"m" * 7_000)
+    (root / "reuse" / "trivy").mkdir(parents=True)
+    (root / "reuse" / "trivy" / "abc.json").write_text("{}")
+
+
+def _listed(capsys, *arguments: str) -> dict[str, str]:
+    """`valvur cache`'s rows by name, through the command."""
+    from valvur import cli
+
+    assert cli.main(["cache", *arguments]) == 0
+    rows = {}
+    for line in capsys.readouterr().out.splitlines():
+        if line.startswith("  "):
+            name, _, rest = line.strip().partition(" ")
+            rows[name] = rest.strip()
+    return rows
+
+
+def test_the_listing_has_a_row_for_osvs_databases_and_keeps_reuses(host_cache, capsys):
+    _fill(host_cache)
+    _fill_the_rest(host_cache)
+
+    rows = _listed(capsys)
+
+    assert list(rows) == ["database", "index", "kev", "epss", "osv", "reuse", "total"]
+    # Every dataset's place is a row's, or lies under one.
+    listed = [entry.path for entry in cache.inventory()]
+    for key in cache.PLACES:
+        assert any(cache.place(key) == path or path in cache.place(key).parents
+                   for path in listed), key
+    assert rows["osv"].startswith("60 kB")
+    assert rows["reuse"].endswith("1 result")
+
+
+def test_an_absent_osv_row_says_when_it_is_fetched(host_cache, capsys):
+    rows = _listed(capsys)                  # nothing is held, and no row fails to print
+
+    assert rows["osv"] == ("absent — a scan fetches each ecosystem's database when it "
+                           "first needs it")
+    assert rows["database"] == "absent — the first scan fetches it (123 MB to fetch)"
+    assert cache.fetch_note("osv") == ""      # no size is stated, so none is invented
+
+
+def test_osvs_row_gives_the_oldest_ecosystems_age_and_how_many_are_held(host_cache, capsys):
+    _fill(host_cache)
+    _fill_the_rest(host_cache)
+
+    assert _listed(capsys)["osv"] == "60 kB  3.0 days old — 2 ecosystems"
+
+    (host_cache / "osv" / "osv-scalibr" / "npm" / "all.zip").unlink()
+    assert _listed(capsys)["osv"] == "20 kB  1.0 days old — 1 ecosystem"
+
+
+def test_the_total_counts_the_malicious_list_once(host_cache, capsys):
+    from valvur import doctor
+
+    _fill(host_cache)
+    _fill_the_rest(host_cache)
+    on_disk = sum(path.stat().st_size for path in host_cache.rglob("*")
+                  if path.is_file() and path.name != ".lock")
+
+    entries = cache.inventory()
+
+    # The list lies under the index's place and is in the index's row: no row of its own.
+    assert "malicious" not in [e.name for e in entries]
+    assert sum(e.size for e in entries) == on_disk
+    assert _listed(capsys)["total"] == cache.human_size(on_disk)
+    # `doctor`'s cache line says the same total, with OSV's databases in it.
+    said = doctor._check_cache().detail
+    assert f"total {cache.human_size(on_disk)}." in said and "osv 60 kB (3 days)" in said
+
+
+def test_clearing_leaves_no_dataset_behind_and_still_clears_reuse(host_cache, capsys):
+    from valvur import cli
+
+    _fill(host_cache)
+    _fill_the_rest(host_cache)
+
+    assert cli.main(["cache", "--clear"]) == 0
+
+    assert "cleared: database, index, kev, epss, osv, reuse" in capsys.readouterr().out
+    assert sorted(p.name for p in host_cache.iterdir()) == [".lock"]
+    for key in cache.PLACES:
+        assert not cache.place(key).exists(), key
+    assert all(not entry.present for entry in cache.inventory())
 
 
 def test_sizes_are_human():

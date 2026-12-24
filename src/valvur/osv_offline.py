@@ -62,38 +62,18 @@ def absent(names: list[str]) -> list[str]:
     return [name for name in names if not path(name).is_file()]
 
 
-#: Where each fetch keeps its export's date (D23): beside the databases, not in
-#: OSV-Scanner's own layout.
-AGES = "ages.json"
-
-
-def _ages() -> dict:
-    import json
-
-    try:
-        data = json.loads((directory() / AGES).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    return data if isinstance(data, dict) else {}
+#: Where each fetch keeps its export's date (D23). `cache` names the file and reads
+#: it, since its listing gives the oldest database's age; this module writes it.
+AGES = cache.OSV_AGES
+_ages = cache.osv_ages
 
 
 def age(name: str) -> tuple[float | None, str]:
     """(days, basis): the export's age from the `Last-Modified` its fetch kept,
     `published`; else the file's, `fetched` (D23, F6.12). (None, "") when absent."""
-    import time
-    from email.utils import parsedate_to_datetime
-
     if not path(name).is_file():
         return None, ""
-    stamp = (_ages().get(name) or {}).get("last_modified")
-    if stamp:
-        try:
-            published = parsedate_to_datetime(stamp).timestamp()
-        except (TypeError, ValueError):
-            published = None
-        if published is not None:
-            return (time.time() - published) / 86400, "published"
-    return (time.time() - path(name).stat().st_mtime) / 86400, "fetched"
+    return cache.export_age(path(name), (_ages().get(name) or {}).get("last_modified"))
 
 
 def stale(names: list[str], due: Callable[[float | None], bool]) -> list[str]:

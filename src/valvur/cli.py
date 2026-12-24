@@ -109,6 +109,7 @@ def _print_cache(*, clear: bool, prune: bool = False) -> int:
             # fresher copy of what the image carries; the data is a first-scan
             # fetch.
             means = (cache.KEV_ABSENT_MEANS if entry.name == "kev"
+                     else cache.OSV_ABSENT_MEANS if entry.name == "osv"
                      else "none yet: a scan keeps Trivy's and OSV-Scanner's results "
                      "here, to reuse while nothing they read changes"
                      if entry.name == "reuse"

@@ -169,8 +169,50 @@ KEV_ABSENT_MEANS = ("the image's bundled snapshot is in use; `valvur update` fet
 KEV_PRESENT_MEANS = "a fresher copy than the image's snapshot"
 
 
+#: OSV's row when nothing is held. No size: each ecosystem's database is its own
+#: fetch, and which ones a scan needs depends on the project's lockfiles.
+OSV_ABSENT_MEANS = "a scan fetches each ecosystem's database when it first needs it"
+
+
 def fetch_note(name: str) -> str:
-    return f"{FETCH_MB[name]} MB to fetch"
+    """What the fetch costs, for a row whose source states a size; else nothing."""
+    return f"{FETCH_MB[name]} MB to fetch" if name in FETCH_MB else ""
+
+
+#: Where each fetch of one of OSV's databases keeps its export's date (D23): beside
+#: the databases, not in OSV-Scanner's own layout.
+OSV_AGES = "ages.json"
+
+
+def osv_ages() -> dict:
+    import json
+
+    try:
+        data = json.loads((place("osv") / OSV_AGES).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def osv_held() -> dict[str, Path]:
+    """OSV's databases in the cache, by OSV's name for the ecosystem."""
+    return {path.parent.name: path for path in sorted(place("osv").glob("*/*/all.zip"))}
+
+
+def export_age(file: Path, stamp: object) -> tuple[float, str]:
+    """(days, basis) of one of OSV's databases: the export's age from the
+    `Last-Modified` its fetch kept, `published`; else the file's, `fetched` (D23,
+    F6.12)."""
+    from email.utils import parsedate_to_datetime
+
+    if stamp:
+        try:
+            published = parsedate_to_datetime(str(stamp)).timestamp()
+        except (TypeError, ValueError):
+            published = None
+        if published is not None:
+            return (time.time() - published) / 86400, "published"
+    return (time.time() - file.stat().st_mtime) / 86400, "fetched"
 
 
 @dataclass(frozen=True)
@@ -184,7 +226,9 @@ class Entry:
 
 
 def inventory() -> list[Entry]:
-    """What `valvur update` fetches into the cache, in the order it fetches it."""
+    """What the cache holds: a row for each top-level place in `PLACES`, in the order
+    `valvur update` fetches them, then the kept results. The malicious list lies under
+    the index's place, so it is in the index's row and counted once."""
     import json
 
     entries = [Entry("database", trivy_db(), db_present(), _tree_size(trivy_db()),
@@ -212,6 +256,15 @@ def inventory() -> list[Entry]:
     present = scores.is_file()
     entries.append(Entry("epss", scores, present, scores.stat().st_size if present else 0,
                          epss_age()[0], f"scored {epss_scored()}" if present else ""))
+
+    held = osv_held()
+    stamps = osv_ages()
+    # The oldest, as the index's row gives its oldest part's: the answer is one answer.
+    oldest = max((export_age(file, (stamps.get(name) or {}).get("last_modified"))[0]
+                  for name, file in held.items()), default=None)
+    entries.append(Entry("osv", place("osv"), bool(held), _tree_size(place("osv")), oldest,
+                         f"{len(held)} ecosystem{'' if len(held) == 1 else 's'}"
+                         if held else ""))
 
     kept = root() / REUSE
     results = sorted(kept.rglob("*.json")) if kept.is_dir() else []
