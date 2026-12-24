@@ -657,3 +657,67 @@ def test_asking_to_relabel_is_said_to_do_nothing_now(healthy, monkeypatch):
     selinux = _by_name(doctor.run(healthy))["selinux"]
 
     assert selinux.level == "ok" and "no longer relabels anything" in selinux.detail
+
+
+# ------------------------------------------------- `doctor --settings` (04, R1.3)
+
+
+@pytest.fixture
+def one_variable_one_file(healthy, tmp_path, monkeypatch) -> Path:
+    """One setting from a variable, one from the file, and nothing else set."""
+    from valvur import settings
+
+    for name in settings.ENVIRONMENT.values():
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.delenv("XDG_CACHE_HOME", raising=False)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    config = tmp_path / "xdg" / "valvur" / "config.toml"
+    config.parent.mkdir(parents=True)
+    config.write_text('fetch = "never"\n')
+    monkeypatch.setenv("VALVUR_KEV_URL", "http://mirror.internal/kev.json")
+    settings.reset()
+    yield config
+    settings.reset()
+
+
+def test_doctor_settings_lists_all_sixteen_with_value_and_source(one_variable_one_file, healthy,
+                                                                 tmp_path, capsys):
+    from valvur.cli import main
+
+    assert main(["doctor", "--settings", str(healthy)]) == 0
+    _, _, listed = capsys.readouterr().out.partition(
+        "\nsettings: each value in use, and where it came from\n")
+
+    assert listed.splitlines() == [
+        f"  image = ghcr.io/maverickhq/valvur:{__version__} (default)",
+        f"  cache = {tmp_path} (default)",
+        "  runtime = /usr/local/bin/docker (default)",
+        "  debug = 0 (default)",
+        f"  fetch = never ({one_variable_one_file})",
+        "  db_repository = mirror.gcr.io/aquasec/trivy-db:2 (default)",
+        "  db_insecure = 0 (default)",
+        "  index_repository = ghcr.io/maverickhq/valvur-index:latest (default)",
+        "  index_insecure = 0 (default)",
+        "  name_index_url = not set: the repository is the source (default)",
+        "  kev_url = http://mirror.internal/kev.json (VALVUR_KEV_URL)",
+        "  epss_url = https://epss.cyentia.com/epss_scores-current.csv.gz (default)",
+        "  osv_url = https://osv-vulnerabilities.storage.googleapis.com (default)",
+        "  jobs = every Scanner of the scan at once (default)",
+        "  container_network = none: the runtime's default network (default)",
+        "  selinux_relabel = 0 (default)",
+    ]
+
+
+def test_doctor_without_the_flag_prints_what_it_printed(one_variable_one_file, healthy, capsys):
+    from valvur.cli import main
+
+    assert main(["doctor", str(healthy)]) == 0
+    plain = capsys.readouterr().out
+
+    # The report as 1.7.0 printed it: its checks, the verdict, and no list after it.
+    assert plain == doctor.render(doctor.run(healthy), healthy) + "\n"
+    assert plain.endswith("\nready: a scan will run here.\n")
+    assert "settings: each value in use" not in plain
+    # With the flag the same report comes first, unchanged, and the list follows it.
+    assert main(["doctor", "--settings", str(healthy)]) == 0
+    assert capsys.readouterr().out.startswith(plain + "\nsettings: each value in use")

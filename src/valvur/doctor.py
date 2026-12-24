@@ -871,6 +871,23 @@ def _runtime_line() -> str:
     return f"{runtime}: {_runtime_version(runtime) or 'version unknown'}"
 
 
+def settings_report() -> str:
+    """`doctor --settings` (04, Requirement 1.3): every machine setting, with the value
+    in use and where it came from. The three defaults the host works out are worked out
+    here; where no runtime is found, the line says how one is looked for."""
+    found = {"image": default_image, "cache": lambda: str(_cache.root().parent),
+             "runtime": _find_runtime}
+    lines = ["settings: each value in use, and where it came from"]
+    for key, value, source in _settings.effective(all=True):
+        if source == "default" and key in found:
+            try:
+                value = found[key]()
+            except _runner.NoContainerRuntime:
+                pass                       # the row's own line says how one is looked for
+        lines.append(f"  {key} = {value} ({source})")
+    return "\n".join(lines)
+
+
 def render(checks: list[Check], workspace: Path | None = None) -> str:
     marks = {"fail": "FAIL", "warn": "warn", "info": "info", "ok": "ok", "skip": "skip"}
     lines = [f"valvur {__version__} doctor" + (f" — {workspace}" if workspace else "")]

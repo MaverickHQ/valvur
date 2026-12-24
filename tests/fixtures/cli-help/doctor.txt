@@ -1,4 +1,4 @@
-usage: valvur doctor [-h] [--network] [--client CLIENT] [--bundle [DIR]] [path]
+usage: valvur doctor [-h] [--network] [--client CLIENT] [--bundle [DIR]] [--settings] [path]
 
 positional arguments:
   path             Workspace to check
@@ -14,3 +14,5 @@ options:
   --bundle [DIR]   Also write a tarball for an issue into DIR (default: here): this report, the
                    versions of everything involved, and the last scan's run.json. Never source,
                    never raw output, never findings.
+  --settings       Also list every machine setting with the value in use and where it came from: a
+                   variable, the settings file, or the default.

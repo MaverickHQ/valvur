@@ -451,6 +451,11 @@ def build_parser() -> argparse.ArgumentParser:
         "the versions of everything involved, and the last scan's run.json. Never "
         "source, never raw output, never findings.",
     )
+    doctor_cmd.add_argument(
+        "--settings", action="store_true",
+        help="Also list every machine setting with the value in use and where it came "
+        "from: a variable, the settings file, or the default.",
+    )
 
     gate_cmd = sub.add_parser(
         "gate",
@@ -700,6 +705,8 @@ def _cmd_doctor(args: argparse.Namespace, runner=None) -> int:
     workspace = Path(args.path).resolve()
     checks = _doctor.run(workspace, network=args.network)
     print(_doctor.render(checks, workspace))
+    if getattr(args, "settings", False):
+        print("\n" + _doctor.settings_report())
     if args.bundle is not None:
         archive = _doctor.bundle(workspace, checks, Path(args.bundle))
         print(f"bundle: {archive} — the report above, the versions, the last "

@@ -160,10 +160,19 @@ def source(key: str) -> str:
     return str(path()) if _file()[0].get(key) not in (None, "") else "default"
 
 
-def effective() -> list[tuple[str, str, str]]:
-    """Every setting that is set: key, value, and where it came from."""
-    return [(key, value, source(key)) for key in ENVIRONMENT
-            if (value := _quiet(key)) is not None]
+def effective(all: bool = False) -> list[tuple[str, str, str]]:
+    """Every setting that is set: key, value, and where it came from. With `all`, the
+    others too, each with its default, or the line on how the machine finds it, and
+    `default` as where it came from."""
+    listed = []
+    for row in SETTINGS:
+        value = _quiet(row.key)
+        if value is not None:
+            listed.append((row.key, value, source(row.key)))
+        elif all:
+            listed.append((row.key, row.default if row.default is not None
+                           else row.default_note, "default"))
+    return listed
 
 
 def _quiet(key: str) -> str | None:
