@@ -25,7 +25,7 @@ REPO = Path(__file__).resolve().parents[1]
 #: The module each printed name is served by. `read` serves three.
 MODULE = {"findings": "read", "explain": "read", "status": "read"}
 #: Printed names still served by a function in `cli`, while the move is under way.
-NOT_YET = {"doctor", "gate", "suppress", "init", "cache", "mcp"}
+NOT_YET = {"gate", "suppress", "init", "cache", "mcp"}
 
 
 def _subcommands() -> set[str]:
