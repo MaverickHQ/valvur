@@ -19,20 +19,33 @@ REPO = Path(__file__).resolve().parent.parent
 DOCS = REPO / "docs"
 
 
+def _ignores_itself(folder: Path) -> bool:
+    """Its own `.gitignore` ignores everything in it, as the Results Folder's does: the
+    folder is local to one machine and git holds none of it."""
+    own = folder / ".gitignore"
+    return own.is_file() and "*" in own.read_text(encoding="utf-8").split()
+
+
+def _folders(docs: Path) -> list[Path]:
+    """The folders of `docs/` that the repository holds."""
+    return sorted(p for p in docs.iterdir() if p.is_dir() and not _ignores_itself(p))
+
+
 def _documents() -> list[Path]:
     """Every live document. `docs/history/` is closed records, kept as they were written,
-    as `check_traceability.py` skips it too."""
-    history = DOCS / "history"
+    as `check_traceability.py` skips it too; a folder that ignores itself is not the
+    repository's."""
+    kept = set(_folders(DOCS)) - {DOCS / "history"}
     return sorted(p for p in [*REPO.glob("*.md"), *DOCS.rglob("*.md"),
                               *(REPO / ".kiro" / "specs" / "valvur").glob("*.md")]
-                  if history not in p.parents)
+                  if DOCS not in p.parents or p.parent == DOCS or kept & set(p.parents))
 
 
 def test_the_index_lists_every_document_and_folder():
     index = (DOCS / "README.md").read_text(encoding="utf-8")
     listed = set(re.findall(r"\]\(([^)#\s]+)\)", index))
     wanted = {p.name for p in DOCS.glob("*.md") if p.name != "README.md"}
-    wanted |= {f"{p.name}/" for p in DOCS.iterdir() if p.is_dir()}
+    wanted |= {f"{p.name}/" for p in _folders(DOCS)}
 
     assert sorted(wanted - listed) == []
 
@@ -72,3 +85,19 @@ def test_a_release_moves_the_citation_with_the_version():
 
     assert re.search(r'^version: "9\.9\.9"$', citation, re.M)
     assert re.search(r"^date-released: 2030-01-02$", citation, re.M)
+
+
+def test_a_folder_that_ignores_itself_is_not_one_the_index_lists(tmp_path):
+    """A folder whose own `.gitignore` ignores everything in it is local to one machine,
+    as the Results Folder is: git holds none of it, so the index has nothing to list and
+    its documents are nobody's to keep current. Without this, a developer's notes under
+    `docs/` failed the index test on their machine alone."""
+    docs = tmp_path / "docs"
+    (docs / "adr").mkdir(parents=True)
+    (docs / "notes").mkdir()
+    (docs / "notes" / ".gitignore").write_text("# local\n*\n", encoding="utf-8")
+    (docs / "notes" / "draft.md").write_text("[gone](nowhere.md)\n", encoding="utf-8")
+    (docs / "partly").mkdir()
+    (docs / "partly" / ".gitignore").write_text("*.tmp\n", encoding="utf-8")
+
+    assert [p.name for p in _folders(docs)] == ["adr", "partly"]
