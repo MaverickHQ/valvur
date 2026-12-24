@@ -360,7 +360,7 @@ def test_kev_is_fetched_from_the_mirror_when_one_is_named(monkeypatch, tmp_path,
     import json
     import urllib.request
 
-    from valvur import cache, cli, updating
+    from valvur import cache, updating
 
     seen: list[str] = []
     catalog = json.dumps({"catalogVersion": "2026.09.11", "vulnerabilities": [
@@ -386,7 +386,7 @@ def test_kev_is_fetched_from_the_mirror_when_one_is_named(monkeypatch, tmp_path,
     monkeypatch.setattr(cache, "root", lambda: tmp_path)
     monkeypatch.setenv(updating.KEV_URL_ENV, "http://mirror.internal:8080/kev.json")
 
-    cli._refresh_kev()
+    updating.refresh_kev(print)
 
     assert seen == ["http://mirror.internal:8080/kev.json"]
     assert json.loads((tmp_path / "kev.json").read_text())["count"] == 1
@@ -394,12 +394,12 @@ def test_kev_is_fetched_from_the_mirror_when_one_is_named(monkeypatch, tmp_path,
 
 
 def test_a_kev_mirror_that_is_not_http_is_refused_softly(monkeypatch, tmp_path, capsys):
-    from valvur import cache, cli, updating
+    from valvur import cache, updating
 
     monkeypatch.setattr(cache, "root", lambda: tmp_path)
     monkeypatch.setenv(updating.KEV_URL_ENV, "file:///etc/passwd")
 
-    cli._refresh_kev()
+    updating.refresh_kev(print)
 
     assert "skipped" in capsys.readouterr().out
     assert not (tmp_path / "kev.json").exists()

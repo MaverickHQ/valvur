@@ -3,11 +3,6 @@ valvur.adapters.check -> valvur.checks.registry: startup; the registry client an
 valvur.cache -> valvur.locking: startup; the plugin's hook loads this module on every install.
 valvur.cache -> valvur.locking: startup; the plugin's hook loads this module on every install.
 valvur.cache -> valvur.settings: startup; the plugin's hook loads this module on every install.
-valvur.cli -> valvur.updating: startup; each command loads only what it runs.
-valvur.cli -> valvur.updating: startup; each command loads only what it runs.
-valvur.cli -> valvur.updating: startup; each command loads only what it runs.
-valvur.cli -> valvur.updating: startup; each command loads only what it runs.
-valvur.cli -> valvur.updating: startup; each command loads only what it runs.
 valvur.commands._shared -> valvur.cache: startup; each command loads only what it runs.
 valvur.commands._shared -> valvur.operations: startup; each command loads only what it runs.
 valvur.commands._shared -> valvur.reuse: startup; each command loads only what it runs.

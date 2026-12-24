@@ -11,7 +11,7 @@ from __future__ import annotations
 import pytest
 from test_findings_tool import scanned  # noqa: F401 — the fixture, shared
 
-from valvur import cli
+from valvur import cli, updating
 from valvur.commands import _shared
 
 SEVEN = ["scan", "update", "findings", "status", "doctor", "gate", "suppress"]
@@ -60,8 +60,8 @@ def test_update_prunes_and_clears_without_fetching(tmp_path, monkeypatch, capsys
     cleared, pruned = [], []
     monkeypatch.setattr(cache, "clear", lambda: cleared.append(1) or [])
     monkeypatch.setattr(_shared, "prune_cache", lambda c: pruned.append(1))
-    monkeypatch.setattr(cli, "_ensure_image_for_update",
-                        lambda runner: pytest.fail("update fetched instead of tidying"))
+    monkeypatch.setattr(updating, "ensure_image",
+                        lambda runner, say: pytest.fail("update fetched instead of tidying"))
 
     assert cli.main(["update", flag]) == 0
 

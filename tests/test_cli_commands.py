@@ -94,6 +94,24 @@ def test_the_entry_module_holds_the_table_and_no_commands_logic():
                for module in cli.MODULES for name in module.NAMES)
 
 
+def test_cli_holds_no_function_that_nothing_in_the_package_calls():
+    """Five one-line wrappers stayed in `cli` after the commands stopped calling them
+    (D83h); only tests reached them, so a test could patch one and change nothing."""
+    used: set[str] = set()
+    for path in files(REPO, "src/valvur", "**/*.py"):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Name):
+                used.add(node.id)
+            elif isinstance(node, ast.Attribute):
+                used.add(node.attr)
+    defined = [node.name for node in ast.parse(
+        Path(cli.__file__).read_text(encoding="utf-8")).body
+        if isinstance(node, ast.FunctionDef)]
+
+    assert [name for name in defined if name not in used] == []
+    assert defined == ["build_parser", "main"]
+
+
 def test_main_only_parses_and_dispatches():
     source = inspect.getsource(cli.main)
     body = [line for line in source.splitlines()[1:]

@@ -254,7 +254,7 @@ def test_the_freshness_check_needs_no_network(tmp_path, monkeypatch):
     stamps NextUpdate in its own metadata, so being past due costs one file read."""
     import socket
 
-    from valvur.cli import _database_needs_refresh
+    from valvur.updating import database_due
 
     _database(tmp_path, updated_days_ago=0.2, next_update_days_ago=-0.8)
     (tmp_path / "trivy" / "db" / "trivy.db").write_text("")
@@ -266,25 +266,25 @@ def test_the_freshness_check_needs_no_network(tmp_path, monkeypatch):
     monkeypatch.setattr(socket.socket, "connect", blocked)
     monkeypatch.setattr(socket, "create_connection", blocked)
 
-    assert _database_needs_refresh() is False
+    assert database_due() is False
 
 
 def test_a_database_past_its_own_next_update_needs_refreshing(tmp_path, monkeypatch):
-    from valvur.cli import _database_needs_refresh
+    from valvur.updating import database_due
 
     _database(tmp_path, updated_days_ago=9, next_update_days_ago=8)
     (tmp_path / "trivy" / "db" / "trivy.db").write_text("")
     monkeypatch.setattr(cache, "trivy_db", lambda: tmp_path / "trivy")
 
-    assert _database_needs_refresh() is True
+    assert database_due() is True
 
 
 def test_a_missing_database_needs_refreshing(tmp_path, monkeypatch):
-    from valvur.cli import _database_needs_refresh
+    from valvur.updating import database_due
 
     monkeypatch.setattr(cache, "trivy_db", lambda: tmp_path / "nothing")
 
-    assert _database_needs_refresh() is True
+    assert database_due() is True
 
 
 def test_if_stale_refreshes_anything_the_scan_would_call_inconclusive(
@@ -298,7 +298,7 @@ def test_if_stale_refreshes_anything_the_scan_would_call_inconclusive(
     2026-09-05 `--if-stale` consulted only the first, so it declined to refresh
     exactly the database that makes a scan report `inconclusive`.
     """
-    from valvur.cli import _database_needs_refresh
+    from valvur.updating import database_due
 
     _database(tmp_path, updated_days_ago=45, next_update_days_ago=-1)
     (tmp_path / "trivy" / "db" / "trivy.db").write_text("")
@@ -306,7 +306,7 @@ def test_if_stale_refreshes_anything_the_scan_would_call_inconclusive(
 
     # The scan's verdict and the fix path must not contradict each other.
     assert ScanRun(findings=[], db_age_days=cache.db_age_days()).status == "inconclusive"
-    assert _database_needs_refresh() is True
+    assert database_due() is True
 
 
 def test_if_stale_still_does_nothing_for_a_genuinely_current_database(
@@ -314,10 +314,10 @@ def test_if_stale_still_does_nothing_for_a_genuinely_current_database(
 ):
     """The pair. If it refreshed on every run it would cost 116MB a time and stop
     being safe to put in a pre-commit hook, which is the whole point of it."""
-    from valvur.cli import _database_needs_refresh
+    from valvur.updating import database_due
 
     _database(tmp_path, updated_days_ago=0.2, next_update_days_ago=-0.8)
     (tmp_path / "trivy" / "db" / "trivy.db").write_text("")
     monkeypatch.setattr(cache, "trivy_db", lambda: tmp_path / "trivy")
 
-    assert _database_needs_refresh() is False
+    assert database_due() is False

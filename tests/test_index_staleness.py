@@ -254,7 +254,7 @@ def test_a_failed_index_refresh_fails_the_update_command(monkeypatch, capsys):
         def update_db(self):
             return ScannerOutput("trivy-db", "", "", "", 0)
 
-    monkeypatch.setattr(cli, "_refresh_kev", lambda: None)
+    monkeypatch.setattr(updating, "refresh_kev", lambda say: None)
     monkeypatch.setattr(updating, "refresh_index", lambda say, **_: False)
 
     assert cli.main(["update"], runner=FineRunner()) == 1
@@ -263,7 +263,7 @@ def test_a_failed_index_refresh_fails_the_update_command(monkeypatch, capsys):
 def test_the_index_refresh_reports_a_failure_and_keeps_the_previous_index(
     monkeypatch, capsys, tmp_path
 ):
-    from valvur import cli, name_index
+    from valvur import name_index, updating
 
     def fail(directory, *, published, progress):
         raise name_index.reader.IndexUnavailable("pypi.org: timed out")
@@ -273,31 +273,31 @@ def test_the_index_refresh_reports_a_failure_and_keeps_the_previous_index(
     monkeypatch.setattr(cache, "root", lambda: tmp_path)
     monkeypatch.setattr(cache, "name_index_present", lambda: True)
 
-    assert cli._refresh_name_index() is False
+    assert updating.refresh_index(print) is False
     out = capsys.readouterr().out
     assert "timed out" in out and "previous index remains in use" in out
 
 
 def test_the_index_needs_a_refresh_when_absent_or_stale(monkeypatch):
-    from valvur import cli
+    from valvur import updating
 
     monkeypatch.setattr(cache, "name_index_age_days", lambda: None)
-    assert cli._name_index_needs_refresh()
+    assert updating.index_due()
     monkeypatch.setattr(cache, "name_index_age_days", lambda: STALE)
-    assert cli._name_index_needs_refresh()
+    assert updating.index_due()
     monkeypatch.setattr(cache, "name_index_age_days", lambda: 1.0)
-    assert not cli._name_index_needs_refresh()
+    assert not updating.index_due()
 
 
 def test_an_index_missing_an_ecosystem_this_version_reads_is_due(monkeypatch, name_index):
     """A cache built before 23.2.2 holds PyPI and npm and nothing else. Fresh by
     age and useless for a Ruby project: `--if-stale` has to see that."""
-    from valvur import cli
+    from valvur import updating
     from valvur.name_index import FILES
 
     directory = name_index(pip=["requests"])
-    assert not cli._name_index_needs_refresh()
+    assert not updating.index_due()
 
     (directory / FILES["gem"]).unlink()
 
-    assert cli._name_index_needs_refresh()
+    assert updating.index_due()

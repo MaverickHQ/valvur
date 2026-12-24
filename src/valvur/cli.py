@@ -9,42 +9,6 @@ from types import ModuleType
 from .commands import cache, check, doctor, gate, init, mcp, read, scan, suppress, update
 from .version import __version__
 
-
-def _database_needs_refresh() -> bool:
-    # deferred: startup; each command loads only what it runs.
-    from . import updating
-
-    return updating.database_due()
-
-
-def _name_index_needs_refresh() -> bool:
-    # deferred: startup; each command loads only what it runs.
-    from . import updating
-
-    return updating.index_due()
-
-
-def _refresh_name_index(*, build: bool = False) -> bool:
-    # deferred: startup; each command loads only what it runs.
-    from . import updating
-
-    return updating.refresh_index(print, build=build)
-
-
-def _ensure_image_for_update(runner) -> bool:
-    # deferred: startup; each command loads only what it runs.
-    from . import updating
-
-    return updating.ensure_image(runner, print)
-
-
-def _refresh_kev() -> None:
-    # deferred: startup; each command loads only what it runs.
-    from . import updating
-
-    updating.refresh_kev(print)
-
-
 #: The commands, one module each, in the order `--help` prints them (04, D83g). A
 #: module adds its own parser or parsers, and is in this table once.
 MODULES: tuple[ModuleType, ...] = (scan, update, read, doctor, gate, cache, suppress, init,

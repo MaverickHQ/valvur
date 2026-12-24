@@ -449,7 +449,7 @@ def test_the_update_command_refuses_loudly_and_names_the_way_round(
     registry, source, tmp_path, tiny, cosign, monkeypatch, capsys
 ):
     from valvur import cache as _cache
-    from valvur import cli
+    from valvur import updating
 
     cosign(exit_code=1)
     registry.push_index("acme/idx", "latest", source)
@@ -458,7 +458,7 @@ def test_the_update_command_refuses_loudly_and_names_the_way_round(
     monkeypatch.setattr(_cache, "root", lambda: tmp_path)
     monkeypatch.setattr(_cache, "name_index", lambda: tmp_path / "names")
 
-    assert cli._refresh_name_index() is False
+    assert updating.refresh_index(print) is False
     out = capsys.readouterr().out
     assert "REFUSED" in out and "--build-index" in out
 
