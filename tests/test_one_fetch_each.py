@@ -375,11 +375,15 @@ def test_each_fetch_record_has_the_fields_1_7_0_writes(sources, project, tmp_pat
                              "KEV catalog", "EPSS scores", "OSV database (PyPI)",
                              "OSV database (npm)"]
     for record in fetched:
-        assert isinstance(record.pop("seconds"), float)
+        assert isinstance(record["seconds"], float)
     # No program to verify with on this machine, and the record says so.
-    assert records["package-name index"].pop("signature").startswith(
+    assert records["package-name index"]["signature"].startswith(
         "not verified: cosign is not installed")
-    assert records == {
+    # 1.7.0's fields, each with its value. A field a later release adds is passed over.
+    fields = {what: {key: record[key] for key in ("what", "source", "size_mb")}
+              for what, record in records.items()}
+    assert all({"what", "source", "size_mb", "seconds"} <= set(record) for record in fetched)
+    assert fields == {
         "vulnerability database": {"what": "vulnerability database", "size_mb": 116,
                                    "source": "mirror.gcr.io/aquasec/trivy-db:2"},
         "package-name index": {"what": "package-name index", "size_mb": 1,
