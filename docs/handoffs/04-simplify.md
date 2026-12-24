@@ -95,3 +95,6 @@ Stale sentences found while this spec was written (2026-12-24). They are not thi
 - **`scripts/generate_docs.py --check` run by hand needs a package-name index in the cache**, as it did before this spec (its `protocol-paths` block asks an adapter for its command). The gate runs it as a test, which supplies one.
 - **Measured on the remote Linux arm64 machine, 2026-12-24, through `scripts/lane.sh run`, nothing pushed:** all eight checks of `verify.sh` passed in 203 s, **3,138 passed, 4 skipped, 141 deselected**; `generate_docs.py --check` ended 0; `valvur doctor --settings` ended 0 and listed 16 lines, two from variables and 14 from defaults.
 
+## Phase 3: every machine setting is described once
+
+2026-12-24. Commit `63beace`. Gate `./scripts/verify.sh`: passed.
