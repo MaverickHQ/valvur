@@ -45,6 +45,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The whole history, as the job below has: the signers test walks back to the
+          # maintainer's newest signed commit, and a cloud session's commit alone at
+          # `main`'s tip verifies with no key the file names (run 51547045687).
+          fetch-depth: 0
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv venv --python "${{ matrix.python }}"
       - run: uv sync --extra dev --locked

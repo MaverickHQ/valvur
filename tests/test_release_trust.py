@@ -337,9 +337,15 @@ def test_everyone_who_may_sign_a_release_is_named_as_a_maintainer():
 def test_ci_gives_the_signers_test_the_history_its_walk_reads():
     """Depth 2 reached only the merge's two parents. With a Dependabot commit at
     `main`'s tip and a cloud session's on the PR, neither verifies, and the walk
-    above never reached the maintainer's newest (#259, run 40832216518)."""
-    ci = (REPO / ".github" / "workflows" / "ci.yml").read_text()
-    job = ci[ci.index("    name: lint, types, tests\n"):]
-    checkout = job[:job.index("      - uses: astral-sh/setup-uv@")]
+    above never reached the maintainer's newest (#259, run 40832216518).
 
-    assert "          fetch-depth: 0\n" in checkout, checkout
+    The same on a push, at depth 1: when the weekly routine's pull request landed alone
+    on 2026-12-24, `main`'s tip was a cloud session's commit, the only one the three
+    Python jobs' checkouts held, and all three failed there (run 51547045687) while the
+    job with the whole history passed. Every job that runs the unit suite has it now."""
+    ci = (REPO / ".github" / "workflows" / "ci.yml").read_text()
+    for name in ("lint, types, tests", "the tests on Python ${{ matrix.python }}"):
+        job = ci[ci.index(f"    name: {name}\n"):]
+        checkout = job[:job.index("      - uses: astral-sh/setup-uv@")]
+
+        assert "          fetch-depth: 0\n" in checkout, f"{name}: {checkout}"
