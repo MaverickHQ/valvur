@@ -80,3 +80,6 @@ Stale sentences found while this spec was written (2026-12-24). They are not thi
   - the container suites (`-m e2e`) on an image built there from this tree, while a second scan of another Workspace ran in a loop: **106 passed, 8 skipped** in 442 s; the other Workspace was scanned 405 times meanwhile, each ending 0.
 - **A note for the design's readers:** the rule on walks follows a path of the repository by name through one file, and through a call to a function of that file. A path handed to a helper in another module is not followed.
 
+## Phase 2: a test depends only on what it makes, and says what it exercises
+
+2026-12-24. Commit `61dc292`. Gate `./scripts/verify.sh`: passed.
