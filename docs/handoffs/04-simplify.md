@@ -145,3 +145,7 @@ Stale sentences found while this spec was written (2026-12-24). They are not thi
 
 - **A static mirror compares no digest** (Requirement 9.3, measured 2026-12-24). Of a static mirror of the index valvur checks each file's count against a floor, and of the malicious list each file's order. A file altered at the same length is taken from either, and so is an index file cut but still over the floor. `05-across-the-gap` moves data across a gap as plain files, so its brief carries this as a requirement: what is imported is compared with a digest stated by its source, and a file that does not match is refused.
 - **The words 05's records use** are `datasets.CHECKS`; an import that compares digests says `digests`, and says `signature` only if it verifies one.
+
+## Phase 4: each dataset is described once
+
+2026-12-24. Commit `2529ead`. Gate `./scripts/verify.sh`: passed.
