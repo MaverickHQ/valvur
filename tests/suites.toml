@@ -179,6 +179,7 @@ product = [
     "test_selinux.py",
     "test_session_truth.py",
     "test_settings.py",
+    "test_settings_table.py",
     "test_seven_commands.py",
     "test_sink_inventory.py",
     "test_sizes_and_kev.py",
