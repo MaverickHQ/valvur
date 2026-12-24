@@ -124,8 +124,9 @@ jobs:
             Recovery: read the run summary for the repository and the condition that failed, then dispatch this workflow again after the fix.
 
       - name: A run that passes closes it
-        # The same issue, closed once its cause has passed (R28.3, D64b).
-        if: success()
+        # The same issue, closed once its cause has passed (R28.3, D64b): by any pass
+        # on `main`, a dispatched one too. A branch's pass is not `main`'s.
+        if: success() && github.ref == 'refs/heads/main'
         uses: ./.github/actions/file-issue
         with:
           title: the weekly corpus run failed

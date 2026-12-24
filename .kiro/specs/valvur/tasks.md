@@ -1940,6 +1940,18 @@ movement recorded and explained; the acceptance set green on both lanes.
   which there is any needed job's, and the closing step reads `needs.*.result`.
   `tests/test_issues_close_themselves.py` holds the pairs. A close is exercised by the
   first passing scheduled run after one fails, once this lands.
+
+  STATUS (2026-12-24, amended): the acceptance set's, the Score's and the corpus's issues
+  each say to dispatch the workflow again after the fix, and only a scheduled pass closed
+  the first two. On 2026-12-11 three passes dispatched on `main` (48847359913, 48847366279,
+  48847372558) closed nothing, and #317, #318 and #324 were closed by hand. The five closing
+  steps of `acceptance.yml`, `eval.yml` and `corpus.yml` now run on
+  `success() && github.ref == 'refs/heads/main'`: a scheduled pass or a dispatched one on
+  `main`, never a pull request's (`refs/pull/<n>/merge`) and never a branch's, which the
+  corpus's bare `success()` allowed. What files an issue is unchanged. The watchdog's own
+  issues (`watchdog: <file>`) still judge the last scheduled run (R42.5). The other
+  scheduled workflows keep the mirror of their filing condition. A close by a dispatched
+  pass is exercised by the first one after this lands.
 - [x] **R28.4** **The refresh opens a release pull request** (D64c). Behaviours:
   1. when the pins moved and the Score held, `refresh.yml` runs `prepare_release.py` at the
      next patch version on a branch and opens a pull request;

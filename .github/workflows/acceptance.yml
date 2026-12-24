@@ -91,8 +91,9 @@ jobs:
             Recovery: read the report artifact for the repository or probe that failed, then dispatch this workflow again after the fix.
 
       - name: A run that passes closes it
-        # The same issue, closed once its cause has passed (R28.3, D64b).
-        if: success() && github.event_name == 'schedule'
+        # The same issue, closed once its cause has passed (R28.3, D64b): by any pass
+        # on `main`, a dispatched one too, since the issue says to dispatch again.
+        if: success() && github.ref == 'refs/heads/main'
         uses: ./.github/actions/file-issue
         with:
           title: the nightly acceptance run failed
@@ -147,7 +148,7 @@ jobs:
 
             Recovery: a base image or Scanner update, then a patch release; or, for a risk you accept, an entry with an expiry in `.github/image-accepted.yaml`.
       - name: A run that passes closes it
-        if: success() && github.event_name == 'schedule'
+        if: success() && github.ref == 'refs/heads/main'
         uses: ./.github/actions/file-issue
         with:
           title: the published image has a fixable vulnerability
@@ -186,7 +187,7 @@ jobs:
             Recovery: read the job's log; the Actions API or the token is the usual cause. Dispatch this workflow again after the fix.
 
       - name: A run that judged it closes that
-        if: success() && github.event_name == 'schedule'
+        if: success() && github.ref == 'refs/heads/main'
         uses: ./.github/actions/file-issue
         with:
           title: the nightly could not judge the watchdog

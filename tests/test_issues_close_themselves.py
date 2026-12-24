@@ -4,6 +4,12 @@ The issue-on-failure action opened one issue per failing workflow and commented 
 after that. Closing it was the owner's: #147 and #170 were closed by hand once their
 cause had passed, and #181 stayed open after. Now each workflow that files an issue on
 failure closes it, through the same action, when a later run of the same job passes.
+
+Amended 2026-12-24. The acceptance set's, the Score's and the corpus's issues each say
+"dispatch this workflow again" after the fix, and until now only a scheduled pass closed
+the first two: on 2026-12-11 three passes dispatched on `main` closed nothing, and #317,
+#318 and #324 were closed by hand. A pass on `main` closes them now, whatever started the
+run. A pull request's pass, or a branch's, is not `main`'s, and closes nothing.
 """
 
 from __future__ import annotations
@@ -28,10 +34,18 @@ def _issue_steps(text: str) -> list[dict[str, str]]:
     for step in _steps(text):
         if "uses: ./.github/actions/file-issue" not in step:
             continue
-        field = {key: value.strip().strip("'\"") for key, value in
+        field = {key: _unquoted(value.strip()) for key, value in
                  re.findall(r"^\s*(if|title|passed):\s*(.+)$", step, re.M)}
         found.append(field)
     return found
+
+
+def _unquoted(value: str) -> str:
+    """A YAML scalar without the pair of quotes around it. Only a pair: a condition may
+    end in a quoted string of its own."""
+    if len(value) > 1 and value[0] == value[-1] and value[0] in "'\"":
+        return value[1:-1]
+    return value
 
 
 def _mirrors(condition: str) -> set[str]:
@@ -41,6 +55,13 @@ def _mirrors(condition: str) -> set[str]:
     assert "failure()" in condition, condition
     return {condition.replace("failure()", "success()"),
             condition.replace("failure()", "!contains(needs.*.result, 'failure')")}
+
+
+#: A pass on `main`, whatever started the run: a schedule or the owner's dispatch. On a
+#: pull request `github.ref` is `refs/pull/<n>/merge`, and on a branch it is the branch.
+ON_MAIN = "success() && github.ref == 'refs/heads/main'"
+#: The workflows whose issue tells the owner to dispatch the workflow again after the fix.
+DISPATCHED_AFTER_A_FIX = ("acceptance.yml", "corpus.yml", "eval.yml")
 
 
 def test_the_action_closes_the_open_issue_of_its_title_when_told_the_run_passed():
@@ -67,6 +88,29 @@ def test_every_workflow_that_files_an_issue_on_failure_closes_it_on_success():
         closed = {(s["title"], s["if"]) for s in steps if s.get("passed") == "true"}
         for step in opened:
             files += 1
-            pairs = {(step["title"], c) for c in _mirrors(step["if"])}
+            pairs = {(step["title"], c) for c in (*_mirrors(step["if"]), ON_MAIN)}
             assert pairs & closed, f"{workflow.name}: nothing closes '{step['title']}'"
     assert files >= 9, "the scheduled workflows' issue steps were not found"
+
+
+def test_a_pass_on_main_closes_the_issue_whatever_started_the_run():
+    for name in DISPATCHED_AFTER_A_FIX:
+        text = (REPO / ".github" / "workflows" / name).read_text()
+        closing = [s for s in _issue_steps(text) if s.get("passed") == "true"]
+
+        assert closing, name
+        for step in closing:
+            assert step["if"] == ON_MAIN, f"{name}: '{step['title']}' closes on {step['if']}"
+
+
+def test_a_pull_request_s_failure_still_files_nothing():
+    """What files an issue is unchanged by the amendment: where a pull request can start
+    the workflow, only a scheduled run files, and GitHub starts those on `main` alone."""
+    for name in DISPATCHED_AFTER_A_FIX:
+        text = (REPO / ".github" / "workflows" / name).read_text()
+        filing = [s for s in _issue_steps(text) if s.get("passed", "false") != "true"]
+
+        assert filing, name
+        if "\n  pull_request:" in text.split("\npermissions:", 1)[0]:
+            for step in filing:
+                assert step["if"] == "failure() && github.event_name == 'schedule'", name

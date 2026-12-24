@@ -91,8 +91,9 @@ jobs:
             Recovery: read the eval-report artifact's scorecard, fix the cause or label the new finding, then dispatch this workflow again.
 
       - name: A run that passes closes it
-        # The same issue, closed once its cause has passed (R28.3, D64b).
-        if: success() && github.event_name == 'schedule'
+        # The same issue, closed once its cause has passed (R28.3, D64b): by any pass
+        # on `main`, a dispatched one too, since the issue says to dispatch again.
+        if: success() && github.ref == 'refs/heads/main'
         uses: ./.github/actions/file-issue
         with:
           title: the weekly Score fell or failed
