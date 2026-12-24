@@ -155,6 +155,7 @@ surfaces = [
     "valvur.commands._shared",
     "valvur.commands.check",
     "valvur.commands.doctor",
+    "valvur.commands.gate",
     "valvur.commands.read",
     "valvur.commands.scan",
     "valvur.commands.update",

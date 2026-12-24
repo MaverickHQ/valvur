@@ -8,11 +8,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from . import gate as _gate
-from . import locking as _locking
-from . import reftree as _reftree
-from . import service
-from .commands import _shared, check, doctor, read, scan, update
+from .commands import _shared, check, doctor, gate, read, scan, update
 from .commands._shared import workspace as _workspace
 from .version import __version__
 
@@ -118,30 +114,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     doctor.register(sub)
 
-    gate_cmd = sub.add_parser(
-        "gate",
-        help="Exit 1 if the last scan's results should not ship: an incomplete run, a "
-        "lapsed suppression, or an active finding at or above --fail-on. For CI.",
-    )
-    gate_cmd.add_argument("path", nargs="?", default=".", type=_workspace,
-                          help="Workspace that was scanned")
-    gate_cmd.add_argument(
-        "--fail-on", default=_gate.DEFAULT_THRESHOLD, choices=_gate.THRESHOLDS,
-        help="Lowest severity of an active finding that fails the gate (default: high). "
-        "`any` is every active finding — what valvur's own release gate uses.",
-    )
-    gate_cmd.add_argument(
-        "--new-since", default=None, metavar="REF",
-        help="Fail only on findings that REF does not already have: a branch, a tag or "
-        "a commit. valvur scans REF's tree itself, into its cache, and compares by "
-        "fingerprint. An incomplete run and a lapsed suppression still fail. In CI the "
-        "checkout needs REF's commit: `fetch-depth: 0`.",
-    )
-    gate_cmd.add_argument(
-        "--no-inconclusive", action="store_true",
-        help="Also fail an `inconclusive` scan: one whose data was too old to be "
-        "evidence, or that never inspected part of the tree.",
-    )
+    gate.register(sub)
 
     cache_cmd = sub.add_parser(
         "cache", help="Now `doctor`, `update --prune` and `update --clear`",
@@ -235,35 +208,6 @@ def _cmd_suppress(args: argparse.Namespace, runner=None) -> int:
     return _print_suppression(args)
 
 
-def _cmd_gate(args: argparse.Namespace, runner=None) -> int:
-    """`gate`: exit 1 if the last scan should not ship."""
-    import os
-
-    workspace = Path(args.path).resolve()
-    base = None
-    if getattr(args, "new_since", None):
-        try:
-            base = service.base_scan(workspace, args.new_since, runner=runner)
-        except _reftree.NotResolved as unresolved:
-            # Nothing was compared, so nothing passed. A pull request's job checks out
-            # one commit by default (R50.1), which is the usual reason.
-            why = "" if isinstance(unresolved, _reftree.NoGit) else (
-                ". In CI the usual cause is a shallow checkout: give actions/checkout "
-                "`fetch-depth: 0`, or fetch the base branch first")
-            verdict = _gate.Verdict([f"{unresolved}, so nothing was compared{why}"],
-                                    "gate: the base could not be read", 1)
-            print(_gate.render(verdict,
-                               annotations=os.environ.get("GITHUB_ACTIONS") == "true"))
-            return verdict.exit_code
-        except _locking.Busy as busy:
-            print(f"  ! {busy}", file=sys.stderr)
-            return 1
-    verdict = _gate.evaluate(workspace, fail_on=args.fail_on,
-                             no_inconclusive=args.no_inconclusive, base=base)
-    print(_gate.render(verdict, annotations=os.environ.get("GITHUB_ACTIONS") == "true"))
-    return verdict.exit_code
-
-
 def _cmd_cache(args: argparse.Namespace, runner=None) -> int:
     """`cache`, kept through 1.x (D12): `doctor` shows the inventory, and `update
     --prune` and `update --clear` tidy it."""
@@ -281,7 +225,7 @@ COMMANDS: dict[str, Any] = {
     "explain": read,
     "status": read,
     "suppress": _cmd_suppress,
-    "gate": _cmd_gate,
+    "gate": gate,
     "cache": _cmd_cache,
     "doctor": doctor,
     "update": update,
