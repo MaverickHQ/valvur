@@ -38,3 +38,19 @@ def test_nothing_it_reads_is_in_the_archive():
     read = [p.relative_to(REPO).as_posix() for p in check._citing_files(REPO)]
     read += [p.relative_to(REPO).as_posix() for p in check._searched_files()]
     assert read and not [p for p in read if p.startswith("docs/history/")]
+
+
+def test_the_index_of_the_decisions_is_not_a_decision(tmp_path, monkeypatch):
+    """`docs/adr/README.md` lists the records, so it cites no requirement and is not asked
+    to: an ADR is a numbered file. Without this the index counted as a new ADR citing
+    nothing, and the check failed on the day it was written (2026-12-24)."""
+    check = _check()
+    adr = tmp_path / "docs" / "adr"
+    adr.mkdir(parents=True)
+    (adr / "README.md").write_text("# Architecture decisions\n", encoding="utf-8")
+    (adr / "0001-cites.md").write_text("Requirement F1.1.\n", encoding="utf-8")
+    (adr / "0002-cites-nothing.md").write_text("A decision.\n", encoding="utf-8")
+    monkeypatch.setattr(check, "REPO", tmp_path)
+    monkeypatch.setattr(check, "requirement_ids", lambda: {"F1.1"})
+
+    assert check.adrs_citing_nothing() == {"0002-cites-nothing"}

@@ -110,7 +110,8 @@ def uncited_requirements() -> set[str]:
 def adrs_citing_nothing() -> set[str]:
     known = requirement_ids()
     orphans = set()
-    for adr in sorted((REPO / "docs" / "adr").glob("*.md")):
+    # A record is a numbered file; `README.md` beside them is their index.
+    for adr in sorted((REPO / "docs" / "adr").glob("[0-9][0-9][0-9][0-9]-*.md")):
         cited = set(re.findall(r"\b[FNP]\d+(?:\.\d+)?\b", adr.read_text())) & known
         if not cited:
             orphans.add(adr.stem)
