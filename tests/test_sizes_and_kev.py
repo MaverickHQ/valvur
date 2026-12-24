@@ -43,13 +43,13 @@ def test_doctor_says_both_numbers_for_the_database_and_the_index(healthy):  # no
 
 
 def test_the_kev_line_reads_the_same_on_both_surfaces(healthy, capsys):  # noqa: F811
-    from valvur.cli import _print_cache
+    from valvur.commands._shared import print_cache
 
     # With no cached copy, the bundled snapshot is named with its catalog's day and
     # age (R11.1), and both surfaces say what that means.
     assert doctor._check_kev().detail.startswith("bundled snapshot, catalog 2026-08-27, ")
     assert doctor._check_kev().detail.endswith(cache.KEV_ABSENT_MEANS)
-    _print_cache(clear=False)
+    print_cache(clear=False)
     out = capsys.readouterr().out
     assert f"kev       absent — {cache.KEV_ABSENT_MEANS}" in out
 
@@ -57,16 +57,16 @@ def test_the_kev_line_reads_the_same_on_both_surfaces(healthy, capsys):  # noqa:
     kev.write_text("{}")
     assert doctor._check_kev().detail.startswith("host cache, ")
     assert "a fresher copy than the image's snapshot" in doctor._check_kev().detail
-    _print_cache(clear=False)
+    print_cache(clear=False)
     out = capsys.readouterr().out
     assert re.search(r"kev\s+\S+ B\s+0\.0 days old — a fresher copy than the image's snapshot",
                      out), out
 
 
 def test_valvur_cache_says_what_a_present_database_costs_to_fetch(healthy, capsys):  # noqa: F811
-    from valvur.cli import _print_cache
+    from valvur.commands._shared import print_cache
 
-    _print_cache(clear=False)
+    print_cache(clear=False)
     out = capsys.readouterr().out
     database, index = cache.fetch_note("database"), cache.fetch_note("index")
     assert re.search(rf"database\s+[\d.]+ [KMG]?B\s+0\.3 days old — {database}", out), out

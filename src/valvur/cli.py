@@ -12,7 +12,7 @@ from . import gate as _gate
 from . import locking as _locking
 from . import reftree as _reftree
 from . import service
-from .commands import check, scan
+from .commands import _shared, check, scan, update
 from .commands._shared import workspace as _workspace
 from .version import __version__
 
@@ -36,78 +36,6 @@ def _refresh_name_index(*, build: bool = False) -> bool:
     from . import updating
 
     return updating.refresh_index(print, build=build)
-
-
-def _print_cache(*, clear: bool, prune: bool = False) -> int:
-    # deferred: startup; each command loads only what it runs.
-    from . import cache
-
-    root = cache.root()
-    print(f"cache: {root}")
-    entries = cache.inventory()
-    for entry in entries:
-        if not entry.present:
-            # Absent is not the same thing twice (29.3.2): the KEV copy is a
-            # fresher copy of what the image carries; the data is a first-scan
-            # fetch.
-            means = (cache.KEV_ABSENT_MEANS if entry.name == "kev"
-                     else cache.OSV_ABSENT_MEANS if entry.name == "osv"
-                     else "none yet: a scan keeps Trivy's and OSV-Scanner's results "
-                     "here, to reuse while nothing they read changes"
-                     if entry.name == "reuse"
-                     else f"the first scan fetches it ({cache.fetch_note(entry.name)})")
-            print(f"  {entry.name:<9} absent — {means}")
-            continue
-        age = f"{entry.age_days:.1f} days old" if entry.age_days is not None else "age unknown"
-        notes = [entry.detail] if entry.detail else []
-        if entry.name in cache.FETCH_MB:
-            notes.append(cache.fetch_note(entry.name))
-        if entry.name == "kev":
-            notes.append(cache.KEV_PRESENT_MEANS)
-        detail = f" — {' · '.join(notes)}" if notes else ""
-        print(f"  {entry.name:<9} {cache.human_size(entry.size):>9}  {age}{detail}")
-    print(f"  {'total':<9} {cache.human_size(sum(e.size for e in entries)):>9}")
-    if prune:
-        _prune_cache(cache)
-    if not clear:
-        return 0
-    removed = cache.clear()
-    print(f"cleared: {', '.join(removed) or 'nothing (already empty)'}")
-    print("The next scan fetches what it needs; `valvur update` fetches everything now.")
-    return 0
-
-
-def _prune_cache(cache) -> None:
-    """`--prune` (28.3.7): what would go is listed before anything goes, and
-    without the flag nothing ever does."""
-    # deferred: startup; each command loads only what it runs.
-    from . import runner
-
-    try:
-        images = cache.local_images(runner.detect_runtime())
-    except Exception as exc:   # broad: no runtime is a reason, not a failure
-        images = None
-        print(f"  no container runtime found ({exc}); images not pruned")
-    # deferred: startup; each command loads only what it runs.
-    from . import reuse
-
-    superseded = cache.superseded_images(images) if images is not None else []
-    strays = cache.stray_index_files()
-    stale = reuse.superseded()
-    if not superseded and not strays and not stale:
-        print("prune: nothing to prune — only this shim's image, the files the index "
-              "names, and reused results that can still match")
-        return
-    for reference in superseded:
-        print(f"  removing image {reference}")
-    for path in strays:
-        print(f"  removing file {path}")
-    for path in stale:
-        print(f"  removing reused result {path}")
-    removed_images, removed_files = cache.prune(images)
-    removed_files += reuse.prune()
-    print(f"pruned: {len(removed_images)} image{'' if len(removed_images) == 1 else 's'}, "
-          f"{len(removed_files)} file{'' if len(removed_files) == 1 else 's'}")
 
 
 def _ensure_image_for_update(runner) -> bool:
@@ -184,44 +112,7 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="{scan,update,findings,status,doctor,gate,suppress,init,check}")
     scan.register(sub)
 
-    update_cmd = sub.add_parser(
-        "update",
-        help="Pull the image if it is not local, and fetch the vulnerability database "
-        "and the package-name index into the local cache",
-    )
-    update_cmd.add_argument(
-        "path", nargs="?", default=None,
-        help="Also fetch OSV's databases for the lockfiles in this project, when absent "
-        "or stale, so a scan with no network has them (a pipeline step's first half).",
-    )
-    update_cmd.add_argument(
-        "--if-stale",
-        action="store_true",
-        help="Refresh only what a scan would refresh now: the database, the index, "
-        "the malicious list, KEV or EPSS, each when absent or past its age. Cheap "
-        "enough to put in a pre-commit hook, a cron entry or CI — the freshness "
-        "check needs no network at all.",
-    )
-    update_cmd.add_argument(
-        "--prune", action="store_true",
-        help="Fetch nothing; remove the published image's local tags that are not this "
-        "shim's version, and index files the metadata no longer names, each listed "
-        "first. Never the database, never this shim's image. `valvur doctor` shows "
-        "what is cached.",
-    )
-    update_cmd.add_argument(
-        "--clear", action="store_true",
-        help="Fetch nothing; remove the vulnerability database, the package-name index "
-        "and the KEV copy. Waits for a running scan. The next scan fetches them again.",
-    )
-    update_cmd.add_argument(
-        "--build-index",
-        action="store_true",
-        help="Build the package-name index from the registries themselves instead of "
-        "pulling the published one. Minutes rather than seconds; what the daily "
-        "workflow that publishes the index runs, and the fallback when it is "
-        "unreachable.",
-    )
+    update.register(sub)
 
     # The same operations the MCP tools expose, so the two surfaces cannot drift
     # (F9.3). Both call valvur.operations; there is no second implementation.
@@ -468,7 +359,7 @@ def _cmd_cache(args: argparse.Namespace, runner=None) -> int:
     print("`valvur cache` is now `valvur doctor` for what is cached, and "
           "`valvur update --prune` or `valvur update --clear` to reclaim it.",
           file=sys.stderr)
-    return _print_cache(clear=args.clear, prune=args.prune)
+    return _shared.print_cache(clear=args.clear, prune=args.prune)
 
 
 def _cmd_doctor(args: argparse.Namespace, runner=None) -> int:
@@ -499,23 +390,6 @@ def _cmd_doctor(args: argparse.Namespace, runner=None) -> int:
     return 1 if _doctor.failed(checks) else 0
 
 
-def _cmd_update(args: argparse.Namespace, runner=None) -> int:
-    """`update`: the image, the database, the KEV copy and the index, as the MCP
-    tool runs them (`updating.run`); or, with --prune or --clear, tidy the cache."""
-    # deferred: startup; each command loads only what it runs.
-    from . import engine_host, updating
-
-    if getattr(args, "prune", False) or getattr(args, "clear", False):
-        # What `cache` did (D12): tidy the host cache, and fetch nothing.
-        return _print_cache(clear=args.clear, prune=args.prune)
-    path = getattr(args, "path", None)
-    updated = updating.run(print, runner or engine_host.for_scan(),
-                           build_index=args.build_index,
-                           if_stale=getattr(args, "if_stale", False),
-                           workspace=Path(path).resolve() if path else None)
-    return 0 if updated.ok else 1
-
-
 #: One command, one function (28.4.2): `main` was 292 lines of parsers and an
 #: `if args.command ==` chain, and the only way to find `doctor`'s behaviour was
 #: to read past `update`'s. A test holds this table to the parser's subcommands.
@@ -527,7 +401,7 @@ COMMANDS: dict[str, Any] = {
     "gate": _cmd_gate,
     "cache": _cmd_cache,
     "doctor": _cmd_doctor,
-    "update": _cmd_update,
+    "update": update,
     "scan": scan,
     "init": _cmd_init,
     "check": check,

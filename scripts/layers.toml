@@ -155,6 +155,7 @@ surfaces = [
     "valvur.commands._shared",
     "valvur.commands.check",
     "valvur.commands.scan",
+    "valvur.commands.update",
     "valvur.hook",
     "valvur.mcp",
     "valvur.mcp.handlers",
