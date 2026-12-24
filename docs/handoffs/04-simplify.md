@@ -83,3 +83,15 @@ Stale sentences found while this spec was written (2026-12-24). They are not thi
 ## Phase 2: a test depends only on what it makes, and says what it exercises
 
 2026-12-24. Commit `61dc292`. Gate `./scripts/verify.sh`: passed.
+
+## Phase 3, as built (2026-12-24)
+
+- **The table.** `settings.SETTINGS` holds one row for each of the 16 machine settings: key, variable, default, one line of meaning. Ten defaults are fixed strings. Six are worked out on the machine and carry a line saying how: the image, the cache's folder, the runtime, a scan's width, the update container's network, and the static mirror.
+- **One addition to D83a's row:** a `retired` flag, so that `RETIRED` is a view of the table as D83b asks. `default(key)` returns an empty string for a default the machine works out, so `get(key) or default(key)` is always a string.
+- **Five sources were written at their call sites** (Trivy's database, the index's repository, KEV, EPSS, OSV). They are now written in the table alone. The modules' constants (`egress.DEFAULT_DB_REPOSITORY`, `enrichment.KEV_URL`, `epss.URL`, `osv_offline.DEFAULT_URL`, `name_index.reader.DEFAULT_INDEX_REPOSITORY`) are views of it. A test reads every module's syntax tree and fails a second copy, or a read that falls back to anything but `settings.default`.
+- **One deferred import went:** `fetching` no longer imports `enrichment`; `tests/fixtures/deferred-imports.txt` lost that name.
+- **`valvur doctor --settings`** prints the report unchanged, then all 16 with the value in use and where it came from. `tests/fixtures/cli-help/doctor.txt` was re-recorded once: the flag in the usage line, and its entry.
+- **The guides.** `docs/CLI.md` has a generated table of all 16. `docs/AIR-GAPPED.md` keeps its 11 rows in order; each opens with the table's line and the guide's own text follows. The guide's text was cut where it repeated that line, and nothing else was dropped.
+- **`scripts/generate_docs.py --check` run by hand needs a package-name index in the cache**, as it did before this spec (its `protocol-paths` block asks an adapter for its command). The gate runs it as a test, which supplies one.
+- **Measured on the remote Linux arm64 machine, 2026-12-24, through `scripts/lane.sh run`, nothing pushed:** all eight checks of `verify.sh` passed in 203 s, **3,138 passed, 4 skipped, 141 deselected**; `generate_docs.py --check` ended 0; `valvur doctor --settings` ended 0 and listed 16 lines, two from variables and 14 from defaults.
+

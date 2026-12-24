@@ -115,26 +115,26 @@ It runs in three parts:
     - **Done when:** the check runs on the tree and passes; each use that stays is in `[[allowed]]` with its reason, and none of the uses 2.3 to 2.5 fixed is.
     - _Requirements: R4.5_
 
-- [ ] 3. Every machine setting is described once
+- [x] 3. Every machine setting is described once
   _Lane: host · Depends: 2_
-  - [ ] 3.1 Tracer: 1.7.0's defaults, pinned [auto]
+  - [x] 3.1 Tracer: 1.7.0's defaults, pinned [auto]
     - PIN `test_each_setting_falls_back_to_what_1_7_0_used` (S1): for each of the 16, with nothing set, the value the code uses, written out in the test from 1.7.0's call sites.
     - PIN `test_a_retired_variable_still_works_and_warns_once` (S1).
     - **Done when:** both pass on the unchanged code.
     - _Requirements: R1.2, R1.5_
-  - [ ] 3.2 The table holds the default and the meaning [auto]
+  - [x] 3.2 The table holds the default and the meaning [auto]
     - RED `test_every_setting_has_a_default_or_says_how_it_is_found` (S1).
     - RED `test_every_setting_says_what_it_does_in_one_line` (S1).
     - RED `test_no_module_states_a_default_of_its_own` (S1): each call site asks `settings.default`; a second literal of a default in `src/valvur` fails.
     - **Done when:** 3.1's tests pass unchanged.
     - _Requirements: R1.1, R1.2_
-  - [ ] 3.3 `valvur doctor --settings` [auto]
+  - [x] 3.3 `valvur doctor --settings` [auto]
     - RED `test_doctor_settings_lists_all_sixteen_with_value_and_source` (S3): one from a variable, one from the file, the rest `default`.
     - RED `test_doctor_without_the_flag_prints_what_it_printed` (S3).
     - Re-record `tests/fixtures/cli-help/doctor.txt` once; the difference is the flag in the usage line and its one entry, and nothing else.
     - **Done when:** the golden test passes with that one file changed.
     - _Requirements: R1.3, R3.1_
-  - [ ] 3.4 The guides' tables are generated [auto]
+  - [x] 3.4 The guides' tables are generated [auto]
     - RED `test_the_cli_guide_lists_all_sixteen_settings` (S2).
     - RED `test_the_air_gapped_table_names_what_it_named_with_its_own_text` (S2): the same 11 rows, the guide's longer text kept beside the table's line.
     - **Done when:** `scripts/generate_docs.py --check` passes.
