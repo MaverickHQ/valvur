@@ -1,0 +1,240 @@
+# Tasks: Phase 4, simplify
+
+**Grilled 2026-12-24:** the owner settled the thirteen items in `requirements.md` §Open decisions that day. `design.md` §Seams under test is proposed, for the owner's word before the build. **Reviewed 2026-12-24** by fresh-eyes (agent), twice: the requirements (19 findings), then the whole plan (NOT READY, 27 findings, 11 blocking); the fetch's interface, the layers, `checked`, the cache's rows, the command's interface, the order of the lanes and the wording were reworked, and the private tooling was taken out.
+
+**How to run:** in session, on `build/04-simplify`, which stands on `main` at `986769f` (1.7.0) and `893e7ed`. The gate is `./scripts/verify.sh` with the build's own tools and cache (`docs/handoffs/04-simplify.md`); from group 1 it is started by `scripts/lane.sh gate`.
+
+It runs in three parts:
+- **Part A, in the tree, no owner step** (groups 0 to 5): the hook and the lane, the tests, the settings, the datasets, the commands.
+- **Part B, with the owner** (group 6): starts after the owner's `[approval]` of the workflows' diff at 6.2.
+- **Part C, the image lane and the guard** (groups 7 and 8): measured on Linux, and the release gate's evidence. Group 8 needs 1.7.0 published.
+
+**Conventions:**
+- **Slices:** each RED line is one red-to-green cycle at the seam it names (S1 to S16 in `design.md`), and one commit with a Conventional Commits subject. A line that begins *PIN* is a characterisation test: it is written first and passes on the unchanged code, and the refactor after it leaves it unchanged.
+- **Phase commits:** each group closes with `04: phase <n>: <title>`, which the hook accepts from group 1 on.
+- **Fakes** stand only at boundaries: the container runtime, the network (`tests/fake_registry.py`, a loopback server), `gh`, the remote runner.
+- **Expected values** come from 1.7.0's output, recorded before the code moves, and from `requirements.md`'s numbers. Never from the code after the change.
+- **Where heavy work runs:** the unit gate and every container run go through `scripts/lane.sh`. On the developer's machine they run only when the owner has said it is free; a session does not judge that for itself.
+
+**Rules for this phase:**
+- Nothing a scan reports changes. A slice that moves a Fingerprint, a tier, a Status or a byte of `--help` outside Requirement 8.6's list is wrong: stop and undo it.
+- No workflow file is edited before the owner has approved the diff (6.2). `.github/image-accepted.yaml` is never edited by a session.
+- Nothing in a file or a commit message names a machine, an account or a path outside the tree (Requirement 7.4). The search of 5.5 runs before the first push.
+- No push to `main`, no tag, no approval at the brake: those are the owner's.
+
+- [ ] 0. Preflight
+  _Lane: foundation_
+  - [ ] 0.1 The facts this spec rests on still hold [auto]
+    - Re-read, and stop with a note in the hand-off if one has moved: `settings.ENVIRONMENT` has 16 keys; `datasets.ALL` has six rows and `Dataset` already has a field named `checked`; `cache.inventory()` lists the database, the index, KEV, EPSS and `reuse`; `cli.py`'s five wrappers have no caller in `src/`; `cli.main` passes a `runner` to each handler; `ci.yml:194` and `release.yml:611-612` spell the container suites' `pytest` lines; `docs/CLI.md` says nine and eight.
+    - Is 1.7.0 published: the wheel on PyPI and the image in the registry. If not, say so in the hand-off: groups 1 to 7 go on, 0.2's capture is taken from a wheel built from tag `v1.7.0`, and group 8 waits.
+    - **Done when:** the hand-off's phase 0 record lists each fact with the line it was read at and the date, and says whether 1.7.0 is published.
+    - _Requirements: R5.3, R8.7_
+  - [ ] 0.2 The base's count, and 1.7.0's help [auto]
+    - Record the unit gate's passing count on the branch's base, with the commit and the machine.
+    - RED `test_init_help_is_what_1_7_0_printed` (S6): `tests/fixtures/cli-help/init.txt`, captured from 1.7.0 in a temporary environment, and `init` added to the golden test's `COMMANDS`.
+    - **Done when:** the count is in the hand-off, and the golden test holds 13 files and passes.
+    - _Requirements: R5.3, R3.1_
+
+- [ ] 1. The commit hook, and the gate's lane
+  _Lane: foundation · Depends: 0_
+  - [ ] 1.1 The hook accepts a phase subject and still refuses a bare one [auto]
+    - RED `test_a_phase_subject_passes_the_hook` (S12): `04: phase 1: the hook` exits 0.
+    - RED `test_a_subject_with_no_type_is_still_refused` (S12): `update things` and `4: phase 1: x` exit 1; `feat(r1.1): x` exits 0.
+    - **Done when:** both pass.
+    - _Requirements: R11.1, R11.2_
+  - [ ] 1.2 `scripts/lane.sh gate` and `run` [auto]
+    - RED `test_with_no_runner_set_the_lane_runs_here_and_says_so` (S14).
+    - RED `test_gate_sends_the_base_commit_and_one_patch_and_pushes_nothing` (S14): with a recording runner, an unpushed head and an uncommitted change both travel; no `git push` is made.
+    - RED `test_a_large_patch_travels_in_pieces` (S14).
+    - RED `test_gate_runs_verify_sh_itself` (S14): the remote command names `scripts/verify.sh` and no list of its steps.
+    - RED `test_the_script_names_no_machine_account_or_outside_path` (S14).
+    - **Done when:** `scripts/lane.sh gate` prints the gate's own last line for this branch from a remote machine, with nothing pushed; this group's phase commit is made with the new subject.
+    - _Requirements: R7.1, R7.3, R7.4_
+
+- [ ] 2. A test depends only on what it makes, and says what it exercises
+  _Lane: tests · Depends: 1_
+  - [ ] 2.1 Tracer: one file in one suite, checked [auto]
+    - RED `test_a_file_in_no_suite_fails_and_is_named` (S7): on a temporary `tests/` with one unlisted `test_x.py`, `check_tests.py` exits 1 and prints its name.
+    - RED `test_a_file_in_two_suites_fails_and_is_named` (S7).
+    - RED `test_asking_for_one_suite_runs_only_its_files` (S7): a collection run with `-m pipeline` on the temporary tree holds that suite's tests and no other.
+    - **Done when:** `tests/suites.toml` exists with the three lists, `conftest.py` marks from it, and `pyproject.toml` declares the three markers.
+    - _Requirements: R5.1, R5.2, R5.4_
+  - [ ] 2.2 Every test file is given its suite [auto]
+    - Assign each of the 351 files: `product` when its failure means valvur's code is wrong; `pipeline` for workflows, repository scripts and the image's inputs; `documents` for the README, the guides, the specs and the changelog.
+    - RED `test_every_test_file_here_is_in_exactly_one_suite` (S7), on the real tree.
+    - RED `test_the_gate_runs_the_test_check` (S7): `verify.sh` names the step.
+    - **Done when:** `check_tests.py` exits 0 on the tree, `verify.sh` runs all three suites, and the passing count is no lower than 0.2's.
+    - _Requirements: R5.1, R5.3_
+  - [ ] 2.3 Untracked files change no result [auto]
+    - RED `test_the_unit_suite_ignores_untracked_files` (S8): with an untracked folder under each of `docs/`, `tests/` and `.github/`, the tests that read those folders give the result they give without them. `test_documents.py`, `test_image_gate.py:132` and `test_no_moving_target.py:50` read git's list. An untracked `tests/test_*.py` is the stated exception.
+    - **Done when:** the test passes, and a folder under `docs/` that git ignores no longer has to ignore itself for the suite to pass.
+    - _Requirements: R4.1_
+  - [ ] 2.4 Git is given a clean configuration [auto]
+    - RED `test_a_hostile_git_configuration_changes_no_result` (S8): under a global configuration that signs commits, names the default branch `trunk` and sets `core.hooksPath`, a sample of the 22 files that run `git` passes as before.
+    - **Done when:** the autouse fixture is in `conftest.py`, and the unit gate passes with `GIT_CONFIG_GLOBAL` pointed at that file from outside.
+    - _Requirements: R4.2_
+  - [ ] 2.5 The program beside the interpreter, and containers by name [auto]
+    - RED `test_the_helper_gives_the_valvur_beside_the_interpreter` (S8); the tests that start `valvur` as a program use it.
+    - RED `test_the_container_tests_count_only_what_they_made` (S9): `test_constraints_interruption.py:141` and `test_two_scan_containers.py:28` filter by the name of the container the test started; `test_snapshot.py:133` filters the volume by that container's own name, since the volume carries no label.
+    - **Done when:** the container suites pass on Linux, through `scripts/lane.sh run`, while a second scan of another Workspace runs there.
+    - _Requirements: R4.3, R4.4_
+  - [ ] 2.6 The three calls a test may not make [auto]
+    - RED `test_reading_the_whole_temporary_folder_is_refused` (S7).
+    - RED `test_listing_every_container_or_volume_is_refused` (S7): an argument list for `ps` or `volume ls` with no `--filter`, or with a filter whose value is a string literal (`name=valvur-`, `name=-snapshot`): the value must hold a name the test made.
+    - RED `test_walking_a_folder_of_the_repository_is_refused` (S7): `iterdir`, `glob`, `rglob` on a path built from the repository's root.
+    - RED `test_starting_a_bare_valvur_is_refused` (S7).
+    - RED `test_an_exception_needs_its_reason` (S7): an `[[allowed]]` entry with no `reason` fails.
+    - **Done when:** the check runs on the tree and passes; each use that stays is in `[[allowed]]` with its reason, and none of the uses 2.3 to 2.5 fixed is.
+    - _Requirements: R4.5_
+
+- [ ] 3. Every machine setting is described once
+  _Lane: host · Depends: 2_
+  - [ ] 3.1 Tracer: 1.7.0's defaults, pinned [auto]
+    - PIN `test_each_setting_falls_back_to_what_1_7_0_used` (S1): for each of the 16, with nothing set, the value the code uses, written out in the test from 1.7.0's call sites.
+    - PIN `test_a_retired_variable_still_works_and_warns_once` (S1).
+    - **Done when:** both pass on the unchanged code.
+    - _Requirements: R1.2, R1.5_
+  - [ ] 3.2 The table holds the default and the meaning [auto]
+    - RED `test_every_setting_has_a_default_or_says_how_it_is_found` (S1).
+    - RED `test_every_setting_says_what_it_does_in_one_line` (S1).
+    - RED `test_no_module_states_a_default_of_its_own` (S1): each call site asks `settings.default`; a second literal of a default in `src/valvur` fails.
+    - **Done when:** 3.1's tests pass unchanged.
+    - _Requirements: R1.1, R1.2_
+  - [ ] 3.3 `valvur doctor --settings` [auto]
+    - RED `test_doctor_settings_lists_all_sixteen_with_value_and_source` (S3): one from a variable, one from the file, the rest `default`.
+    - RED `test_doctor_without_the_flag_prints_what_it_printed` (S3).
+    - Re-record `tests/fixtures/cli-help/doctor.txt` once; the difference is the one entry.
+    - **Done when:** the golden test passes with that one file changed.
+    - _Requirements: R1.3, R3.1_
+  - [ ] 3.4 The guides' tables are generated [auto]
+    - RED `test_the_cli_guide_lists_all_sixteen_settings` (S2).
+    - RED `test_the_air_gapped_table_names_what_it_named_with_its_own_text` (S2): the same 11 rows, the guide's longer text kept beside the table's line.
+    - **Done when:** `scripts/generate_docs.py --check` passes.
+    - _Requirements: R1.4_
+
+- [ ] 4. Each dataset is described once
+  _Lane: host · Depends: 3_
+  - [ ] 4.1 Tracer: today's fetches, differences and records, pinned [auto]
+    - PIN `test_a_scan_and_an_update_ask_the_same_source_for_each_dataset` (S4): the requests each makes of the fake registry and the loopback server, recorded; and, for each dataset, whether the two already share the function underneath.
+    - PIN, one test for each difference D83d lists (S4): `update` alone builds; a refused signature stops a scan and is reported by `update`; a scan asks for sizes first; the two orders; `update`'s early return when the database fails; `update`'s one lock for the index and the malicious list; what each fetches when absent, stale, and with `fetch = never` or `--if-stale`.
+    - PIN `test_each_fetch_record_has_the_fields_1_7_0_writes` (S4): `what`, `source`, `size_mb` (null for KEV and the malicious list), `seconds`; `signature` on the index's; OSV's, one per ecosystem.
+    - PIN `test_whatever_reads_run_json_passes_over_a_field_it_does_not_know` (S4).
+    - **Done when:** all pass on the unchanged code, and the hand-off lists which datasets share a function today.
+    - _Requirements: R2.2, R2.3, R2.7_
+  - [ ] 4.2 The cache names each place; the table names each source [auto]
+    - RED `test_places_fetches_and_datasets_have_the_same_six_keys` (S15).
+    - RED `test_every_dataset_names_its_source_and_its_place` (S15).
+    - **Done when:** `cache`'s own functions read `PLACES`, the layers check passes, and 4.1's tests pass unchanged.
+    - _Requirements: R2.1_
+  - [ ] 4.3 One function per dataset, under both orchestrations [auto]
+    - One slice per dataset that 4.1 found with two functions; none for a dataset that already has one.
+    - RED `test_there_is_one_fetch_for_each_dataset_and_both_callers_use_it` (S4).
+    - **Done when:** `ensure_data` and `updating.run` reach each dataset through `FETCH`, and every PIN of 4.1 passes unchanged.
+    - _Requirements: R2.2, R2.3_
+  - [ ] 4.4 `update` reports a refused signature on the malicious list [auto]
+    - RED `test_update_reports_a_refused_malicious_signature_and_ends_not_ok` (S4): with that list alone due.
+    - **Done when:** it passes, and the PIN for the index's refusal is unchanged.
+    - _Requirements: R2.8_
+  - [ ] 4.5 Every record says which checks were made [auto]
+    - PIN, one test per dataset and source (S4, S13): what the code checks today on each path (the published source, a registry mirror, a static mirror, a mirror over `http://`), recorded as words from `datasets.CHECKS`.
+    - RED `test_every_fetch_record_carries_the_checks_its_fetch_made` (S4): all six, and the image's.
+    - RED `test_a_static_mirror_of_the_index_does_not_say_signature` (S13).
+    - RED `test_a_mirror_over_plain_http_does_not_say_tls` (S13).
+    - RED `test_osvs_record_is_made_in_fetching_from_what_osv_offline_returns` (S4).
+    - **Done when:** 4.1's record test passes unchanged, the layers check passes, and the table of dataset by source is in the hand-off.
+    - _Requirements: R2.6, R2.7, R2.9_
+  - [ ] 4.6 The cache lists and clears every dataset [auto]
+    - RED `test_the_listing_has_a_row_for_osvs_databases_and_keeps_reuses` (S5): `tests/test_gate_cache.py`'s list gains `osv` and loses none.
+    - RED `test_an_absent_osv_row_says_when_it_is_fetched` (S5): no `KeyError` from `fetch_note`.
+    - RED `test_osvs_row_gives_the_oldest_ecosystems_age_and_how_many_are_held` (S5).
+    - RED `test_the_total_counts_the_malicious_list_once` (S5).
+    - RED `test_clearing_leaves_no_dataset_behind_and_still_clears_reuse` (S5).
+    - **Done when:** the five pass through `cli.main`, and `doctor`'s cache line shows the new total.
+    - _Requirements: R2.4, R2.5_
+  - [ ] 4.7 What a static mirror is checked against, recorded, then said [auto]
+    - PIN `test_what_a_static_mirror_of_the_index_is_checked_for` (S13): altered at the same length, cut to just under the minimum count, cut but still over it, out of order: each accepted or refused, with the reason.
+    - PIN `test_what_a_static_mirror_of_the_malicious_list_is_checked_for` (S13): the same four.
+    - RED `test_the_guide_names_those_checks_and_no_other` (S2): the sentence at `docs/AIR-GAPPED.md:85`, and 4.5's table beside it.
+    - **Done when:** the sentence matches the eight results; if no digest is compared, the hand-off's *For 05* section carries the digest check as a requirement of 05's brief.
+    - _Requirements: R9.1, R9.2, R9.3_
+
+- [ ] 5. A command is one module
+  _Lane: host · Depends: 4_
+  - [ ] 5.1 Tracer: one command moved, help unchanged [auto]
+    - Restate `tests/test_cli_commands.py`'s check on handlers' names: every printed name in `COMMANDS` maps to a module with `register` and `run(args, runner=None)`.
+    - RED `test_every_command_is_registered_from_its_own_module` (S6): fails for all but the one moved (`check`, the smallest).
+    - RED `test_no_command_imports_the_entry_module` (S6).
+    - **Done when:** `check` is `commands/check.py`, a test that injects a runner through `cli.main` still passes, the layers' file lists the new modules, and the golden test passes untouched.
+    - _Requirements: R3.1, R3.2_
+  - [ ] 5.2 The other nine [auto]
+    - One slice per module, in `--help`'s order: `scan`, `update`, `read`, `doctor`, `gate`, `suppress`, `init`, `cache`, `mcp`; what two of them share goes to `commands/_shared.py`. After each: the golden test, and `test_cli_commands.py`.
+    - RED `test_the_entry_module_holds_the_table_and_no_commands_logic` (S6): `cli.py` defines no `_cmd_*`, and builds one parser, once.
+    - **Done when:** 5.1's tests pass for all ten, and the layers check passes.
+    - _Requirements: R3.1, R3.2_
+  - [ ] 5.3 The five wrappers go [auto]
+    - RED `test_cli_holds_no_function_that_nothing_in_the_package_calls` (S6).
+    - Move each test that called one to the function it wrapped; name in the hand-off any test whose only subject was the wrapper.
+    - **Done when:** the five names appear nowhere in `src/` or `tests/`, and the passing count is recorded against 0.2's with each deleted test named.
+    - _Requirements: R3.3_
+  - [ ] 5.4 The guide states one number of commands [auto]
+    - RED `test_the_cli_guide_counts_the_commands_once_from_the_table` (S2).
+    - **Done when:** `docs/CLI.md` has no hand-written count, and `generate_docs.py --check` passes.
+    - _Requirements: R3.4_
+  - [ ] 5.5 Search, then push the branch and open the pull request [auto]
+    - Search every file the branch adds or changes, and every commit message on it, for a machine's name, an account, a private repository's name and a path outside the tree. Any hit stops the push until the text is changed and, for a commit message, the commit remade.
+    - Push `build/04-simplify`; open the pull request against `main`; wait for the required checks.
+    - **Done when:** the search's empty result is in the hand-off, and every required check has passed on the branch's head.
+    - _Requirements: R7.4, R5.3_
+
+- [ ] 6. CI and the release run the container suites one way
+  _Lane: pipeline · Depends: 5_
+  - [ ] 6.1 The script [auto]
+    - RED `test_the_script_runs_the_constraints_then_the_rest_once_each` (S10): with a recording interpreter, three runs at most, and no constraint file named in the second.
+    - RED `test_timing_runs_only_when_asked` (S10).
+    - RED `test_the_interpreters_folder_is_never_put_on_the_path` (S10).
+    - **Done when:** `scripts/container_suites.sh` passes the three, and says in a comment why the release does not run the timing tests.
+    - _Requirements: R6.1, R6.2, R6.3_
+  - [ ] 6.2 The owner reads the workflows' diff [approval]
+    - Prepare, uncommitted, one diff: `ci.yml`'s end-to-end job calls the script with `--timing`; `release.yml`'s artifact job calls it; the attaching and attesting of the VEX and SBOMs by `promote`, as phase 52's R52.3 in `signal-and-adoption` lists its behaviours and records the signer decided on 2026-11-24; line 157 without the base image's name. Show it. If that task needs `.github/image-accepted.yaml` changed, write the change out for the owner to make.
+    - **Done when:** the owner has approved the diff in words. Checks R6.4, R10.1, R10.2, R10.4.
+    - _Requirements: R6.4, R10.1, R10.2, R10.4_
+  - [ ] 6.3 The approved diff, committed with its tests [auto]
+    - RED `test_ci_starts_the_container_suites_through_the_script` (S11): no `pytest` line of its own for those suites; the tests that pin the old line (`test_timing_marked.py:77`, `test_ci_verdict.py:164`) move with it.
+    - RED `test_the_release_starts_the_container_suites_through_the_script` (S11): no `--timing`; nothing but the interpreter and the image differs from CI's call.
+    - RED `test_line_157s_entry_is_gone_from_the_moving_target_list` (S11).
+    - The tests of phase 52's R52.3, as `signal-and-adoption/tasks.md` names them.
+    - **Done when:** the unit gate passes, the committed diff is byte for byte the one approved, and the pull request's end-to-end jobs pass on both architectures.
+    - _Requirements: R6.1, R6.2, R6.3, R10.1, R10.3_
+  - [ ] 6.4 The rehearsal [auto]
+    - `gh workflow run release.yml --ref build/04-simplify`; watch it to the brake; cancel it there.
+    - **Done when:** every job before `promote` has passed on both architectures; phase 52's R52.3 is marked done in `signal-and-adoption/tasks.md` with the run named.
+    - _Requirements: R6.5, R10.5_
+
+- [ ] 7. The image lane
+  _Lane: pipeline · Depends: 6_
+  - [ ] 7.1 `scripts/lane.sh image` [auto]
+    - RED `test_image_runs_its_five_steps_in_order_and_prints_a_line_for_each` (S14): refresh the data, build, the image gate, the scan of valvur by itself, the container suites through 6.1's script.
+    - RED `test_a_failed_step_is_named_and_the_later_ones_still_report` (S14).
+    - **Done when:** it has run once on Linux for this branch, and the five lines are in the hand-off.
+    - _Requirements: R7.2, R7.3_
+
+- [ ] 8. Nothing a scan reports has changed
+  _Lane: pipeline · Depends: 7_
+  - [ ] 8.1 The comparison script [auto]
+    - RED `test_a_fingerprint_missing_from_one_side_is_reported` (S16).
+    - RED `test_a_tier_that_differs_is_reported` (S16).
+    - RED `test_a_status_that_differs_is_reported` (S16).
+    - RED `test_two_identical_results_pass_with_a_line_for_each_workspace` (S16).
+    - RED `test_an_unpublished_release_ends_with_what_it_waits_for` (S16).
+    - **Done when:** `scripts/same_findings.py` passes the five.
+    - _Requirements: R8.3, R8.7_
+  - [ ] 8.2 The measurements, on Linux [wait]
+    - Waits for: 1.7.0 published (0.1). Then, through `scripts/lane.sh run`: `scripts/eval.py --compare tests/eval/baseline.json --exact`; `scripts/same_output.py` between the published 1.7.0 image and the head's; `scripts/same_findings.py --released 1.7.0` over the acceptance set's Workspaces.
+    - **Done when:** all three end 0, and each one's last line is in the hand-off with the date and the commit.
+    - _Requirements: R8.1, R8.2, R8.3, R8.7_
+  - [ ] 8.3 The acceptance set, the contracts and the list of changes [auto]
+    - `gh workflow run acceptance.yml --ref build/04-simplify`, and its result.
+    - `git diff 986769f -- tests/eval/baseline.json docs/PROTOCOL.md tests/test_contract.py tests/test_reply_schema.py`: empty, and its output in the hand-off.
+    - Write Requirement 8.6's six changes into the hand-off, each with the test that holds it, and into `CHANGELOG.md`'s *Unreleased*.
+    - **Done when:** the acceptance run has passed; the diff is empty; a reader of the hand-off can find each of the six.
+    - _Requirements: R8.4, R8.5, R8.6_
