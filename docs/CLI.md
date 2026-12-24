@@ -115,7 +115,31 @@ Machine settings are `~/.config/valvur/config.toml` (under `$XDG_CONFIG_HOME` wh
 is set): the runtime, the image, the cache, `jobs`, `fetch = "never"` for a machine
 that must not fetch, and the mirrors. An environment variable overrides each for a CI
 job or a one-off command, `VALVUR_CACHE` or `VALVUR_FETCH` say, and `valvur doctor`
-says which value came from where.
+says which value came from where. `valvur doctor --settings` lists every one with the
+value in use. Each setting, and what it falls back to:
+
+<!-- generated: settings-all -->
+
+| key | variable | default | what it does |
+|---|---|---|---|
+| `image` | `VALVUR_IMAGE` | `ghcr.io/maverickhq/valvur` at this version's tag | The image a scan runs in, from any registry. |
+| `cache` | `VALVUR_CACHE` | `$XDG_CACHE_HOME`, or `~/.cache` | The folder whose `valvur` folder is the host cache. |
+| `runtime` | `VALVUR_RUNTIME` | the first of `docker`, `podman` and `nerdctl` found | The container runtime, by name or by path. |
+| `debug` | `VALVUR_DEBUG` | `0` | `1` echoes every container command to stderr as it runs. |
+| `fetch` | `VALVUR_FETCH` | `auto` | `never` stops every fetch a scan would make on its own; `valvur update` still fetches. |
+| `db_repository` | `VALVUR_DB_REPOSITORY` | `mirror.gcr.io/aquasec/trivy-db:2` | The OCI repository Trivy fetches its database from. |
+| `db_insecure` | `VALVUR_DB_INSECURE` | `0` | `1` allows plain HTTP, or a certificate the container does not trust, there. |
+| `index_repository` | `VALVUR_INDEX_REPOSITORY` | `ghcr.io/maverickhq/valvur-index:latest` | The OCI repository the package-name index and the malicious list are pulled from. |
+| `index_insecure` | `VALVUR_INDEX_INSECURE` | `0` | `1` allows plain HTTP, or an untrusted certificate, for that repository. |
+| `name_index_url` | `VALVUR_NAME_INDEX_URL` | not set: the repository is the source | A URL the index's and the malicious list's files are served under; it wins over the repository. |
+| `kev_url` | `VALVUR_KEV_URL` | `https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json` | A URL for the CISA KEV catalog's JSON. |
+| `epss_url` | `VALVUR_EPSS_URL` | `https://epss.cyentia.com/epss_scores-current.csv.gz` | A URL for FIRST's daily EPSS file, served verbatim. |
+| `osv_url` | `VALVUR_OSV_URL` | `https://osv-vulnerabilities.storage.googleapis.com` | A URL under which OSV's databases are served as `<ecosystem>/all.zip`. |
+| `jobs` | `VALVUR_JOBS`, retired to the file | every Scanner of the scan at once | How many Scanners run at once. |
+| `container_network` | `VALVUR_CONTAINER_NETWORK`, retired to the file | none: the runtime's default network | The container network the update container joins; never a scan container's. |
+| `selinux_relabel` | `VALVUR_SELINUX_RELABEL`, retired to the file | `0` | Does nothing since the source is never mounted; kept so a file that sets it still reads. |
+
+<!-- /generated -->
 
 `valvur doctor` says what is cached, how old and how large; `valvur update --prune`
 removes only what is superseded, listing each first, and `valvur update --clear`

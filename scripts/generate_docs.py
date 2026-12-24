@@ -213,69 +213,79 @@ def protocol_labels() -> str:
     ))
 
 
-#: The settings a mirror needs, in the order AIR-GAPPED.md gives them, and what each
-#: does; each variable is `settings.ENVIRONMENT`'s, `=1` after a switch.
+#: The settings a mirror needs, in the order AIR-GAPPED.md gives them, and what the guide
+#: adds to the one line `settings.SETTINGS` holds for each (04, Requirement 1.4).
+#: `{default}` is the setting's default, from the table.
 MIRROR_SETTINGS: dict[str, str] = {
-    'db_repository': (
-        'The OCI repository Trivy fetches its database from.'),
+    'db_repository': '',
     'db_insecure': (
-        'Allows plain HTTP, or a certificate the container does not trust. Trivy assumes TLS '
-        'for any registry that is not `localhost` or a private-range IP literal; without this '
-        'an internal mirror on HTTP fails with *"server gave HTTP response to HTTPS client"*. '
-        'Found by the first real test, not by reading the docs.'),
+        'Trivy assumes TLS for any registry that is not `localhost` or a private-range IP '
+        'literal; without this an internal mirror on HTTP fails with *"server gave HTTP '
+        'response to HTTPS client"*. Found by the first real test, not by reading the docs.'),
     'index_repository': (
-        'The OCI repository the package-name index is pulled from, `host/name[:tag]`. Default '
-        '`ghcr.io/maverickhq/valvur-index:latest`. Set explicitly, it is the only source '
-        'tried: a mirror that fails is reported, not worked around by walking the registries. '
-        "The known-malicious list is pulled from the same repository's `malicious` tag."),
+        'Written `host/name[:tag]`; the default is `{default}`. Set explicitly, it is the '
+        'only source tried: a mirror that fails is reported, not worked around by walking '
+        'the registries. The malicious list is the same repository\'s `malicious` tag.'),
     'index_insecure': (
-        'Plain HTTP, or an untrusted certificate, for that repository. The shim pulls the '
-        "index itself, no container involved, so this is the shim's own switch, not Trivy's."),
+        "The shim pulls the index itself, no container involved, so this is the shim's own "
+        "switch, not Trivy's."),
     'name_index_url': (
-        "A URL under which the index's files, `pypi.txt`, `npm.txt`, `rubygems.txt`, "
-        '`packagist.txt`, `crates.txt` and `metadata.json`, are served verbatim, and the '
-        "known-malicious list's under `malicious/`, as `valvur update` leaves them in the "
-        'cache. Wins over the repository when both are set.'),
+        'The files are `pypi.txt`, `npm.txt`, `rubygems.txt`, `packagist.txt`, `crates.txt` '
+        "and `metadata.json`, served verbatim, and the malicious list's under `malicious/`, "
+        'as `valvur update` leaves them in the cache.'),
     'kev_url': (
-        'A URL for the CISA KEV catalog JSON. Without it, an air-gapped `valvur update` tries '
-        'cisa.gov, fails softly, and keeps the snapshot shipped in the image.'),
+        'Without it, an air-gapped `valvur update` tries cisa.gov, fails softly, and keeps '
+        'the snapshot shipped in the image.'),
     'epss_url': (
-        "A URL for FIRST's daily EPSS file, `epss_scores-current.csv.gz`, served verbatim. "
-        'Without it, an air-gapped `valvur update` tries epss.cyentia.com, fails softly, and '
-        'findings rank without EPSS.'),
+        'The file is `epss_scores-current.csv.gz`. Without it, an air-gapped `valvur update` '
+        'tries epss.cyentia.com, fails softly, and findings rank without EPSS.'),
     'osv_url': (
-        "A URL under which OSV's databases are served as `<ecosystem>/all.zip`, OSV's own "
-        'layout. The shim fetches them itself.'),
+        "That is OSV's own layout. The shim fetches them itself."),
     'image': (
-        'The image, from any registry: a mirror of `ghcr.io/maverickhq/valvur`.'),
+        'Here, a mirror of `ghcr.io/maverickhq/valvur`.'),
     'fetch': (
-        '`never` stops every fetch a scan would make on its own (ADR-0025); `valvur update` '
-        'and the `update` tool still fetch from the mirrors when asked.'),
+        'That is ADR-0025; the `update` tool fetches from the mirrors when asked, as the '
+        'command does.'),
     'container_network': (
-        'The container network the **update** container joins, when the mirror registry lives '
-        'on a named one. Never applied to a scan container: `--network=none` is not '
-        'negotiable. The variable still works through 1.x, and says so once.'),
+        'For a mirror registry that lives on a named network. On a scan container '
+        '`--network=none` is not negotiable. The variable still works through 1.x, and says '
+        'so once.'),
 }
 SWITCHES = frozenset({'db_insecure', 'index_insecure'})
 
 
+def _variable(row, *, switch: bool = False) -> str:
+    return (f"`{row.variable}{'=1' if switch else ''}`"
+            + (", retired to the file" if row.retired else ""))
+
+
 def settings_table() -> str:
-    """The settings a mirror needs, each with its variable, from `settings.ENVIRONMENT`;
-    a mirror setting the code adds and this does not describe is refused."""
+    """The settings a mirror needs: each row is the table's own line for the setting,
+    then what the guide adds. A mirror setting the code adds and this does not describe
+    is refused."""
     from valvur import settings
 
-    unknown = sorted(set(MIRROR_SETTINGS) - set(settings.ENVIRONMENT))
-    mirrors = {k for k in settings.ENVIRONMENT if k.endswith(("_url", "_repository", "_insecure"))}
+    rows = {row.key: row for row in settings.SETTINGS}
+    unknown = sorted(set(MIRROR_SETTINGS) - set(rows))
+    mirrors = {k for k in rows if k.endswith(("_url", "_repository", "_insecure"))}
     missing = sorted(mirrors - set(MIRROR_SETTINGS))
     if unknown or missing:
         raise SystemExit(f"MIRROR_SETTINGS: no such setting {unknown}; undescribed {missing}")
+    return _table(("key", "variable", "what it does"), (
+        (f"`{key}`", _variable(rows[key], switch=key in SWITCHES),
+         f"{rows[key].meaning} {more.format(default=rows[key].default)}".strip())
+        for key, more in MIRROR_SETTINGS.items()))
 
-    def variable(key: str) -> str:
-        name = settings.ENVIRONMENT[key] + ("=1" if key in SWITCHES else "")
-        return f"`{name}`" + (", retired to the file" if key in settings.RETIRED else "")
 
-    return _table(("key", "variable", "what it does"),
-                  ((f"`{key}`", variable(key), text) for key, text in MIRROR_SETTINGS.items()))
+def settings_all() -> str:
+    """Every machine setting, from `settings.SETTINGS`: its variable, what it falls back
+    to, or how the machine finds that, and what it does."""
+    from valvur import settings
+
+    return _table(("key", "variable", "default", "what it does"), (
+        (f"`{row.key}`", _variable(row),
+         f"`{row.default}`" if row.default is not None else row.default_note, row.meaning)
+        for row in settings.SETTINGS))
 
 
 def _identifier_cells(entry, known) -> tuple[str, str]:
@@ -348,6 +358,7 @@ BLOCKS: dict[str, Callable[[], str]] = {
     "protocol-binaries": protocol_binaries,
     "protocol-labels": protocol_labels,
     "settings": settings_table,
+    "settings-all": settings_all,
 }
 FILES: tuple[Path, ...] = (
     REPO / "README.md",

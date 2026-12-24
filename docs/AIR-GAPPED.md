@@ -97,16 +97,16 @@ says which value came from where.
 | key | variable | what it does |
 |---|---|---|
 | `db_repository` | `VALVUR_DB_REPOSITORY` | The OCI repository Trivy fetches its database from. |
-| `db_insecure` | `VALVUR_DB_INSECURE=1` | Allows plain HTTP, or a certificate the container does not trust. Trivy assumes TLS for any registry that is not `localhost` or a private-range IP literal; without this an internal mirror on HTTP fails with *"server gave HTTP response to HTTPS client"*. Found by the first real test, not by reading the docs. |
-| `index_repository` | `VALVUR_INDEX_REPOSITORY` | The OCI repository the package-name index is pulled from, `host/name[:tag]`. Default `ghcr.io/maverickhq/valvur-index:latest`. Set explicitly, it is the only source tried: a mirror that fails is reported, not worked around by walking the registries. The known-malicious list is pulled from the same repository's `malicious` tag. |
-| `index_insecure` | `VALVUR_INDEX_INSECURE=1` | Plain HTTP, or an untrusted certificate, for that repository. The shim pulls the index itself, no container involved, so this is the shim's own switch, not Trivy's. |
-| `name_index_url` | `VALVUR_NAME_INDEX_URL` | A URL under which the index's files, `pypi.txt`, `npm.txt`, `rubygems.txt`, `packagist.txt`, `crates.txt` and `metadata.json`, are served verbatim, and the known-malicious list's under `malicious/`, as `valvur update` leaves them in the cache. Wins over the repository when both are set. |
-| `kev_url` | `VALVUR_KEV_URL` | A URL for the CISA KEV catalog JSON. Without it, an air-gapped `valvur update` tries cisa.gov, fails softly, and keeps the snapshot shipped in the image. |
-| `epss_url` | `VALVUR_EPSS_URL` | A URL for FIRST's daily EPSS file, `epss_scores-current.csv.gz`, served verbatim. Without it, an air-gapped `valvur update` tries epss.cyentia.com, fails softly, and findings rank without EPSS. |
-| `osv_url` | `VALVUR_OSV_URL` | A URL under which OSV's databases are served as `<ecosystem>/all.zip`, OSV's own layout. The shim fetches them itself. |
-| `image` | `VALVUR_IMAGE` | The image, from any registry: a mirror of `ghcr.io/maverickhq/valvur`. |
-| `fetch` | `VALVUR_FETCH` | `never` stops every fetch a scan would make on its own (ADR-0025); `valvur update` and the `update` tool still fetch from the mirrors when asked. |
-| `container_network` | `VALVUR_CONTAINER_NETWORK`, retired to the file | The container network the **update** container joins, when the mirror registry lives on a named one. Never applied to a scan container: `--network=none` is not negotiable. The variable still works through 1.x, and says so once. |
+| `db_insecure` | `VALVUR_DB_INSECURE=1` | `1` allows plain HTTP, or a certificate the container does not trust, there. Trivy assumes TLS for any registry that is not `localhost` or a private-range IP literal; without this an internal mirror on HTTP fails with *"server gave HTTP response to HTTPS client"*. Found by the first real test, not by reading the docs. |
+| `index_repository` | `VALVUR_INDEX_REPOSITORY` | The OCI repository the package-name index and the malicious list are pulled from. Written `host/name[:tag]`; the default is `ghcr.io/maverickhq/valvur-index:latest`. Set explicitly, it is the only source tried: a mirror that fails is reported, not worked around by walking the registries. The malicious list is the same repository's `malicious` tag. |
+| `index_insecure` | `VALVUR_INDEX_INSECURE=1` | `1` allows plain HTTP, or an untrusted certificate, for that repository. The shim pulls the index itself, no container involved, so this is the shim's own switch, not Trivy's. |
+| `name_index_url` | `VALVUR_NAME_INDEX_URL` | A URL the index's and the malicious list's files are served under; it wins over the repository. The files are `pypi.txt`, `npm.txt`, `rubygems.txt`, `packagist.txt`, `crates.txt` and `metadata.json`, served verbatim, and the malicious list's under `malicious/`, as `valvur update` leaves them in the cache. |
+| `kev_url` | `VALVUR_KEV_URL` | A URL for the CISA KEV catalog's JSON. Without it, an air-gapped `valvur update` tries cisa.gov, fails softly, and keeps the snapshot shipped in the image. |
+| `epss_url` | `VALVUR_EPSS_URL` | A URL for FIRST's daily EPSS file, served verbatim. The file is `epss_scores-current.csv.gz`. Without it, an air-gapped `valvur update` tries epss.cyentia.com, fails softly, and findings rank without EPSS. |
+| `osv_url` | `VALVUR_OSV_URL` | A URL under which OSV's databases are served as `<ecosystem>/all.zip`. That is OSV's own layout. The shim fetches them itself. |
+| `image` | `VALVUR_IMAGE` | The image a scan runs in, from any registry. Here, a mirror of `ghcr.io/maverickhq/valvur`. |
+| `fetch` | `VALVUR_FETCH` | `never` stops every fetch a scan would make on its own; `valvur update` still fetches. That is ADR-0025; the `update` tool fetches from the mirrors when asked, as the command does. |
+| `container_network` | `VALVUR_CONTAINER_NETWORK`, retired to the file | The container network the update container joins; never a scan container's. For a mirror registry that lives on a named network. On a scan container `--network=none` is not negotiable. The variable still works through 1.x, and says so once. |
 
 <!-- /generated -->
 
