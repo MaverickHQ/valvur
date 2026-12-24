@@ -1,0 +1,22 @@
+# Each test file's suite (04, Requirement 5; D83i). `conftest.py` marks every test from
+# these lists, so `pytest -m product`, `-m pipeline` or `-m documents` runs one suite;
+# `scripts/check_tests.py`, a step of the gate, fails when a `test_*.py` is in no list
+# or in two.
+#
+#   product    its failure means valvur's own code is wrong
+#   pipeline   the workflows, the repository's scripts and the image's inputs
+#   documents  the README, the guides, the specs and the changelog
+#
+# A file that exercises two of these goes where its failure would send the reader first.
+
+product = [
+]
+
+pipeline = [
+    "test_check_tests.py",
+    "test_commit_message_hook.py",
+    "test_lane.py",
+]
+
+documents = [
+]

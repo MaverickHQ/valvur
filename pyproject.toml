@@ -109,6 +109,10 @@ testpaths = ["tests"]
 markers = [
     "e2e: requires a real container runtime",
     "timing: asserts on wall-clock time; runs in the e2e job and at phase exits, never in the unit run (D35)",
+    # A file's suite is its line in tests/suites.toml; conftest.py adds the marker (04, D83i).
+    "product: its failure means valvur's own code is wrong",
+    "pipeline: the workflows, the repository's scripts and the image's inputs",
+    "documents: the README, the guides, the specs and the changelog",
 ]
 
 [tool.ruff]

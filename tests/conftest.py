@@ -12,6 +12,9 @@ from typing import ClassVar
 import pytest
 from fixture_copy import copy_fixture
 
+# The hook that gives each test its file's suite, from `suites.toml` (04, D83i).
+from suite_marks import pytest_collection_modifyitems  # noqa: F401
+
 from valvur.adapters.base import ScannerAdapter
 from valvur.engine_host import RuntimeDefaults
 from valvur.runner import ScannerOutput
