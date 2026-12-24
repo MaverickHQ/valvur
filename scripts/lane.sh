@@ -131,7 +131,10 @@ EOF
 remote "$(cat "$work/script")" > "$work/back" 2>&1
 ran=$?
 ended=$(sed -n "s/^lane $lane: ended \([0-9][0-9]*\)$/\1/p" "$work/back" | tail -n 1)
-grep -v "^lane $lane: ended [0-9][0-9]*$" "$work/back"
+# What came back, without the line on how it ended and without the empty lines a runner
+# may close with: the command's own last line is the lane's.
+grep -v "^lane $lane: ended [0-9][0-9]*$" "$work/back" \
+  | awk '{ line[NR] = $0 } NF { last = NR } END { for (i = 1; i <= last; i++) print line[i] }'
 if [ -z "$ended" ]; then
   echo "lane $lane: the remote runner ended $ran before the command did" >&2
   [ "$ran" -ne 0 ] && exit "$ran"

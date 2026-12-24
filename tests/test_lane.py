@@ -71,9 +71,10 @@ def tree(tmp_path: Path) -> Path:
     return clone
 
 
-def _runner(tmp_path: Path, *, runs: bool) -> tuple[Path, Path]:
+def _runner(tmp_path: Path, *, runs: bool, trailing: str = "") -> tuple[Path, Path]:
     """A remote runner: it keeps each script it is handed, numbered, and with `runs`
-    it runs the script here as a remote machine would."""
+    it runs the script here as a remote machine would. `trailing` is what the runner
+    itself prints after the script has ended."""
     kept = tmp_path / "handed"
     kept.mkdir()
     runner = tmp_path / "runner.sh"
@@ -81,7 +82,8 @@ def _runner(tmp_path: Path, *, runs: bool) -> tuple[Path, Path]:
         "#!/bin/sh\n"
         f'n=$(ls "{kept}" | wc -l | tr -d " ")\n'
         f'printf %s "$1" > "{kept}/$n.sh"\n'
-        + ('exec sh -c "$1"\n' if runs else "exit 0\n"), encoding="utf-8")
+        + (f'sh -c "$1"\nended=$?\nprintf "{trailing}"\nexit $ended\n' if runs
+           else "exit 0\n"), encoding="utf-8")
     runner.chmod(0o755)
     return runner, kept
 
@@ -178,6 +180,14 @@ def test_a_failed_gate_ends_non_zero_and_its_last_lines_are_still_printed(tree, 
     done = _lane(tree, "gate", runner=runner, TMPDIR=str(tmp_path / "there"))
     assert done.returncode == 3
     assert "THE GATE'S OWN LAST LINE" in done.stdout
+
+
+def test_the_gates_own_last_line_is_the_lanes_last_line(tree, tmp_path):
+    # A runner may close what it carries back with empty lines of its own.
+    runner, _ = _runner(tmp_path, runs=True, trailing="\\n\\n")
+    done = _lane(tree, "gate", runner=runner, TMPDIR=str(tmp_path / "there"))
+    assert done.stdout.endswith("THE GATE'S OWN LAST LINE\n")
+    assert done.returncode == 0
 
 
 def test_an_origin_given_as_git_at_host_is_fetched_over_https(tree, tmp_path):
