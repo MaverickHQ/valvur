@@ -227,6 +227,32 @@ Written before phase 6 can close: its workflow diff waits for the owner (6.2). W
   - `scripts/same_findings.py --released 1.7.0` over the acceptance set's eight Workspaces, in 277 s: `same findings: 8 Workspaces, valvur 1.7.0 and this tree report the same`. The eight held 2, 137, 2, 4, 72, 16, 4 and 2 Fingerprints, the same from both.
 - **8.3, the acceptance set** on the branch at `c2d4434` (run 51756059344, 2026-12-25): `eight repositories and four probes` passed, and so did the published image's scan and the watchdog.
 
+## Phase 6, as built (2026-12-25)
+
+- **The first rehearsal failed, and what it found.** Run 51747359478 on `c2d4434`: `stage` attested the four SBOMs, `artifact` verified them, and the container suites passed through the script, on both architectures. Then the self-scan gate failed on both. The 6.2 diff downloaded the SBOMs into `sbom/` inside the checkout, and the scan read the image's components (Go's standard library, Trivy, Syft) as the tree's own dependencies.
+- **The fix, approved by the owner in words on 2026-12-25** (`aa4a35f`): two lines of `release.yml`, so the SBOMs go under the runner's temporary folder. `test_artifact_puts_nothing_it_downloads_into_the_tree_its_self_scan_reads` holds every download of the `artifact` job to `dist`, which git ignores, or that folder. Seen red without the fix.
+- **The second rehearsal, run 51760296341 on `aa4a35f`, cancelled at the brake.** Every job before `promote` passed: the tag check, both builds, `stage`, `artifact` on amd64 and arm64, `notes`.
+  - `stage` attested four files on `sha256:39d0b8d1…8c09c0`: the CycloneDX and SPDX SBOMs of `1.7.0.dev80` for each architecture, 1.8 MB and 3.1 MB each. cosign takes predicates of that size.
+  - `artifact` verified both types by the run's identity, and `scripts/attested.py` printed four lines of `attested:` on each architecture. What cosign prints is what the script reads.
+  - The suites through the script: 60 passed and 1 skipped, then 95 passed and 8 skipped (318 s on arm64, 421 s on amd64). 1.7.0's own release run had 105 passed in the second: its `-m e2e` line ran the constraint files' tests marked `e2e` a second time, and the script runs each test once.
+  - The self-scan gate passed on both.
+  - `notes` wrote `valvur-1.7.0.dev80.openvex.json`, 6 statements about the digest, one for each row of *What this image does not fix*, read it back and uploaded it.
+- **Not proven by a rehearsal:** `promote`'s attestation of the document and its attachment to the release. They run after the brake, at the next promotion.
+- **The pull request's checks on `aa4a35f`** all passed, the end-to-end jobs on both architectures among them (10 m 12 s and 8 m 48 s).
+- **zizmor at the auditor persona, measured again at `aa4a35f`** on a remote Linux arm64 machine: 12 on `main`'s two workflows and 12 on the branch's, the same by rule, severity and file. R52.3's status says so in place of *nothing*.
+- **R52.3 is marked done** in `signal-and-adoption/tasks.md` with the run named.
+- **Still the owner's:** task 1.4, the gate's new command.
+
+## Phase 7, as built (2026-12-25)
+
+- `scripts/lane.sh image` ran on a remote Linux arm64 machine for this branch at `a561930`: the five lines are in the section of 2026-12-25 above, all passed.
+- The same five steps ran again at `aa4a35f`, started through `scripts/lane.sh run`: the build 4 s, the data 3 s, the image gate 2 s, valvur's scan of itself 16 s, the container suites 432 s, all passed.
+
+## Phase 8, as built (2026-12-25)
+
+- 8.1 to 8.3 are in the two sections above: the comparison script, the three measurements against 1.7.0 at `a561930`, the acceptance set on the branch, the contracts' empty diff, and the six changes listed in `CHANGELOG.md`.
+- **What was not measured again after `aa4a35f`:** the Score and the two comparisons with 1.7.0. That commit changes two lines of `release.yml` and one test file, and nothing a scan runs.
+
 ## The six changes to valvur's output (Requirement 8.6)
 
 valvur's output differs from 1.7.0's in these six places and no other. Each is in `CHANGELOG.md` under *Unreleased*.

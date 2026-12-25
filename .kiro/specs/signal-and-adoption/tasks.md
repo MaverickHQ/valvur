@@ -1556,7 +1556,7 @@ the landing.
 
   _Requirements: 14.1_
 
-- [ ] **R52.3** 👤 **Attached and attested** (D82q).
+- [x] **R52.3** 👤 **Attached and attested** (D82q).
   **Seam:** `release.yml` as a file, read as the release constraint tests read it.
   Behaviours:
   1. **The diff is shown to the owner first** (§0, item 4). Nothing below starts without it.
@@ -1566,6 +1566,38 @@ the landing.
      verifies each.
   5. zizmor finds nothing, at the auditor persona too.
   6. **Proof.** A rehearsal, cancelled at the brake, shows the five attestations.
+
+  **STATUS 2026-12-25:** ✅ 1 to 5, and 6 as *four, and the fifth at the promotion*. Built
+  in `04-simplify` (its tasks 6.2 to 6.4) by option (b) below, the owner's decision of
+  2026-11-24.
+  - **1.** The owner read the diff and answered "approved" on 2026-12-25, and the same for
+    a two-line fix the first rehearsal asked for.
+  - **2.** `tests/test_release_evidence.py` (7 tests, in its own file: the constraint suite
+    stays at 54) and `tests/test_attested.py` (6). Without the diff 11 tests failed.
+  - **3 and 4.** `stage` attests the four SBOMs with cosign on the digest it signed.
+    `artifact` verifies each type by the run's own identity, and `scripts/attested.py`
+    holds each file to be the predicate of an attestation about that digest. `notes`
+    writes the document with `scripts/image_vex.py` and reads it back. `promote` attests
+    the document and attaches it, when there is one. No job gains a grant.
+  - **5, as measured, not as written.** zizmor at the default persona finds nothing. At the
+    auditor persona it finds 12 on `release.yml` and `ci.yml` on `main` and 12 on this
+    branch, the same by rule, severity and file (`concurrency-limits` 1, `self-repository`
+    4, `template-injection` 7): the diff adds none, and *nothing* was not true before it.
+    Measured 2026-12-25 on a remote Linux arm64 machine, at `aa4a35f`.
+  - **6. Proof:** run 51760296341 on `aa4a35f`, 2026-12-25, cancelled at the brake. Every
+    job before `promote` passed on both architectures. `stage` attested the four SBOMs of
+    `1.7.0.dev80` on `sha256:39d0b8d1…8c09c0`; `artifact` verified them on amd64 and on
+    arm64, four lines of `attested:` each. `notes` wrote `valvur-1.7.0.dev80.openvex.json`,
+    6 statements about that digest, and uploaded it. **The document's own attestation is
+    not rehearsed:** it is `promote`'s first step, after the brake, and is proven at the
+    next promotion.
+  - **The rehearsal before it,** run 51747359478 on `c2d4434`, failed in `artifact` at the
+    self-scan gate: the SBOMs were downloaded into the checkout, and the scan read the
+    image's components as the tree's own. They now go under the runner's temporary
+    folder, held by
+    `test_artifact_puts_nothing_it_downloads_into_the_tree_its_self_scan_reads`.
+  - **Not done here:** the `justification` field in the header of
+    `.github/image-accepted.yaml`, which is the owner's to add.
 
   **STATUS 2026-11-23:** not started: the owner's, and `release.yml` is untouched. **One
   finding for the sitting, before the diff is written.** The design attests the document

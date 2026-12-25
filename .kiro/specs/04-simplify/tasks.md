@@ -213,7 +213,7 @@ It runs in three parts:
     - **Done when:** the search's empty result and the number of terms searched are in the hand-off, and every required check has passed on the branch's head.
     - _Requirements: R7.4_
 
-- [ ] 6. CI and the release run the container suites one way
+- [x] 6. CI and the release run the container suites one way
   _Lane: pipeline · Depends: 5_
   - [x] 6.1 The script [auto]
     - RED `test_the_script_runs_the_constraints_then_the_rest_once_each` (S10): with a recording interpreter, three runs at most, and no constraint file named in the second.
@@ -234,9 +234,10 @@ It runs in three parts:
     - The tests of phase 52's R52.3, as `signal-and-adoption/tasks.md` names them: the constraint tests restated for the new steps and their grants, and no job gaining a grant.
     - **Done when:** the unit gate passes, the committed diff is byte for byte the one approved, the search of 5.5 has run, and the pull request's end-to-end jobs pass on both architectures.
     - _Requirements: R6.1, R6.2, R6.3, R10.1, R10.3_
-  - [ ] 6.4 The rehearsal [auto]
+  - [x] 6.4 The rehearsal [auto]
     - `gh workflow run release.yml --ref build/04-simplify`; watch it to the brake; cancel it there.
     - **Done when:** every job before `promote` has passed on both architectures; the four SBOMs' attestations were made by `stage` and verified by `artifact`; the document was written and validated; phase 52's R52.3 is marked done in `signal-and-adoption/tasks.md` with the run named, and with the note that the document's own attestation is proven at the next promotion.
+    - **As run, 2026-12-25:** run 51747359478 on `c2d4434` failed in `artifact` at the self-scan gate, since the SBOMs were downloaded into the tree that gate scans. The owner approved a two-line fix (`aa4a35f`). Run 51760296341 on `aa4a35f` passed every job before `promote` on both architectures and was cancelled at the brake: four attestations made and verified, and the document written with 6 statements. R52.3 is marked done with the run named.
     - _Requirements: R6.5, R10.5_
 
 - [ ] 7. The image lane
