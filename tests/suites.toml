@@ -243,6 +243,7 @@ pipeline = [
     "test_codeql_corpus.py",
     "test_commit_message_hook.py",
     "test_constraint_suite.py",
+    "test_container_suites.py",
     "test_constraints_supply_chain.py",
     "test_corpus_manifest.py",
     "test_dependabot_auto_merge.py",
