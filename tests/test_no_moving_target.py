@@ -41,8 +41,6 @@ EXCEPTIONS: dict[tuple[str, str], str] = {
     ("tests/test_scanners_from_source.py", OURS):
         "a comment recording which image the gate judged on 2026-12-09; nothing is "
         "pulled",
-    (".github/workflows/release.yml", "python:3.12-alpine3.24"):
-        "the owner's file: the argument is dropped in the owner's sitting, as CI dropped it",
 }
 
 
@@ -138,6 +136,16 @@ def test_every_exception_has_a_reason_and_is_still_needed():
               if not any(line.startswith(f"{key[0]}:") and f" names {key[1]} by " in line
                          for line in found)]
     assert unused == []
+
+
+def test_line_157s_entry_is_gone_from_the_moving_target_list():
+    """04, Requirement 6.4: the release named the base image by tag, as an argument to
+    the licence check, and the list excused it. Both went in one diff, the owner's."""
+    assert not [key for key in EXCEPTIONS if key[0] == ".github/workflows/release.yml"]
+    release = (REPO / ".github" / "workflows" / "release.yml").read_text()
+    ci = (REPO / ".github" / "workflows" / "ci.yml").read_text()
+    call = "run: uv run python scripts/check_image_licences.py valvur:dev\n"
+    assert call in release and call in ci
 
 
 def test_the_licence_check_reads_the_base_the_image_was_built_from():

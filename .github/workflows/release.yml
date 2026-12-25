@@ -154,7 +154,9 @@ jobs:
         run: uv run pytest -q
 
       - name: valvur adds no GPL component (F10.4)
-        run: uv run python scripts/check_image_licences.py valvur:dev python:3.12-alpine3.24
+        # The base is read from the Dockerfile's final stage, with its digest (R48.6),
+        # as CI's call reads it: naming it here by tag was a second place to change.
+        run: uv run python scripts/check_image_licences.py valvur:dev
 
       - name: Self-scan gate (N2.5)
         env:
@@ -399,6 +401,23 @@ jobs:
           PY
           done
 
+      - name: Attest the four SBOMs on the image's digest
+        # R52.3 (D82q; the owner, 2026-11-24): each SBOM this job has just written is
+        # attested with cosign on the index's digest, keylessly, in the grant this
+        # job already holds for the signature. No job gains a grant. `artifact`
+        # verifies each one against the file `promote` will attach.
+        env:
+          VERSION: ${{ needs.verify.outputs.publish_version }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          set -eu
+          for arch in amd64 arm64; do
+            cosign attest --yes --type cyclonedx \
+              --predicate "valvur-$VERSION.linux-$arch.cdx.json" "$IMAGE@$DIGEST"
+            cosign attest --yes --type spdxjson \
+              --predicate "valvur-$VERSION.linux-$arch.spdx.json" "$IMAGE@$DIGEST"
+          done
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         # For `promote` to attach to the GitHub release: the SBOM of the digest it
         # promotes, generated once, here.
@@ -561,6 +580,27 @@ jobs:
             echo "build provenance verified on $file"
           done
 
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sbom
+          path: sbom
+
+      - name: The four SBOMs are attested on the digest, each as the file stage wrote
+        # R52.3: cosign verifies the signer of every attestation of each type, by
+        # this run's own identity as above; `scripts/attested.py` then holds each of
+        # the four files to be the predicate of one of them, so the SBOM a release
+        # attaches is the SBOM that was attested.
+        run: |
+          for type in cyclonedx:cdx spdxjson:spdx; do
+            cosign verify-attestation "$IMAGE@$DIGEST" --type "${type%%:*}" \
+              --certificate-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/release.yml@${GITHUB_REF}" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+              > "$RUNNER_TEMP/attested-${type##*:}.jsonl"
+            python3 scripts/attested.py --digest "$DIGEST" "$RUNNER_TEMP/attested-${type##*:}.jsonl" \
+              "sbom/valvur-$VERSION.linux-amd64.${type##*:}.json" \
+              "sbom/valvur-$VERSION.linux-arm64.${type##*:}.json"
+          done
+
       - name: The shim and the image agree they were built from the same tree
         # F1.9 and 23.4.4, on the release pair itself: the version label and the
         # build digest, read from the pulled image, must match the installed wheel.
@@ -603,13 +643,15 @@ jobs:
 
       - name: The constraint suite and the whole e2e suite, against the artifact
         # Phase 11's constraints (tests/test_constraints_*.py, test_not_cuttable.py)
-        # in full, and every test marked e2e — through the wheel's code and the
-        # signed image. `-rP` keeps N1.4's memory number in the log.
+        # in full, and every other test marked e2e — through the wheel's code and
+        # the signed image. The script CI's end-to-end job calls (04, Requirement
+        # 6), so a test that would fail here has failed there first; it runs each
+        # constraint test once, where these two lines ran eleven of them twice, and
+        # keeps `-rP` for N1.4's memory number. No `--timing`: a timing on a shared
+        # runner fails for the runner's reasons, and a release should not.
         env:
           VALVUR_IMAGE: ${{ env.IMAGE }}@${{ env.DIGEST }}
-        run: |
-          "$VENV/bin/python" -m pytest -q -rP tests/test_constraints_*.py tests/test_not_cuttable.py
-          "$VENV/bin/python" -m pytest -q -rP -m e2e
+        run: scripts/container_suites.sh "$VENV/bin/python"
 
       - name: The self-scan gate, against the artifact (N2.5)
         env:
@@ -622,10 +664,16 @@ jobs:
     # What the image does not fix, from both legs' image gate (R43.4, N2.7), rendered before
     # `promote` so that a rehearsal proves it. `promote` only copies the file into the notes.
     name: notes — what this image does not fix
-    needs: [verify, artifact]
+    needs: [verify, stage, artifact]
     runs-on: ubuntu-26.04
+    outputs:
+      # `true` when there is a VEX document for `promote` to attach and attest.
+      vex: ${{ steps.vex.outputs.document }}
     permissions:
       contents: read
+    env:
+      VERSION: ${{ needs.verify.outputs.publish_version }}
+      DIGEST: ${{ needs.stage.outputs.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -644,6 +692,41 @@ jobs:
         with:
           name: notes-image
           path: notes-image.md
+          retention-days: 90
+      - name: Write the release's VEX document, when there is something to state
+        # R52.2, R52.3: one OpenVEX document from the same two verdicts, whose product
+        # is the image by digest. It says only what valvur knows: `under_investigation`
+        # for a vulnerability with no fix, and the owner's own entry for an accepted
+        # one. Verdicts with nothing to state give no document, since OpenVEX requires
+        # a statement, and `promote` then attaches none. This job writes it and reads
+        # it back; it cannot sign, and `promote` attests it after the brake.
+        id: vex
+        run: |
+          python3 scripts/image_vex.py --image "$IMAGE" --digest "$DIGEST" \
+            --release "$VERSION" --out "valvur-$VERSION.openvex.json" \
+            gates/image-gate-amd64/image-gate.json gates/image-gate-arm64/image-gate.json
+          if [ ! -f "valvur-$VERSION.openvex.json" ]; then
+            echo "document=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python3 - "valvur-$VERSION.openvex.json" "$DIGEST" <<'PY'
+          import json, sys
+          document, digest = json.load(open(sys.argv[1])), sys.argv[2]
+          assert document["@context"].startswith("https://openvex.dev/ns"), document["@context"]
+          assert document["statements"], "an OpenVEX document needs a statement"
+          for statement in document["statements"]:
+              assert statement["vulnerability"]["name"] and statement["status"], statement
+              assert all(digest.replace(":", "%3A") in product["@id"] or digest in product["@id"]
+                         for product in statement["products"]), statement["products"]
+          print(f"{sys.argv[1]}: {len(document['statements'])} statement(s) about {digest}")
+          PY
+          echo "document=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.vex.outputs.document == 'true'
+        with:
+          name: vex
+          path: valvur-*.openvex.json
+          if-no-files-found: error
           retention-days: 90
 
   promote:
@@ -687,6 +770,33 @@ jobs:
         with:
           name: provenance
           path: provenance
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.notes.outputs.vex == 'true'
+        with:
+          name: vex
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        if: needs.notes.outputs.vex == 'true'
+
+      - name: Attest the VEX document on the image's digest, when there is one
+        # R52.3 (the owner, 2026-11-24): the document is written from the image
+        # gate's verdicts, which exist only after `stage`, and the job that writes
+        # it cannot sign. This job holds both grants already, so it attests the
+        # document here, first, before anything that cannot be taken back: an
+        # attestation on a digest adds to it and promotes nothing. Verified at once,
+        # by this run's own identity, and held to be this document.
+        if: needs.notes.outputs.vex == 'true'
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$REGISTRY_TOKEN" | docker login "$REGISTRY" -u "$GITHUB_ACTOR" --password-stdin
+          cosign attest --yes --type openvex \
+            --predicate "valvur-$VERSION.openvex.json" "$IMAGE@$DIGEST"
+          cosign verify-attestation "$IMAGE@$DIGEST" --type openvex \
+            --certificate-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/release.yml@${GITHUB_REF}" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            > "$RUNNER_TEMP/attested-openvex.jsonl"
+          python3 scripts/attested.py --digest "$DIGEST" "$RUNNER_TEMP/attested-openvex.jsonl" \
+            "valvur-$VERSION.openvex.json"
 
       - name: Promote by re-tagging the signed digest as the version and latest
         env:
@@ -791,6 +901,12 @@ jobs:
             TAG="$GITHUB_REF_NAME"
             EXTRA=""
           fi
+          # The VEX document, when `notes` wrote one (R52.3), and no argument when
+          # it wrote none.
+          VEX=()
+          if [ -f "valvur-$VERSION.openvex.json" ]; then
+            VEX=("valvur-$VERSION.openvex.json")
+          fi
           # shellcheck disable=SC2086 # EXTRA is deliberately word-split
           gh release create "$TAG" $EXTRA \
             --title "valvur $VERSION" \
@@ -799,6 +915,7 @@ jobs:
             "valvur-$VERSION.linux-arm64.cdx.json" \
             "valvur-$VERSION.linux-amd64.spdx.json" \
             "valvur-$VERSION.linux-arm64.spdx.json" \
+            "${VEX[@]}" \
             provenance/*.intoto.jsonl \
             dist/*
 

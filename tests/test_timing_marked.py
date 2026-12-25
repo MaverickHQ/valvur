@@ -76,4 +76,9 @@ def test_the_unit_runs_select_no_timing_test_and_the_e2e_job_runs_them():
     assert '"timing: ' in pyproject
     assert '-m "not e2e and not timing"' in verify
     assert '-m "not e2e and not timing"' in ci and '-m "not e2e"\n' not in ci
-    assert '-m "e2e or timing"' in ci.split("\n  e2e:", 1)[1].split("\n  published:", 1)[0]
+    # The e2e job starts them through the one script (04, Requirement 6), which runs
+    # the timing tests only when asked, and CI asks.
+    e2e = ci.split("\n  e2e:", 1)[1].split("\n  published:", 1)[0]
+    script = (REPO / "scripts" / "container_suites.sh").read_text()
+    assert "run: scripts/container_suites.sh .venv/bin/python --timing\n" in e2e
+    assert '-m "e2e or timing"' not in ci and "-m timing" in script

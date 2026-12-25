@@ -141,6 +141,44 @@ def test_what_is_not_an_interpreter_or_the_one_flag_is_refused(suites):
         assert "usage: scripts/container_suites.sh <python> [--timing]" in ended.stderr
 
 
+def _runs(workflow: str, job: str) -> list[str]:
+    """Every line a job runs, `run:` lines and the lines of its `run: |` blocks alike."""
+    text = (REPO / ".github" / "workflows" / workflow).read_text()
+    body = text.split(f"\n  {job}:\n", 1)[1]
+    body = re.split(r"\n  [a-z][a-z-]*:\n", body, maxsplit=1)[0]
+    return [line.strip().removeprefix("run: ") for line in body.splitlines()
+            if not line.lstrip().startswith("#")]
+
+
+def test_ci_starts_the_container_suites_through_the_script():
+    lines = _runs("ci.yml", "e2e")
+
+    assert "scripts/container_suites.sh .venv/bin/python --timing" in lines
+    # No `pytest` line of its own for those suites: the one left is the runtimes'
+    # parity guard, which names its file.
+    own = [line for line in lines if "pytest" in line]
+    assert own == ['uv run pytest -q tests/test_runtimes.py -k "docker or podman" -rs '
+                   "| tee parity.txt"]
+
+
+def test_the_release_starts_the_container_suites_through_the_script():
+    lines = _runs("release.yml", "artifact")
+
+    assert 'scripts/container_suites.sh "$VENV/bin/python"' in lines
+    assert not [line for line in lines if "-m pytest" in line or "--timing" in line]
+    # Nothing but the interpreter and the image differs from CI's call, and the
+    # timing tests, which the release does not ask for.
+    release = (REPO / ".github" / "workflows" / "release.yml").read_text()
+    ci = (REPO / ".github" / "workflows" / "ci.yml").read_text()
+    step = release[:release.index('run: scripts/container_suites.sh "$VENV/bin/python"')]
+    assert step.rstrip().endswith("VALVUR_IMAGE: ${{ env.IMAGE }}@${{ env.DIGEST }}")
+    step = ci[:ci.index("run: scripts/container_suites.sh .venv/bin/python --timing")]
+    assert "VALVUR_IMAGE: valvur:dev" in step[-900:]
+    # The `verify` job's own line stays: the whole suite, when CI's verdict is unreadable.
+    assert "run: uv run pytest -q" in _runs("release.yml", "verify") or \
+        "uv run pytest -q" in _runs("release.yml", "verify")
+
+
 def test_a_passed_tests_folder_is_not_kept_and_a_failed_ones_is(tmp_path):
     """The script starts three sessions, and pytest keeps every test's folder from its
     last three: 7.5 GB under the temporary folder after one call, measured on Linux on

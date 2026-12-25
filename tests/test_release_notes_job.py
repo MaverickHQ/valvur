@@ -59,7 +59,8 @@ def test_artifact_uploads_the_verdict_and_the_scan_even_when_the_gate_blocks():
 def test_notes_follows_both_legs_and_holds_only_read():
     notes = _job("notes")
 
-    assert re.search(r"^    needs: \[verify, artifact\]\n", notes, re.M)
+    # `stage` too, since R52.3: the VEX document names the image by the digest it signed.
+    assert re.search(r"^    needs: \[verify, stage, artifact\]\n", notes, re.M)
     grant = re.search(r"^    permissions:\n((?:      .*\n)+)", notes, re.M)
     assert grant, "no job-level permissions"
     assert [line.split("#")[0].strip() for line in grant[1].splitlines()] == ["contents: read"]
