@@ -8,6 +8,35 @@ break things, and has.
 
 ## [Unreleased]
 
+Nothing a scan reports changes. valvur's output differs from 1.7.0's in the six places
+below and no other.
+
+### Added
+
+- **`valvur doctor --settings`** prints the report, then each of the 16 machine settings
+  with the value in use and where it came from. Its `--help` gains the flag.
+- **What each fetch checked.** Every record under `network.fetched` in `run.json` gains
+  `checked`, the checks that fetch made, from `signature`, `digests`, `count`, `order`,
+  `format`, `tls`, `puller` and `runtime`. The four fields 1.7.0 writes are unchanged.
+  [`docs/AIR-GAPPED.md`](docs/AIR-GAPPED.md) gives the words by dataset and source.
+- **OSV's databases in the cache's listing.** `valvur cache` has a row for them: their
+  size, the oldest ecosystem's age and how many are held. The total counts them, and so
+  does `valvur doctor`'s cache line.
+
+### Changed
+
+- **`valvur cache --clear` removes OSV's databases** with the rest.
+- **The guides.** `docs/CLI.md` has a table of all 16 settings, generated from the one
+  table the code reads. `docs/AIR-GAPPED.md` said a static mirror "is verified by the
+  digests of what it serves"; no digest is compared, and it now names the checks that
+  are made.
+
+### Fixed
+
+- **`valvur update` and a refused signature on the malicious list.** When that list
+  alone was due, the refusal ended the command in a traceback. It is now reported, with
+  the way round, and the update ends not ok.
+
 ## [1.7.0] — 2026-12-24
 
 A feature release, and the image's security fixes with it. valvur gates a pull request on

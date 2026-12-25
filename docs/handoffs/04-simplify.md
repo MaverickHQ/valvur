@@ -199,3 +199,18 @@ Written before phase 6 can close: its workflow diff waits for the owner (6.2). W
 - **8.1, the comparison.** `scripts/same_findings.py --released <version> --workspaces <dir>`. A Finding's tier is read as active or inventory (ADR-0033), which is what `findings.json` holds of it. Three things the design did not say: it ends 2, not 1, when nothing could be compared (the release is not on PyPI, or the set is empty); a side that wrote no result is a difference; and if the tree's scan fetched anything after the published valvur scanned, the two read different data and that Workspace counts as a difference.
 - **A lesson for whoever runs the lane:** do not edit `scripts/lane.sh` while a lane is running. The shell reads a script as it goes, and a run that came back to a changed file printed nonsense and lost its result.
 - **Still waiting:** the first push and the pull request (5.5) for the owner's push; 6.2 for the owner's word; 8.2 for 1.7.0 to be published.
+
+## The six changes to valvur's output (Requirement 8.6)
+
+valvur's output differs from 1.7.0's in these six places and no other. Each is in `CHANGELOG.md` under *Unreleased*.
+
+| | what changed | requirement | held by |
+|---|---|---|---|
+| 1 | `valvur cache` has a row for OSV's databases; the total, and `valvur doctor`'s cache line, count them | 2.4 | `tests/test_gate_cache.py::test_the_listing_has_a_row_for_osvs_databases_and_keeps_reuses`, `::test_an_absent_osv_row_says_when_it_is_fetched`, `::test_osvs_row_gives_the_oldest_ecosystems_age_and_how_many_are_held`, `::test_the_total_counts_the_malicious_list_once` |
+| 2 | `valvur cache --clear` removes OSV's databases | 2.5 | `tests/test_gate_cache.py::test_clearing_leaves_no_dataset_behind_and_still_clears_reuse` |
+| 3 | each record under `network.fetched` in `run.json` gains `checked` | 2.6 | `tests/test_what_a_fetch_checks.py::test_every_fetch_record_carries_the_checks_its_fetch_made`, `::test_osvs_records_gain_the_field_where_they_are_made`; the four fields 1.7.0 writes by `tests/test_one_fetch_each.py::test_each_fetch_record_has_the_fields_1_7_0_writes` |
+| 4 | `valvur update` reports a refused signature on the malicious list, where it raised | 2.8 | `tests/test_one_fetch_each.py::test_update_reports_a_refused_malicious_signature_and_ends_not_ok` |
+| 5 | `valvur doctor` gains `--settings`; its `--help` gains the flag and its entry | 1.3 | `tests/test_doctor.py::test_doctor_settings_lists_all_sixteen_with_value_and_source`; the golden file `tests/fixtures/cli-help/doctor.txt` |
+| 6 | `docs/CLI.md` lists all 16 settings; `docs/AIR-GAPPED.md` keeps its 11 rows and names the checks a fetch makes, not digests | 1.4, 3.4, 9.2 | `tests/test_generated_docs.py::test_the_cli_guide_lists_all_sixteen_settings`, `::test_the_air_gapped_table_names_what_it_named_with_its_own_text`, `::test_the_cli_guide_counts_the_commands_once_from_the_table`; `tests/test_what_a_fetch_checks.py::test_the_guide_names_those_checks_and_no_other` |
+
+**The contracts' files** (Requirement 8.5), 2026-12-25, at `c2d4434`: `git diff 986769f -- tests/eval/baseline.json docs/PROTOCOL.md tests/test_contract.py tests/test_reply_schema.py` prints nothing.
