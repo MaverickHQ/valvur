@@ -14,9 +14,11 @@ import gzip
 import hashlib
 import json
 import threading
+import time
 import urllib.parse
 import urllib.request
 from datetime import UTC, datetime
+from email.utils import formatdate
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -60,7 +62,10 @@ class Static:
                     self.end_headers()
                     return
                 self.send_response(200 if body is not None else 404)
-                self.send_header("Last-Modified", "Fri, 18 Dec 2026 15:00:00 GMT")
+                # A day old, counted from now: a fixed date would pass a dataset's
+                # threshold one day, and every fetch would leave its data due.
+                self.send_header("Last-Modified",
+                                 formatdate(time.time() - 86400, usegmt=True))
                 self.send_header("Content-Length", str(len(body or b"")))
                 self.end_headers()
                 self.wfile.write(body or b"")
