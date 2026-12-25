@@ -275,3 +275,7 @@ valvur's output differs from 1.7.0's in these six places and no other. Each is i
 ## Phase 7: the image lane
 
 2026-12-25. Commit `e0492db`. Gate `./scripts/verify.sh`: passed.
+
+## Phase 8: nothing a scan reports has changed
+
+2026-12-25. Commit `8218279`. Gate `./scripts/verify.sh`: passed.
