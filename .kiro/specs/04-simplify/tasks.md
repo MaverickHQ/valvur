@@ -23,33 +23,34 @@ It runs in three parts:
 - Nothing in a file or a commit message names a machine, an account, a private repository or a path private to the maintainer (Requirement 7.4). D83p's search runs before every push, the first at 5.5.
 - No push to `main`, no tag, no approval at the brake: those are the owner's.
 
-- [ ] 0. Preflight
+- [x] 0. Preflight
   _Lane: foundation_
-  - [ ] 0.1 The branch stands on 1.7.0, and the product's code is 1.7.0's [auto]
+  _Held at the preflight, 2026-12-24: the builder's preflight record gives each of the seven commands as holding on that date, at `a01c38a`. They describe the tree before the build and are not expected to hold after it._
+  - [x] 0.1 The branch stands on 1.7.0, and the product's code is 1.7.0's [auto]
     - Check: `git merge-base --is-ancestor v1.7.0 HEAD && git diff --quiet v1.7.0 -- src/valvur`
     - **Done when:** the command exits 0 at the preflight; its date is in the builder's preflight record.
     - _Requirements: R8.7_
-  - [ ] 0.2 There are 16 machine settings [auto]
+  - [x] 0.2 There are 16 machine settings [auto]
     - Check: `test $(python3 -I -c "import ast,pathlib; t=ast.parse(pathlib.Path('src/valvur/settings.py').read_text()); print([len(n.value.keys) for n in ast.walk(t) if isinstance(n,(ast.Assign,ast.AnnAssign)) and isinstance(n.value,ast.Dict) and 'ENVIRONMENT' in ast.unparse(n).split('=')[0]][0])") = 16`
     - **Done when:** the command exits 0 at the preflight; its date is in the builder's preflight record.
     - _Requirements: R1.1_
-  - [ ] 0.3 Six datasets, and `Dataset` already has a `checked` of its own [auto]
+  - [x] 0.3 Six datasets, and `Dataset` already has a `checked` of its own [auto]
     - Check: `grep -q "^ALL: tuple\[Dataset, ...\] = (DATABASE, NAME_INDEX, MALICIOUS, KEV, EPSS, OSV)$" src/valvur/datasets.py && grep -q "_kev_checked" src/valvur/datasets.py`
     - **Done when:** the command exits 0 at the preflight; its date is in the builder's preflight record.
     - _Requirements: R2.1_
-  - [ ] 0.4 A scan and `update` reach one function for each dataset, and `updating` does not import `fetching` [auto]
+  - [x] 0.4 A scan and `update` reach one function for each dataset, and `updating` does not import `fetching` [auto]
     - Check: `for f in "runner.update_db()" "name_index.build.refresh("; do grep -qF "$f" src/valvur/fetching.py && grep -qF "$f" src/valvur/updating.py || exit 1; done; for f in "updating.refresh_malicious(" "updating.refresh_kev(" "updating.refresh_epss(" "osv_offline.ensure("; do grep -qF "$f" src/valvur/fetching.py || exit 1; done; ! grep -q fetching src/valvur/updating.py`
     - **Done when:** the command exits 0 at the preflight; its date is in the builder's preflight record.
     - _Requirements: R2.2_
-  - [ ] 0.5 The cache's listing has `reuse`'s row; the five wrappers have no caller in the package [auto]
+  - [x] 0.5 The cache's listing has `reuse`'s row; the five wrappers have no caller in the package [auto]
     - Check: `grep -q 'Entry("reuse"' src/valvur/cache.py && test $(grep -rhoE "_database_needs_refresh|_name_index_needs_refresh|_refresh_name_index|_ensure_image_for_update|_refresh_kev" src/valvur | wc -l) -eq 5`
     - **Done when:** the command exits 0 at the preflight; its date is in the builder's preflight record.
     - _Requirements: R2.4, R3.3_
-  - [ ] 0.6 The workflows spell the container suites' lines where the spec says [auto]
+  - [x] 0.6 The workflows spell the container suites' lines where the spec says [auto]
     - Check: `sed -n 194p .github/workflows/ci.yml | grep -qF 'pytest -q -m "e2e or timing" -rP' && sed -n 611,612p .github/workflows/release.yml | grep -cF -- '-m pytest -q -rP' | grep -qx 2 && sed -n 157p .github/workflows/release.yml | grep -qF check_image_licences.py`
     - **Done when:** the command exits 0 at the preflight; its date is in the builder's preflight record.
     - _Requirements: R6.1, R10.1_
-  - [ ] 0.7 351 test files, 12 golden help files, and the guide's two counts [auto]
+  - [x] 0.7 351 test files, 12 golden help files, and the guide's two counts [auto]
     - Check: `test $(ls tests/test_*.py | wc -l) -eq 351 && test $(ls tests/fixtures/cli-help | wc -l) -eq 12 && grep -q "Nine commands" docs/CLI.md && grep -q "eight commands" docs/CLI.md`
     - **Done when:** the command exits 0 at the preflight; its date is in the builder's preflight record.
     - _Requirements: R5.1, R3.4_
