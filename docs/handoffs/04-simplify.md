@@ -198,7 +198,33 @@ Written before phase 6 can close: its workflow diff waits for the owner (6.2). W
   The build and the data were current from the run before it. The script was started through `scripts/lane.sh run`; the run by `scripts/lane.sh image` itself is phase 7's, once phase 6 has closed.
 - **8.1, the comparison.** `scripts/same_findings.py --released <version> --workspaces <dir>`. A Finding's tier is read as active or inventory (ADR-0033), which is what `findings.json` holds of it. Three things the design did not say: it ends 2, not 1, when nothing could be compared (the release is not on PyPI, or the set is empty); a side that wrote no result is a difference; and if the tree's scan fetched anything after the published valvur scanned, the two read different data and that Workspace counts as a difference.
 - **A lesson for whoever runs the lane:** do not edit `scripts/lane.sh` while a lane is running. The shell reads a script as it goes, and a run that came back to a changed file printed nonsense and lost its result.
-- **Still waiting:** the first push and the pull request (5.5) for the owner's push; 6.2 for the owner's word; 8.2 for 1.7.0 to be published.
+- **Still waiting when this was written:** the first push and the pull request (5.5) for the owner's push; 6.2 for the owner's word; 8.2 for 1.7.0 to be published. All three came on 2026-12-25; the next section has them.
+
+## 2026-12-25: the push, the approval, 1.7.0 published, and what was measured then
+
+- **5.5, the pull request.** The owner pushed the branch; the search (13 terms) found no line and no message over 61 commits, and none in the pull request's text. Pull request #352 was opened as a draft. On `c2d4434` every check passed (CI run 51746892231), the eight required ones among them.
+- **6.2, the approval.** The owner read the diff whole and answered "approved".
+- **6.3, committed as approved** (`284a2f1`). The committed diff of the two workflows is byte for byte the approved one: the two were compared with their `index` lines left out, and did not differ. Unit gate: 3,217 passed, 3 skipped, 141 deselected. On `c2d4434` the pull request's end-to-end jobs passed on both architectures, started through `scripts/container_suites.sh` with `--timing`: 11 min 18 s on amd64 and 10 min 21 s on arm64.
+- **1.7.0 was published** on 2026-12-25 (release run 51603143043): the GitHub release, PyPI, and the image's tags `1.7.0` and `latest` on one digest.
+- **6.4, the first rehearsal** (run 51747359478, on `c2d4434`) **failed before the brake, and showed what it was for:**
+  - `stage` attested the four SBOMs, so cosign takes predicates of this size.
+  - `artifact` verified both types on both architectures, and `scripts/attested.py` read what `cosign verify-attestation` prints and held each file.
+  - The container suites passed through the script on both architectures.
+  - **The self-scan gate failed on both.** The diff downloaded the SBOMs into `sbom/` in the checkout, and the scan read the image's components as the tree's own. The fix downloads them under the runner's temporary folder; a test holds that nothing `artifact` downloads lands in the tree it scans. `notes` was not reached, so the document's writing waits for the second rehearsal.
+- **7.1, by `scripts/lane.sh image` itself**, on a remote Linux arm64 machine, for the branch at `a561930`:
+
+  ```
+  image lane: the build: passed in 1 s
+  image lane: the data: passed in 22 s
+  image lane: the image gate: passed in 1 s
+  image lane: valvur's scan of itself: passed in 14 s
+  image lane: the container suites: passed in 468 s
+  ```
+
+- **8.2, the three measurements**, the same day and machine, through `scripts/lane.sh run`, for the branch at `a561930` (its code is `c2d4434`'s) against 1.7.0 as published. Each ended 0; its last line:
+  - `scripts/eval.py --compare tests/eval/baseline.json --exact`, in 334 s: ``Package reality through `check_package`: **100.0**``. With `--exact` it ends 0 only when every track is measured and equals its baseline.
+  - `scripts/same_output.py --released ghcr.io/maverickhq/valvur:1.7.0 --new valvur:dev`, in 47 s: `6 Scanners give one output from both images: checkov, opengrep, osv-scanner, syft, trivy, zizmor`.
+  - `scripts/same_findings.py --released 1.7.0` over the acceptance set's eight Workspaces, in 277 s: `same findings: 8 Workspaces, valvur 1.7.0 and this tree report the same`. The eight held 2, 137, 2, 4, 72, 16, 4 and 2 Fingerprints, the same from both.
 
 ## The six changes to valvur's output (Requirement 8.6)
 

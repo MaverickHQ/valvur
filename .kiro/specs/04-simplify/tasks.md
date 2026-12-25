@@ -185,7 +185,7 @@ It runs in three parts:
     - **Done when:** the sentence matches the eight results; if no digest is compared, the hand-off's *For 05* section carries the digest check as a requirement of 05's brief.
     - _Requirements: R9.1, R9.2, R9.3_
 
-- [ ] 5. A command is one module
+- [x] 5. A command is one module
   _Lane: host · Depends: 4_
   - [x] 5.1 Tracer: one command moved, help unchanged [auto]
     - Restate `tests/test_cli_commands.py`'s check on handlers' names: every printed name in `COMMANDS` maps to a module with `register` and `run(args, runner=None)`, and each module is registered once.
@@ -207,7 +207,7 @@ It runs in three parts:
     - RED `test_the_cli_guide_counts_the_commands_once_from_the_table` (S2).
     - **Done when:** `docs/CLI.md` has no hand-written count, and `generate_docs.py --check` passes.
     - _Requirements: R3.4_
-  - [ ] 5.5 Search, then push the branch and open the pull request [auto]
+  - [x] 5.5 Search, then push the branch and open the pull request [auto]
     - Search the lines the push would add (`git diff origin/main...HEAD`, added lines only) and every commit message on the branch for each term in `.builder/project/private-terms.txt`. Not hits: `~/.config/valvur`, `~/.cache/valvur`, and the build's scratch cache as `CLAUDE.md` names it. A hit stops the push until the text is changed and, for a commit message, the commit remade. If the terms' file is absent, stop.
     - Push `build/04-simplify`; open the pull request against `main`; wait for the required checks. The same search runs before every later push of this branch.
     - **Done when:** the search's empty result and the number of terms searched are in the hand-off, and every required check has passed on the branch's head.
@@ -227,7 +227,7 @@ It runs in three parts:
     - **Done when:** the owner has approved the diff in words. Checks R6.4, R10.1, R10.2, R10.4.
     - **Approved, 2026-12-25:** the owner read the diff (132 lines added, 10 removed, over the two workflows) and answered "approved". `.github/image-accepted.yaml` needed no change.
     - _Requirements: R6.4, R10.1, R10.2, R10.4_
-  - [ ] 6.3 The approved diff, committed with its tests [auto]
+  - [x] 6.3 The approved diff, committed with its tests [auto]
     - RED `test_ci_starts_the_container_suites_through_the_script` (S11): no `pytest` line of its own for those suites; the test that pins the old line (`test_timing_marked.py:77`) moves with it. `test_ci_verdict.py`'s pin of the `verify` job's fallback is not touched.
     - RED `test_the_release_starts_the_container_suites_through_the_script` (S11): no `--timing`; nothing but the interpreter and the image differs from CI's call.
     - RED `test_line_157s_entry_is_gone_from_the_moving_target_list` (S11).
@@ -241,7 +241,7 @@ It runs in three parts:
 
 - [ ] 7. The image lane
   _Lane: pipeline · Depends: 6_
-  - [ ] 7.1 `scripts/lane.sh image` [auto]
+  - [x] 7.1 `scripts/lane.sh image` [auto]
     - RED `test_image_runs_its_five_steps_in_order_and_prints_a_line_for_each` (S14): refresh the data, build, the image gate, the scan of valvur by itself, the container suites through 6.1's script.
     - **As built, 2026-12-25:** the build runs first and the data second. `valvur update` needs an image to fetch the database with, and a machine that has never built one has none. The data still comes before the image gate.
     - RED `test_a_failed_step_is_named_and_the_later_ones_still_report` (S14).
@@ -258,7 +258,7 @@ It runs in three parts:
     - RED `test_an_unpublished_release_ends_with_what_it_waits_for` (S16).
     - **Done when:** `scripts/same_findings.py` passes the five.
     - _Requirements: R8.3, R8.7_
-  - [ ] 8.2 The measurements, on Linux [wait]
+  - [x] 8.2 The measurements, on Linux [wait]
     - Waits for: 1.7.0 published, the wheel on PyPI and the image in the registry. Then, through `scripts/lane.sh run`: `scripts/eval.py --compare tests/eval/baseline.json --exact`; `scripts/same_output.py` between the published 1.7.0 image and the head's; `scripts/same_findings.py --released 1.7.0` over the acceptance set's Workspaces.
     - **Done when:** all three end 0, and each one's last line is in the hand-off with the date and the commit.
     - _Requirements: R8.1, R8.2, R8.3, R8.7_
