@@ -222,9 +222,10 @@ It runs in three parts:
     - RED `test_the_interpreters_folder_is_never_put_on_the_path` (S10).
     - **Done when:** `scripts/container_suites.sh` passes the four, and says in a comment why the release does not run the timing tests.
     - _Requirements: R6.1, R6.2, R6.3_
-  - [ ] 6.2 The owner reads the workflows' diff [approval]
+  - [x] 6.2 The owner reads the workflows' diff [approval]
     - Prepare, uncommitted, one diff. In `ci.yml`: the end-to-end job calls the script with `--timing`. In `release.yml`, three edits and no other: the artifact job calls the script; `stage` attests the four SBOMs it makes, `artifact` verifies them, `notes` writes the VEX document, and `promote` attaches and attests the document when there is one, as phase 52's R52.3 in `signal-and-adoption` lists its behaviours and records the decision of 2026-11-24; line 157 without the base image's name. The `verify` job's own `pytest` line stays. Show the diff. If that task needs `.github/image-accepted.yaml` changed, write the change out for the owner to make.
     - **Done when:** the owner has approved the diff in words. Checks R6.4, R10.1, R10.2, R10.4.
+    - **Approved, 2026-12-25:** the owner read the diff (132 lines added, 10 removed, over the two workflows) and answered "approved". `.github/image-accepted.yaml` needed no change.
     - _Requirements: R6.4, R10.1, R10.2, R10.4_
   - [ ] 6.3 The approved diff, committed with its tests [auto]
     - RED `test_ci_starts_the_container_suites_through_the_script` (S11): no `pytest` line of its own for those suites; the test that pins the old line (`test_timing_marked.py:77`) moves with it. `test_ci_verdict.py`'s pin of the `verify` job's fallback is not touched.
