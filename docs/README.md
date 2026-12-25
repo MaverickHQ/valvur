@@ -47,5 +47,6 @@
 | [The README's screens](media/) | the CLI's own output on the acceptance set, as `scripts/media/capture.py` recorded it |
 | [The README's images](images/) | those screens set by `scripts/media/compose.py`: the header and the social preview; the mark, and the icon the listings show |
 | [Hand-offs](handoffs/) | each spec built since 1.7.0: its branch, its gate, and a record of every phase |
+| [Release gates](release/) | each spec's gate record: the commit, the scans run on it and how each ended, the known limits |
 | [History](history/) | closed plans, reviews and the parked path to OWASP |
 | [Changelog](../CHANGELOG.md) | what each version changed |
