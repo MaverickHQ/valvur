@@ -8,6 +8,8 @@ break things, and has.
 
 ## [Unreleased]
 
+## [1.8.0] — 2026-12-25
+
 Three corrections to what valvur writes, under *Security*. Beside them nothing a scan
 reports changes: valvur's output differs from 1.7.0's in the six places under *Added*,
 *Changed* and *Fixed*, and no other.
