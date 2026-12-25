@@ -331,6 +331,7 @@ pipeline = [
     "test_reproducible_image.py",
     "test_retention.py",
     "test_rule_precision.py",
+    "test_same_findings.py",
     "test_same_judged.py",
     "test_same_output.py",
     "test_sast_rules_audit.py",
