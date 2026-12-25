@@ -2,6 +2,7 @@
 # One command for each lane (04, Requirement 7; D83n).
 #
 #   scripts/lane.sh gate              # the unit gate: scripts/verify.sh, whole
+#   scripts/lane.sh image             # the image's five steps: scripts/image_lane.sh
 #   scripts/lane.sh run '<command>'   # any one command, on the tree as it is
 #
 # With VALVUR_LANE_REMOTE unset, the lane runs on this machine and says so in its
@@ -28,16 +29,17 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 
 usage() {
-  echo "usage: scripts/lane.sh gate | run '<command>'" >&2
+  echo "usage: scripts/lane.sh gate | image | run '<command>'" >&2
   exit 2
 }
 
 lane="${1:-}"
 [ $# -gt 0 ] && shift
 case "$lane" in
-  gate) [ $# -eq 0 ] || usage; command="scripts/verify.sh" ;;
-  run)  [ $# -eq 1 ] || usage; command="$1" ;;
-  *)    usage ;;
+  gate)  [ $# -eq 0 ] || usage; command="scripts/verify.sh" ;;
+  image) [ $# -eq 0 ] || usage; command="scripts/image_lane.sh" ;;
+  run)   [ $# -eq 1 ] || usage; command="$1" ;;
+  *)     usage ;;
 esac
 
 if [ -z "${VALVUR_LANE_REMOTE:-}" ]; then

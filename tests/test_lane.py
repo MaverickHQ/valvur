@@ -223,3 +223,132 @@ def test_the_script_names_no_machine_account_or_private_path():
                     r"\bi-[0-9a-f]{8,}\b", r"arn:", r"amazonaws", r"\bssh\s",
                     r"[a-z0-9._-]+@[a-z0-9-]+\.[a-z]{2,}", r"github\.com"):
         assert not re.search(pattern, text, re.I), pattern
+
+
+# --- the image lane (04, Requirement 7.2) -------------------------------------------
+
+IMAGE_LANE = LANE.parent / "image_lane.sh"
+
+#: Stands in for `uv` and `docker`, and for the two scripts of ours the lane calls: it
+#: records what it was called with, prints a version when asked for one, and fails when
+#: its arguments hold the word in `FAIL`.
+RECORDING = """#!/bin/sh
+echo "$(basename "$0") $*" >> "$RECORD"
+case "$*" in *__version__*) echo 9.9.9 ;; esac
+[ -n "${FAIL:-}" ] && case "$(basename "$0") $*" in *"$FAIL"*) echo "it said why"; exit 7 ;; esac
+exit 0
+"""
+
+
+def _image_tree(tree: Path, tmp_path: Path) -> dict[str, str]:
+    """The lane's own script in the tree, and recording stand-ins around it."""
+    shutil.copy(IMAGE_LANE, tree / "scripts" / "image_lane.sh")
+    fakes = tmp_path / "fakes"
+    fakes.mkdir()
+    for path in (fakes / "uv", fakes / "docker", tree / "scripts" / "container_suites.sh"):
+        path.write_text(RECORDING, encoding="utf-8")
+        path.chmod(0o755)
+    return {"PATH": f"{fakes}{os.pathsep}{os.environ['PATH']}",
+            "RECORD": str(tmp_path / "record"), "VALVUR_CACHE": str(tmp_path / "cache")}
+
+
+def _lines(done) -> list[str]:
+    return [line for line in done.stdout.splitlines() if line.startswith("image lane: ")]
+
+
+def test_image_runs_its_five_steps_in_order_and_prints_a_line_for_each(tree, tmp_path):
+    env = _image_tree(tree, tmp_path)
+
+    done = _lane(tree, "image", **env)
+
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "no remote runner" in done.stdout.splitlines()[0]
+    ran = (tmp_path / "record").read_text(encoding="utf-8").splitlines()
+    cache = tmp_path / "cache"
+    assert ran == [
+        "uv sync -q --extra dev --locked",
+        "uv run -q python -c import valvur; print(valvur.__version__)",
+        "docker buildx bake dev",
+        "uv run -q valvur update",
+        f"docker run --rm --network none -v {cache}/trivy:/db:ro --entrypoint trivy "
+        "valvur:dev rootfs --cache-dir /db --cache-backend memory --skip-db-update "
+        "--skip-java-db-update --offline-scan --format json --scanners vuln --quiet /",
+        f"uv run -q python scripts/image_gate.py {ran[5].split()[-3]} --out "
+        f"{ran[5].split()[-1]}",
+        "uv run -q valvur scan . --profile full",
+        "uv run -q valvur gate . --fail-on any --no-inconclusive",
+        "container_suites.sh .venv/bin/python --timing",
+    ]
+    lines = _lines(done)
+    assert [re.sub(r" in \d+ s$", "", line) for line in lines] == [
+        "image lane: the build: passed",
+        "image lane: the data: passed",
+        "image lane: the image gate: passed",
+        "image lane: valvur's scan of itself: passed",
+        "image lane: the container suites: passed",
+    ]
+    # The five lines close what the lane prints, so a runner that cuts keeps them.
+    assert done.stdout.splitlines()[-5:] == lines
+
+
+def test_the_image_lane_goes_to_the_remote_runner_as_one_command(tree, tmp_path):
+    env = _image_tree(tree, tmp_path)
+    runner, kept = _runner(tmp_path, runs=True)
+
+    # The lane's script puts the remote user's own programs first on the PATH: a home
+    # folder with none keeps the stand-ins in front.
+    done = _lane(tree, "image", runner=runner, TMPDIR=str(tmp_path / "remote"),
+                 HOME=str(tmp_path / "home"), **env)
+
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "( scripts/image_lane.sh )" in _handed(kept)[-1]
+    assert len(_lines(done)) == 5 and done.stdout.splitlines()[-1] == _lines(done)[-1]
+
+
+def test_a_failed_step_is_named_and_the_later_ones_still_report(tree, tmp_path):
+    env = _image_tree(tree, tmp_path)
+
+    done = _lane(tree, "image", FAIL="image_gate.py", **env)
+
+    assert done.returncode == 1
+    lines = [re.sub(r" in \d+ s$", "", line) for line in _lines(done)]
+    assert lines == [
+        "image lane: the build: passed",
+        "image lane: the data: passed",
+        "image lane: the image gate: FAILED, ended 7",
+        "image lane: valvur's scan of itself: passed",
+        "image lane: the container suites: passed",
+    ]
+    # What the failed step said last is printed before the five lines, under its name.
+    said = done.stdout.splitlines()
+    assert said.index("--- the image gate, its last lines ---") < said.index(_lines(done)[0])
+    assert "it said why" in said
+    ran = (tmp_path / "record").read_text(encoding="utf-8")
+    assert "valvur scan . --profile full" in ran and "container_suites.sh" in ran
+
+
+def test_a_step_that_needs_a_failed_one_is_not_run_and_says_which(tree, tmp_path):
+    env = _image_tree(tree, tmp_path)
+
+    done = _lane(tree, "image", FAIL="buildx bake", **env)
+
+    assert done.returncode == 1
+    lines = [re.sub(r" in \d+ s$", "", line) for line in _lines(done)]
+    assert lines == [
+        "image lane: the build: FAILED, ended 7",
+        "image lane: the data: not run, the build failed",
+        "image lane: the image gate: not run, the build failed",
+        "image lane: valvur's scan of itself: not run, the build failed",
+        "image lane: the container suites: not run, the build failed",
+    ]
+    ran = (tmp_path / "record").read_text(encoding="utf-8")
+    assert "valvur update" not in ran and "container_suites.sh" not in ran
+
+
+def test_the_image_lanes_script_names_no_machine_account_or_private_path():
+    text = IMAGE_LANE.read_text(encoding="utf-8")
+    home = "/Users" + "/"
+    for pattern in (home, r"/home/[a-z]", r"\b\d{1,3}(?:\.\d{1,3}){3}\b",
+                    r"\bi-[0-9a-f]{8,}\b", r"arn:", r"amazonaws", r"\bssh\s",
+                    r"[a-z0-9._-]+@[a-z0-9-]+\.[a-z]{2,}", r"github\.com"):
+        assert not re.search(pattern, text, re.I), pattern
