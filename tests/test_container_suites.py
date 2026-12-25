@@ -139,3 +139,27 @@ def test_what_is_not_an_interpreter_or_the_one_flag_is_refused(suites):
         runs, _, ended = suites(given=given)
         assert ended.returncode == 2 and not runs
         assert "usage: scripts/container_suites.sh <python> [--timing]" in ended.stderr
+
+
+def test_a_passed_tests_folder_is_not_kept_and_a_failed_ones_is(tmp_path):
+    """The script starts three sessions, and pytest keeps every test's folder from its
+    last three: 7.5 GB under the temporary folder after one call, measured on Linux on
+    2026-12-25, where the next call found no room. The project's settings keep a
+    failed test's folder, which is the one somebody reads, and no other."""
+    tests = tmp_path / "t"
+    tests.mkdir()
+    (tests / "test_two.py").write_text(
+        "def test_passes(tmp_path):\n    (tmp_path / 'made').write_text('x')\n\n"
+        "def test_fails(tmp_path):\n    (tmp_path / 'made').write_text('x')\n    assert 0\n",
+        encoding="utf-8")
+    base = tmp_path / "base"
+
+    subprocess.run(
+        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+         "-c", str(REPO / "pyproject.toml"), "--rootdir", str(tests),
+         f"--basetemp={base}", str(tests / "test_two.py")],
+        cwd=tests, capture_output=True, text=True, check=False)
+
+    kept = sorted(path.name for path in base.iterdir()
+                  if path.is_dir() and not path.is_symlink())
+    assert kept == ["test_fails0"]

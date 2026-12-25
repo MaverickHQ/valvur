@@ -106,6 +106,9 @@ required-version = "==0.13.7"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# A failed test's folder is kept, and no other. Kept for every test, the three sessions
+# of `scripts/container_suites.sh` left 7.5 GB under the temporary folder (2026-12-25).
+tmp_path_retention_policy = "failed"
 markers = [
     "e2e: requires a real container runtime",
     "timing: asserts on wall-clock time; runs in the e2e job and at phase exits, never in the unit run (D35)",
