@@ -95,13 +95,27 @@ def test_artifact_verifies_each_type_and_holds_each_file_to_be_what_was_attested
     assert ('python3 scripts/attested.py --digest "$DIGEST" '
             '"$RUNNER_TEMP/attested-${type##*:}.jsonl"') in step
     for arch in ("amd64", "arm64"):
-        assert f'"sbom/valvur-$VERSION.linux-{arch}.${{type##*:}}.json"' in step
+        assert f'"$RUNNER_TEMP/sbom/valvur-$VERSION.linux-{arch}.${{type##*:}}.json"' in step
     # The files are the ones `stage` uploaded, and the image is pulled and logged in first.
     steps = _steps(_job("artifact"))
-    assert "          name: sbom\n          path: sbom\n" in steps[index - 1]
+    assert "          name: sbom\n          path: ${{ runner.temp }}/sbom\n" in steps[index - 1]
     assert index > _named("artifact", "Pull the image by the digest stage signed")
     # Before the suites: a release whose evidence does not verify stops early.
     assert index < _named("artifact", "The constraint suite and the whole e2e suite")
+
+
+def test_artifact_puts_nothing_it_downloads_into_the_tree_its_self_scan_reads():
+    """Rehearsal 51747359478: the SBOMs were downloaded into `sbom/` in the checkout, and
+    the self-scan gate read the image's components as the tree's own, on both legs. What
+    this job downloads lands outside the checkout, or in `dist/`, which git ignores."""
+    steps = _steps(_job("artifact"))
+    assert _named("artifact", "The self-scan gate, against the artifact") > 0
+    paths = [re.search(r"^          path: (.+)$", step, re.M)
+             for step in steps if "actions/download-artifact@" in step]
+    assert len(paths) == 2 and all(paths), "every download names where it lands"
+    for path in paths:
+        assert path[1] == "dist" or path[1].startswith("${{ runner.temp }}/"), path[1]
+    assert "dist/" in (REPO / ".gitignore").read_text().split()
 
 
 def test_notes_writes_the_document_reads_it_back_and_cannot_sign():

@@ -581,9 +581,11 @@ jobs:
           done
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        # Outside the checkout: the self-scan gate below scans this tree, and an SBOM
+        # of the image lying in it is read as the tree's own (rehearsal 51747359478).
         with:
           name: sbom
-          path: sbom
+          path: ${{ runner.temp }}/sbom
 
       - name: The four SBOMs are attested on the digest, each as the file stage wrote
         # R52.3: cosign verifies the signer of every attestation of each type, by
@@ -597,8 +599,8 @@ jobs:
               --certificate-oidc-issuer https://token.actions.githubusercontent.com \
               > "$RUNNER_TEMP/attested-${type##*:}.jsonl"
             python3 scripts/attested.py --digest "$DIGEST" "$RUNNER_TEMP/attested-${type##*:}.jsonl" \
-              "sbom/valvur-$VERSION.linux-amd64.${type##*:}.json" \
-              "sbom/valvur-$VERSION.linux-arm64.${type##*:}.json"
+              "$RUNNER_TEMP/sbom/valvur-$VERSION.linux-amd64.${type##*:}.json" \
+              "$RUNNER_TEMP/sbom/valvur-$VERSION.linux-arm64.${type##*:}.json"
           done
 
       - name: The shim and the image agree they were built from the same tree
