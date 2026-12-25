@@ -240,7 +240,7 @@ It runs in three parts:
     - **As run, 2026-12-25:** run 51747359478 on `c2d4434` failed in `artifact` at the self-scan gate, since the SBOMs were downloaded into the tree that gate scans. The owner approved a two-line fix (`aa4a35f`). Run 51760296341 on `aa4a35f` passed every job before `promote` on both architectures and was cancelled at the brake: four attestations made and verified, and the document written with 6 statements. R52.3 is marked done with the run named.
     - _Requirements: R6.5, R10.5_
 
-- [ ] 7. The image lane
+- [x] 7. The image lane
   _Lane: pipeline · Depends: 6_
   - [x] 7.1 `scripts/lane.sh image` [auto]
     - RED `test_image_runs_its_five_steps_in_order_and_prints_a_line_for_each` (S14): refresh the data, build, the image gate, the scan of valvur by itself, the container suites through 6.1's script.
