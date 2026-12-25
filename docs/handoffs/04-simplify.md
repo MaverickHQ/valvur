@@ -166,3 +166,36 @@ Stale sentences found while this spec was written (2026-12-24). They are not thi
 ## Phase 5: a command is one module
 
 2026-12-24. Commit `cf7e9f6`. Gate `./scripts/verify.sh`: passed.
+
+## Phases 6 to 8, as far as built (2026-12-25)
+
+Written before phase 6 can close: its workflow diff waits for the owner (6.2). What does not need that diff is built and committed.
+
+- **6.1, the script.** `scripts/container_suites.sh <python> [--timing]` starts the constraint files, then every other test marked `e2e`, then with `--timing` the timing tests: three runs at most, each `-m pytest -q -rP`, the interpreter named by its path and its folder never put on the `PATH`. The selections collect 61, 103 and 27 tests, and no test is in two.
+- **One setting changed with it.** pytest kept every test's folder from its last three sessions, and the script starts three: after one call on a remote Linux arm64 machine, 7.5 GB stood under its temporary folder, which is memory there, and the next call's suites ended with no room to write a fixture. `pyproject.toml` now sets `tmp_path_retention_policy = "failed"`: a failed test's folder is kept and no other. Held by `test_a_passed_tests_folder_is_not_kept_and_a_failed_ones_is`.
+- **6.2, the diff, prepared and not committed.** It is one patch over `ci.yml` and `release.yml`, kept outside the repository until the owner approves it in words; the tree holds none of it. What it does, and no more:
+  - `ci.yml`: the end-to-end job calls `scripts/container_suites.sh .venv/bin/python --timing` in place of its own `pytest` line.
+  - `release.yml`, the artifact job: `scripts/container_suites.sh "$VENV/bin/python"` in place of its two `pytest` lines.
+  - `release.yml`, R52.3 by option (b): `stage` attests the four SBOMs with cosign on the digest it signed; `artifact` verifies each type by the run's own identity and holds each file to be what was attested; `notes` writes the VEX document with `scripts/image_vex.py`, reads it back, and uploads it when there is one; `promote` attests the document when there is one, before the re-tag, and attaches it. `notes` now needs `stage` too, for the digest. No job's grants change.
+  - `release.yml` line 157: the licence check is called without the base image's name, as CI calls it.
+- **A script the diff calls, not in the design:** `scripts/attested.py`. `cosign verify-attestation` holds the signer and passes any attestation of the type. The script reads the envelopes cosign prints and holds each file given to be the predicate of one about the digest, so the SBOM a release attaches is the SBOM that was attested. It waits with the diff, and so do its tests.
+- **The tests that go in with the diff** (6.3) are written and wait with it: `tests/test_attested.py` (6), `tests/test_release_evidence.py` (6, in its own file: the constraint suite stays at 54), two in `tests/test_container_suites.py`, `test_line_157s_entry_is_gone_from_the_moving_target_list`, and three pins restated (`test_timing_marked.py`, `test_release_notes_job.py`, the moving-target list's entry removed). Without the diff 11 of them fail; with it the whole unit suite passes (3,202 on 2026-12-25, before 8.1 and the two fixes).
+- **What was measured on the diff, 2026-12-25, on a remote Linux arm64 machine:** zizmor at the auditor persona finds 12 on the two workflows before it and 12 after, the same by rule, severity and file (`concurrency-limits` 1, `self-repository` 4, `template-injection` 7), so the diff adds none; R52.3's behaviour 5 says *nothing*, and those 12 stood before it. With the diff applied the five steps of the image lane passed, the scan of valvur by itself among them.
+- **What only the rehearsal can show (6.4):** that cosign attests predicates of this size (the 1.6.2 SBOMs are 1.9 MB and 3.2 MB each), and that what `cosign verify-attestation` prints is what `scripts/attested.py` reads. Both fail in `artifact` or before it, ahead of the brake. `promote`'s attestation of the document is not rehearsed, since a rehearsal is cancelled at the brake; it runs first in `promote`, before the re-tag, and only when there is a document, which the image has not had since 1.6.1.
+- **`.github/image-accepted.yaml` needs no change** for this. Its header names four fields; `scripts/image_vex.py` also reads an optional `justification`. Adding that to the header's comment is the owner's, whenever they next write an entry.
+- **7.1, the image lane.** `scripts/lane.sh image` starts `scripts/image_lane.sh`. **The order differs from the task's:** the build runs first and the data second, because `valvur update` needs an image to fetch the database with. The data still comes before the image gate. A failed step is named with how it ended and its last lines; the three checks run whatever the others found; after a failed build or refresh they are not run and say which step they waited for.
+- **One defect found by its first run and fixed:** it mounted `$VALVUR_CACHE/trivy`, one folder too high. `VALVUR_CACHE` names the folder whose `valvur` folder is the cache. The image gate ended 1 on a database that was there.
+- **Its five lines, 2026-12-25, on a remote Linux arm64 machine, for this branch at `80fd26e` with the workflow diff applied:**
+
+  ```
+  image lane: the build: passed in 2 s
+  image lane: the data: passed in 2 s
+  image lane: the image gate: passed in 1 s
+  image lane: valvur's scan of itself: passed in 14 s
+  image lane: the container suites: passed in 422 s
+  ```
+
+  The build and the data were current from the run before it. The script was started through `scripts/lane.sh run`; the run by `scripts/lane.sh image` itself is phase 7's, once phase 6 has closed.
+- **8.1, the comparison.** `scripts/same_findings.py --released <version> --workspaces <dir>`. A Finding's tier is read as active or inventory (ADR-0033), which is what `findings.json` holds of it. Three things the design did not say: it ends 2, not 1, when nothing could be compared (the release is not on PyPI, or the set is empty); a side that wrote no result is a difference; and if the tree's scan fetched anything after the published valvur scanned, the two read different data and that Workspace counts as a difference.
+- **A lesson for whoever runs the lane:** do not edit `scripts/lane.sh` while a lane is running. The shell reads a script as it goes, and a run that came back to a changed file printed nonsense and lost its result.
+- **Still waiting:** the first push and the pull request (5.5) for the owner's push; 6.2 for the owner's word; 8.2 for 1.7.0 to be published.

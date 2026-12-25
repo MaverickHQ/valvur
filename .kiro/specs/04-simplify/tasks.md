@@ -215,7 +215,7 @@ It runs in three parts:
 
 - [ ] 6. CI and the release run the container suites one way
   _Lane: pipeline · Depends: 5_
-  - [ ] 6.1 The script [auto]
+  - [x] 6.1 The script [auto]
     - RED `test_the_script_runs_the_constraints_then_the_rest_once_each` (S10): with a recording interpreter, three runs at most, and no constraint file named in the second.
     - RED `test_every_run_keeps_the_report_of_passed_output` (S10): each is `-m pytest -q -rP`.
     - RED `test_timing_runs_only_when_asked` (S10).
@@ -242,13 +242,14 @@ It runs in three parts:
   _Lane: pipeline · Depends: 6_
   - [ ] 7.1 `scripts/lane.sh image` [auto]
     - RED `test_image_runs_its_five_steps_in_order_and_prints_a_line_for_each` (S14): refresh the data, build, the image gate, the scan of valvur by itself, the container suites through 6.1's script.
+    - **As built, 2026-12-25:** the build runs first and the data second. `valvur update` needs an image to fetch the database with, and a machine that has never built one has none. The data still comes before the image gate.
     - RED `test_a_failed_step_is_named_and_the_later_ones_still_report` (S14).
     - **Done when:** it has run once on Linux for this branch, and the five lines are in the hand-off.
     - _Requirements: R7.2, R7.3_
 
 - [ ] 8. Nothing a scan reports has changed
   _Lane: pipeline · Depends: 7_
-  - [ ] 8.1 The comparison script [auto]
+  - [x] 8.1 The comparison script [auto]
     - RED `test_a_fingerprint_missing_from_one_side_is_reported` (S16).
     - RED `test_a_tier_that_differs_is_reported` (S16).
     - RED `test_a_status_that_differs_is_reported` (S16).
