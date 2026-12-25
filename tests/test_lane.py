@@ -301,8 +301,10 @@ def test_with_no_cache_named_the_image_gate_reads_the_default_one(tree, tmp_path
     for given, cache in (({"XDG_CACHE_HOME": str(tmp_path / "xdg")}, tmp_path / "xdg"),
                          ({}, home / ".cache")):
         (tmp_path / "record").unlink(missing_ok=True)
+        # No runner either: a lane that is itself started through the lane has one set.
         environ = {k: v for k, v in os.environ.items()
-                   if k not in ("VALVUR_CACHE", "XDG_CACHE_HOME")}
+                   if k not in ("VALVUR_CACHE", "XDG_CACHE_HOME")
+                   and not k.startswith("VALVUR_LANE")}
         environ |= {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
                     "HOME": str(home), **env, **given}
         done = subprocess.run([str(tree / "scripts" / "lane.sh"), "image"], cwd=tree,
