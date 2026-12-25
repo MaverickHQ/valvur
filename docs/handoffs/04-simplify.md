@@ -32,7 +32,7 @@ Written 2026-12-24, before anything is built.
 
 ## ADR notes, for the owner at the release gate
 
-Written on the fast track in place of a grill; each is a choice that later specs build on.
+Written on the fast track in place of a grill; each is a choice that later specs build on. **The owner kept all five as notes, 2026-12-25:** none becomes an ADR here.
 
 **ADR note:** a dataset's place is the cache's to name (`cache.PLACES`), and its default source is stated once, in the place the dataset table points at; `datasets` stays in `infra` and `cache` never imports it. No table of fetch functions is built: each dataset already has one function that a scan and `update` both reach, and a test now holds that. A uniform interface over the six is 05's to design, if its bundle needs one (D83c, D83d). (stage 2, reworked twice at stage 4)
 
@@ -40,7 +40,7 @@ Written on the fast track in place of a grill; each is a choice that later specs
 
 **ADR note:** a command is one module under `valvur/commands/` with `register`, called once, and `run(args, runner=None)`, and `cli.COMMANDS` names them in the order `--help` prints; a command is not discovered by scanning the package, and never imports `cli` (D83g). (stage 2, reworked at stage 4)
 
-**ADR note:** the builder's gate is `./scripts/verify.sh` here at the preflight, and `scripts/lane.sh gate` from the close of phase 1, the same script run whole on a remote machine; the owner accepts the changed command once (D83q). (stage 4)
+**ADR note:** the builder's gate was to be `./scripts/verify.sh` at the preflight and `scripts/lane.sh gate` from the close of phase 1, the same script run whole on a remote machine (D83q). As built, every phase closed on `./scripts/verify.sh` on the developer's machine and the lane ran the Linux measurements; the owner carried the change of gate to 05 on 2026-12-25 (task 1.4). (stage 4, as built at stage 8)
 
 **ADR note:** the build is one branch and one phase at a time, with the full gate at each phase's end and no scoped gate; one heavy run at a time on the remote machine. (stage 5)
 
@@ -148,6 +148,7 @@ Stale sentences found while this spec was written (2026-12-24). They are not thi
 ## For 05
 
 - **A static mirror compares no digest** (Requirement 9.3, measured 2026-12-24). Of a static mirror of the index valvur checks each file's count against a floor, and of the malicious list each file's order. A file altered at the same length is taken from either, and so is an index file cut but still over the floor. `05-across-the-gap` moves data across a gap as plain files, so its brief carries this as a requirement: what is imported is compared with a digest stated by its source, and a file that does not match is refused.
+- **The builder's gate (task 1.4, carried here by the owner on 2026-12-25).** At 05's preflight the gate command becomes `scripts/lane.sh gate`, the owner accepts that exact command, and 05's first phase commit passes the gate through the lane. In 04 every phase closed on `./scripts/verify.sh` on the developer's machine.
 - **The words 05's records use** are `datasets.CHECKS`; an import that compares digests says `digests`, and says `signature` only if it verifies one.
 
 ## Phase 4: each dataset is described once
@@ -245,7 +246,7 @@ Written before phase 6 can close: its workflow diff waits for the owner (6.2). W
 - **The pull request's checks on `aa4a35f`** all passed, the end-to-end jobs on both architectures among them (10 m 12 s and 8 m 48 s).
 - **zizmor at the auditor persona, measured again at `aa4a35f`** on a remote Linux arm64 machine: 12 on `main`'s two workflows and 12 on the branch's, the same by rule, severity and file. R52.3's status says so in place of *nothing*.
 - **R52.3 is marked done** in `signal-and-adoption/tasks.md` with the run named.
-- **Still the owner's:** task 1.4, the gate's new command.
+- **Task 1.4, the gate's new command,** was the owner's and still open when this was written. The owner carried it to 05 on 2026-12-25: see *For 05*.
 
 ## Phase 7, as built (2026-12-25)
 
@@ -255,7 +256,7 @@ Written before phase 6 can close: its workflow diff waits for the owner (6.2). W
 ## Phase 8, as built (2026-12-25)
 
 - 8.1 to 8.3 are in the two sections above: the comparison script, the three measurements against 1.7.0 at `a561930`, the acceptance set on the branch, the contracts' empty diff, and the six changes listed in `CHANGELOG.md`.
-- **What was not measured again after `aa4a35f`:** the Score and the two comparisons with 1.7.0. That commit changes two lines of `release.yml` and one test file, and nothing a scan runs.
+- **Measured again by the release gate's third scan,** at the commit the gate record names: the Score held exactly to the baseline, `same_output.py` and `same_findings.py` against 1.7.0, one command that ends 0 only if all three do. The builder keeps a passing scan's result and not its output, so the figures written down are those of `a561930`, in the section of 2026-12-25 above.
 
 ## The six changes to valvur's output (Requirement 8.6)
 
@@ -263,8 +264,8 @@ valvur's output differs from 1.7.0's in these six places and no other. Each is i
 
 | | what changed | requirement | held by |
 |---|---|---|---|
-| 1 | `valvur cache` has a row for OSV's databases; the total, and `valvur doctor`'s cache line, count them | 2.4 | `tests/test_gate_cache.py::test_the_listing_has_a_row_for_osvs_databases_and_keeps_reuses`, `::test_an_absent_osv_row_says_when_it_is_fetched`, `::test_osvs_row_gives_the_oldest_ecosystems_age_and_how_many_are_held`, `::test_the_total_counts_the_malicious_list_once` |
-| 2 | `valvur cache --clear` removes OSV's databases | 2.5 | `tests/test_gate_cache.py::test_clearing_leaves_no_dataset_behind_and_still_clears_reuse` |
+| 1 | the cache's listing (`valvur update --prune` and `--clear`, and the old name `valvur cache`) has a row for OSV's databases; the total, and `valvur doctor`'s cache line, count them | 2.4 | `tests/test_gate_cache.py::test_the_listing_has_a_row_for_osvs_databases_and_keeps_reuses`, `::test_an_absent_osv_row_says_when_it_is_fetched`, `::test_osvs_row_gives_the_oldest_ecosystems_age_and_how_many_are_held`, `::test_the_total_counts_the_malicious_list_once` |
+| 2 | `valvur update --clear` removes OSV's databases, and so does the old name `valvur cache --clear` | 2.5 | `tests/test_gate_cache.py::test_clearing_leaves_no_dataset_behind_and_still_clears_reuse` |
 | 3 | each record under `network.fetched` in `run.json` gains `checked` | 2.6 | `tests/test_what_a_fetch_checks.py::test_every_fetch_record_carries_the_checks_its_fetch_made`, `::test_osvs_records_gain_the_field_where_they_are_made`; the four fields 1.7.0 writes by `tests/test_one_fetch_each.py::test_each_fetch_record_has_the_fields_1_7_0_writes` |
 | 4 | `valvur update` reports a refused signature on the malicious list, where it raised | 2.8 | `tests/test_one_fetch_each.py::test_update_reports_a_refused_malicious_signature_and_ends_not_ok` |
 | 5 | `valvur doctor` gains `--settings`; its `--help` gains the flag and its entry | 1.3 | `tests/test_doctor.py::test_doctor_settings_lists_all_sixteen_with_value_and_source`; the golden file `tests/fixtures/cli-help/doctor.txt` |

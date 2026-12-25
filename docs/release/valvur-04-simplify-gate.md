@@ -29,10 +29,16 @@ None.
 
 ## Known limits
 
-- `promote`'s attestation of the VEX document, and its attachment to the release, are not rehearsed: a rehearsal is cancelled at the brake. Both are proven at the next promotion. The four SBOM attestations were made and verified in rehearsal 51760296341.
-- Task 1.4 is open, and is the owner's: the builder's gate is still `./scripts/verify.sh` on the developer's machine. `scripts/lane.sh gate` is built and tested, and becomes the gate when the owner accepts that command.
+- **This approval publishes nothing.** No version, tag or image comes of it: it clears the branch for landing, and 04 rides with 05 in the next minor release.
+- `promote`'s attestation of the VEX document, and its attachment to the release, are not rehearsed: a rehearsal is cancelled at the brake. Both are proven at the next promotion. The attestation is `promote`'s first step, after the owner's approval at the brake and before the re-tag, PyPI and the GitHub release, so if it fails the job stops with nothing published. The four SBOM attestations were made and verified in rehearsal 51760296341, on `aa4a35f`.
+- Task 1.4 was not done here: the owner carried it to 05 on 2026-12-25. The builder's gate is still `./scripts/verify.sh` on the developer's machine, and every phase closed on it. `scripts/lane.sh gate` is built and tested, and becomes the gate at 05's preflight, when the owner accepts that command.
 - zizmor at the auditor persona finds 12 on `release.yml` and `ci.yml`, on `main` and on this branch alike. This spec adds none and removes none.
 - The Score and the two comparisons with 1.7.0 were measured on Linux arm64. On amd64 the branch has CI's end-to-end job and the rehearsal's `artifact` job, not those three measurements.
+- CI and the rehearsal ran on `aa4a35f`. The commits after it change documents and one test file, `tests/test_lane.py`, and no CI has run on them yet: the required checks run on the head when it is pushed, before the landing.
+- A static mirror's files are compared with no digest: the index by a count against a floor, the malicious list by its order. `docs/AIR-GAPPED.md` now says so, and 05 carries the fix as a requirement.
+- `valvur update --clear` leaves `image-inputs` in the cache, a memo of the image's digest by image id. It is not a dataset, and 1.7.0 leaves it too.
+- When Trivy's fetch of the database fails, the reason shown can be progress-bar text, with the cause cut off. Seen once, with the cache on a memory-backed folder.
+- The help for `--clear` under the old name `cache` lists the database, the index and the KEV copy, and not OSV's databases, which it now removes. Requirement 3.1 holds every help text to 1.7.0's, byte for byte, so the sentence is left for a later spec.
 - The first run of these scans failed at the gate on one test, which read the lane's runner from the shell that started it. `10cd978` fixed the test; this record is the second run.
 
 ## Open findings

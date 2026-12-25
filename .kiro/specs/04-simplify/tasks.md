@@ -55,7 +55,7 @@ It runs in three parts:
     - **Done when:** the command exits 0 at the preflight; its date is in the builder's preflight record.
     - _Requirements: R5.1, R3.4_
 
-- [ ] 1. The commit hook, and the gate's lane
+- [x] 1. The commit hook, and the gate's lane
   _Lane: foundation · Depends: 0_
   - [x] 1.1 The hook accepts a phase subject and still refuses a bare one [auto]
     - RED `test_a_phase_subject_passes_the_hook` (S12): `04: phase 1: the hook` exits 0.
@@ -75,7 +75,8 @@ It runs in three parts:
     - RED `test_init_help_is_what_1_7_0_printed` (S6): `tests/fixtures/cli-help/init.txt`, captured from the tree while 0.1 still holds, and `init` added to the golden test's `COMMANDS`.
     - **Done when:** the golden test holds 13 files and passes.
     - _Requirements: R3.1_
-  - [ ] 1.4 The owner accepts the gate's new command [approval]
+  - [x] 1.4 ~~The owner accepts the gate's new command~~ [approval]
+    - **Carried to 05, the owner 2026-12-25.** Not done here. Every phase of this spec closed on `./scripts/verify.sh` on the developer's machine, and the lane ran the Linux measurements. The owner accepts `scripts/lane.sh gate` as the builder's gate at 05's preflight, and 05's first phase commit passes the gate through the lane. The "Done when" below is as approved and can no longer be met as written: group 1's phase commit (`9ca32c3`) closed on `./scripts/verify.sh`.
     - The builder's gate becomes `scripts/lane.sh gate`: the same `verify.sh`, whole, on the remote machine. The builder refuses a changed gate command until the owner accepts that exact command.
     - **Done when:** the owner has typed the builder's approval of the gate, and this group's phase commit has passed the gate through the lane. Checks R7.1.
     - _Requirements: R7.1_

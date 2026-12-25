@@ -19,13 +19,15 @@ below and no other.
   `checked`, the checks that fetch made, from `signature`, `digests`, `count`, `order`,
   `format`, `tls`, `puller` and `runtime`. The four fields 1.7.0 writes are unchanged.
   [`docs/AIR-GAPPED.md`](docs/AIR-GAPPED.md) gives the words by dataset and source.
-- **OSV's databases in the cache's listing.** `valvur cache` has a row for them: their
-  size, the oldest ecosystem's age and how many are held. The total counts them, and so
-  does `valvur doctor`'s cache line.
+- **OSV's databases in the cache's listing.** The listing `valvur update --prune` and
+  `valvur update --clear` print has a row for them: their size, the oldest ecosystem's
+  age and how many are held. The total counts them, and so does `valvur doctor`'s cache
+  line. `valvur cache`, the old name, prints the same listing.
 
 ### Changed
 
-- **`valvur cache --clear` removes OSV's databases** with the rest.
+- **`valvur update --clear` removes OSV's databases** with the rest, and so does the old
+  name, `valvur cache --clear`.
 - **The guides.** `docs/CLI.md` has a table of all 16 settings, generated from the one
   table the code reads. `docs/AIR-GAPPED.md` said a static mirror "is verified by the
   digests of what it serves"; no digest is compared, and it now names the checks that
@@ -36,6 +38,20 @@ below and no other.
 - **`valvur update` and a refused signature on the malicious list.** When that list
   alone was due, the refusal ended the command in a traceback. It is now reported, with
   the way round, and the update ends not ok.
+
+### The release's evidence
+
+Not a change to valvur's output: what a release publishes beside the image, from the
+next promotion on.
+
+- **The four SBOMs are attested.** The release attests the CycloneDX and SPDX SBOMs of
+  each architecture with cosign, on the image's digest, and checks each attestation
+  against the file it attaches before anything is published.
+- **A VEX document, when there is something to state.** When the image holds a
+  vulnerability with no fix yet, or one the owner accepted, the release writes an
+  OpenVEX document about the image's digest, attests it and attaches it. A rehearsal
+  shows the SBOMs' attestations and the document; the document's own attestation is
+  made first at a promotion.
 
 ## [1.7.0] — 2026-12-24
 
