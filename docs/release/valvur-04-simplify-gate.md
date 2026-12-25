@@ -1,6 +1,6 @@
 # Release gate: valvur 04-simplify
 
-**Commit:** `b7f0edc9df5ee935831467fa7d7992f64a2a99b3` · **Spec:** 04-simplify · **Date:** 2026-12-25
+**Commit:** `b0d5f51130349c9ebd3b34835f885a5698da173c` · **Spec:** 04-simplify · **Date:** 2026-12-25
 
 ## Scans
 
@@ -20,7 +20,7 @@
 - a dataset's place is the cache's to name (`cache.PLACES`), and its default source is stated once, in the place the dataset table points at; `datasets` stays in `infra` and `cache` never imports it. No table of fetch functions is built: each dataset already has one function that a scan and `update` both reach, and a test now holds that. A uniform interface over the six is 05's to design, if its bundle needs one (D83c, D83d). (stage 2, reworked twice at stage 4)
 - `checked`, in a fetch's record, is the list of checks that fetch made on the path it took, from a fixed vocabulary; a signature is named only when this fetch verified one, so not from a static mirror, not without the verifying program, and not when the copy held was found current (D83e; open decision 12). (stage 4)
 - a command is one module under `valvur/commands/` with `register`, called once, and `run(args, runner=None)`, and `cli.COMMANDS` names them in the order `--help` prints; a command is not discovered by scanning the package, and never imports `cli` (D83g). (stage 2, reworked at stage 4)
-- the builder's gate is `./scripts/verify.sh` here at the preflight, and `scripts/lane.sh gate` from the close of phase 1, the same script run whole on a remote machine; the owner accepts the changed command once (D83q). (stage 4)
+- the builder's gate was to be `./scripts/verify.sh` at the preflight and `scripts/lane.sh gate` from the close of phase 1, the same script run whole on a remote machine (D83q). As built, every phase closed on `./scripts/verify.sh` on the developer's machine and the lane ran the Linux measurements; the owner carried the change of gate to 05 on 2026-12-25 (task 1.4). (stage 4, as built at stage 8)
 - the build is one branch and one phase at a time, with the full gate at each phase's end and no scoped gate; one heavy run at a time on the remote machine. (stage 5)
 
 ## Accepted findings
@@ -39,11 +39,11 @@ None.
 - `valvur update --clear` leaves `image-inputs` in the cache, a memo of the image's digest by image id. It is not a dataset, and 1.7.0 leaves it too.
 - When Trivy's fetch of the database fails, the reason shown can be progress-bar text, with the cause cut off. Seen once, with the cache on a memory-backed folder.
 - The help for `--clear` under the old name `cache` lists the database, the index and the KEV copy, and not OSV's databases, which it now removes. Requirement 3.1 holds every help text to 1.7.0's, byte for byte, so the sentence is left for a later spec.
-- The first run of these scans failed at the gate on one test, which read the lane's runner from the shell that started it. `10cd978` fixed the test; this record is the second run.
+- The first run of these scans failed at the gate on one test, which read the lane's runner from the shell that started it. `10cd978` fixed the test. The scans then passed at `b7f0edc`, and again at this record's commit after the release review's fixes.
 
 ## Open findings
 
-None.
+- F66 (blocking): The record names `b7f0edc`, but the head is `2737e47`. That commit added the record and also changed `docs/README.md` (the index row for `docs/release/`), which the exit check does not count as a record file. **Why it blocks:** `release_scan` fails, so stage 8 cannot be approved. The cause is a documentation line, not code, but the check makes no such distinction. **Fix:** first commit every fix from this review that touches a file outside `docs/release/` and `docs/handoffs/` (`CHANGELOG.md`, `tasks.md`). Then run `tb release-scan --version 04-simplify` at that head, with the owner's yes for the run. Commit the record by itself. The index row is already in the tree, so the next record will not need it. Adding `docs/README.md` to `record_paths` in `release-gate.json` would avoid a rerun, but it changes the gate's own configuration, so it is the owner's choice.
 
-<!-- scan_run: 92 -->
-<!-- findings: 807bbbdf40b12d34b44e1752235e42150989bf6cde81fb125dd084c521038b00 -->
+<!-- scan_run: 105 -->
+<!-- findings: 63bdc4a48fb452ecd34dff1682a3e65e80278436002cd901760191a4af47d103 -->
