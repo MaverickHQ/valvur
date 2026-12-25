@@ -271,3 +271,7 @@ valvur's output differs from 1.7.0's in these six places and no other. Each is i
 ## Phase 6: CI and the release run the container suites one way
 
 2026-12-25. Commit `401fcb3`. Gate `./scripts/verify.sh`: passed.
+
+## Phase 7: the image lane
+
+2026-12-25. Commit `e0492db`. Gate `./scripts/verify.sh`: passed.
