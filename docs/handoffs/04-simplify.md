@@ -34,11 +34,15 @@ Written 2026-12-24, before anything is built.
 
 Written on the fast track in place of a grill; each is a choice that later specs build on.
 
-- **ADR note:** a dataset's place is the cache's to name (`cache.PLACES`), and its default source is stated once, in the place the dataset table points at; `datasets` stays in `infra` and `cache` never imports it. No table of fetch functions is built: each dataset already has one function that a scan and `update` both reach, and a test now holds that. A uniform interface over the six is 05's to design, if its bundle needs one (D83c, D83d). (stage 2, reworked twice at stage 4)
-- **ADR note:** `checked`, in a fetch's record, is the list of checks that fetch made on the path it took, from a fixed vocabulary; a signature is named only when this fetch verified one, so not from a static mirror, not without the verifying program, and not when the copy held was found current (D83e; open decision 12). (stage 4)
-- **ADR note:** a command is one module under `valvur/commands/` with `register`, called once, and `run(args, runner=None)`, and `cli.COMMANDS` names them in the order `--help` prints; a command is not discovered by scanning the package, and never imports `cli` (D83g). (stage 2, reworked at stage 4)
-- **ADR note:** the builder's gate is `./scripts/verify.sh` here at the preflight, and `scripts/lane.sh gate` from the close of phase 1, the same script run whole on a remote machine; the owner accepts the changed command once (D83q). (stage 4)
-- **ADR note:** the build is one branch and one phase at a time, with the full gate at each phase's end and no scoped gate; one heavy run at a time on the remote machine. (stage 5)
+**ADR note:** a dataset's place is the cache's to name (`cache.PLACES`), and its default source is stated once, in the place the dataset table points at; `datasets` stays in `infra` and `cache` never imports it. No table of fetch functions is built: each dataset already has one function that a scan and `update` both reach, and a test now holds that. A uniform interface over the six is 05's to design, if its bundle needs one (D83c, D83d). (stage 2, reworked twice at stage 4)
+
+**ADR note:** `checked`, in a fetch's record, is the list of checks that fetch made on the path it took, from a fixed vocabulary; a signature is named only when this fetch verified one, so not from a static mirror, not without the verifying program, and not when the copy held was found current (D83e; open decision 12). (stage 4)
+
+**ADR note:** a command is one module under `valvur/commands/` with `register`, called once, and `run(args, runner=None)`, and `cli.COMMANDS` names them in the order `--help` prints; a command is not discovered by scanning the package, and never imports `cli` (D83g). (stage 2, reworked at stage 4)
+
+**ADR note:** the builder's gate is `./scripts/verify.sh` here at the preflight, and `scripts/lane.sh gate` from the close of phase 1, the same script run whole on a remote machine; the owner accepts the changed command once (D83q). (stage 4)
+
+**ADR note:** the build is one branch and one phase at a time, with the full gate at each phase's end and no scoped gate; one heavy run at a time on the remote machine. (stage 5)
 
 ## For R53.9
 
