@@ -10,9 +10,19 @@ break things, and has.
 
 ## [1.8.0] — 2026-12-25
 
-Three corrections to what valvur writes, under *Security*. Beside them nothing a scan
-reports changes: valvur's output differs from 1.7.0's in the six places under *Added*,
-*Changed* and *Fixed*, and no other.
+A security correction, with a release that changes little else. In three places valvur
+wrote a secret or a finding into a file it says holds none: `raw/`, a Finding's evidence,
+and the tarball `valvur doctor --bundle` makes. Each is a file on the machine that ran
+the scan, nothing was sent anywhere, and all three are corrected under *Security*. No
+Fingerprint moves, so every Suppression stands.
+
+Beside them nothing a scan reports changes: valvur's output differs from 1.7.0's in the
+six places under *Added*, *Changed* and *Fixed*, and no other. Before the corrections
+were added, this tree and the published 1.7.0 reported the same Fingerprints on the
+acceptance set's eight Workspaces, and six Scanners gave one output from both images
+(2026-12-25, on Linux arm64). `docs/PROTOCOL.md`, the contract tests and the Score's
+baseline are untouched since 1.7.0. From this release the image's four SBOMs are
+attested, and a VEX document states what the image does not fix.
 
 ### Security
 
