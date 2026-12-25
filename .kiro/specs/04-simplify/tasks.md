@@ -238,7 +238,7 @@ It runs in three parts:
   - [x] 6.4 The rehearsal [auto]
     - `gh workflow run release.yml --ref build/04-simplify`; watch it to the brake; cancel it there.
     - **Done when:** every job before `promote` has passed on both architectures; the four SBOMs' attestations were made by `stage` and verified by `artifact`; the document was written and validated; phase 52's R52.3 is marked done in `signal-and-adoption/tasks.md` with the run named, and with the note that the document's own attestation is proven at the next promotion.
-    - **As run, 2026-12-25:** run 51747359478 on `c2d4434` failed in `artifact` at the self-scan gate, since the SBOMs were downloaded into the tree that gate scans. The owner approved a two-line fix (`aa4a35f`). Run 51760296341 on `aa4a35f` passed every job before `promote` on both architectures and was cancelled at the brake: four attestations made and verified, and the document written with 6 statements. R52.3 is marked done with the run named.
+    - **As run, 2026-12-25:** run 51747359478 on `c2d4434` failed in `artifact` at the self-scan gate, since the SBOMs were downloaded into the tree that gate scans. The owner approved a two-line fix (`aa4a35f`). Run 51760296341 on `aa4a35f` passed every job before `promote` on both architectures and was cancelled at the brake: four attestations made and verified, and the document written with 6 statements. Phase 52's R52.3 in `signal-and-adoption` is marked done with the run named.
     - _Requirements: R6.5, R10.5_
 
 - [x] 7. The image lane
