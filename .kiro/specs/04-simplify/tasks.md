@@ -262,7 +262,7 @@ It runs in three parts:
     - Waits for: 1.7.0 published, the wheel on PyPI and the image in the registry. Then, through `scripts/lane.sh run`: `scripts/eval.py --compare tests/eval/baseline.json --exact`; `scripts/same_output.py` between the published 1.7.0 image and the head's; `scripts/same_findings.py --released 1.7.0` over the acceptance set's Workspaces.
     - **Done when:** all three end 0, and each one's last line is in the hand-off with the date and the commit.
     - _Requirements: R8.1, R8.2, R8.3, R8.7_
-  - [ ] 8.3 The acceptance set, the contracts and the list of changes [auto]
+  - [x] 8.3 The acceptance set, the contracts and the list of changes [auto]
     - `gh workflow run acceptance.yml --ref build/04-simplify`, and its result.
     - `git diff 986769f -- tests/eval/baseline.json docs/PROTOCOL.md tests/test_contract.py tests/test_reply_schema.py`: empty, and its output in the hand-off.
     - Write Requirement 8.6's six changes into the hand-off, each with the test that holds it, and into `CHANGELOG.md`'s *Unreleased*.

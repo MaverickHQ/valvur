@@ -225,6 +225,7 @@ Written before phase 6 can close: its workflow diff waits for the owner (6.2). W
   - `scripts/eval.py --compare tests/eval/baseline.json --exact`, in 334 s: ``Package reality through `check_package`: **100.0**``. With `--exact` it ends 0 only when every track is measured and equals its baseline.
   - `scripts/same_output.py --released ghcr.io/maverickhq/valvur:1.7.0 --new valvur:dev`, in 47 s: `6 Scanners give one output from both images: checkov, opengrep, osv-scanner, syft, trivy, zizmor`.
   - `scripts/same_findings.py --released 1.7.0` over the acceptance set's eight Workspaces, in 277 s: `same findings: 8 Workspaces, valvur 1.7.0 and this tree report the same`. The eight held 2, 137, 2, 4, 72, 16, 4 and 2 Fingerprints, the same from both.
+- **8.3, the acceptance set** on the branch at `c2d4434` (run 51756059344, 2026-12-25): `eight repositories and four probes` passed, and so did the published image's scan and the watchdog.
 
 ## The six changes to valvur's output (Requirement 8.6)
 
