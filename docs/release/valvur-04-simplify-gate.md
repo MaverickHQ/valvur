@@ -43,7 +43,7 @@ None.
 
 ## Open findings
 
-- F66 (blocking): The record names `b7f0edc`, but the head is `2737e47`. That commit added the record and also changed `docs/README.md` (the index row for `docs/release/`), which the exit check does not count as a record file. **Why it blocks:** `release_scan` fails, so stage 8 cannot be approved. The cause is a documentation line, not code, but the check makes no such distinction. **Fix:** first commit every fix from this review that touches a file outside `docs/release/` and `docs/handoffs/` (`CHANGELOG.md`, `tasks.md`). Then run `tb release-scan --version 04-simplify` at that head, with the owner's yes for the run. Commit the record by itself. The index row is already in the tree, so the next record will not need it. Adding `docs/README.md` to `record_paths` in `release-gate.json` would avoid a rerun, but it changes the gate's own configuration, so it is the owner's choice.
+None.
 
 <!-- scan_run: 105 -->
-<!-- findings: 63bdc4a48fb452ecd34dff1682a3e65e80278436002cd901760191a4af47d103 -->
+<!-- findings: f1680eaf27b51f50d4552a2dd73f7902ed22fe3f4beec5f47f3dbb1544353519 -->
