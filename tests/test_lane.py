@@ -264,7 +264,9 @@ def test_image_runs_its_five_steps_in_order_and_prints_a_line_for_each(tree, tmp
     assert done.returncode == 0, done.stdout + done.stderr
     assert "no remote runner" in done.stdout.splitlines()[0]
     ran = (tmp_path / "record").read_text(encoding="utf-8").splitlines()
-    cache = tmp_path / "cache"
+    # `VALVUR_CACHE` names the folder whose `valvur` folder is the cache, as the
+    # setting says: the database is one folder further in than the variable.
+    cache = tmp_path / "cache" / "valvur"
     assert ran == [
         "uv sync -q --extra dev --locked",
         "uv run -q python -c import valvur; print(valvur.__version__)",
@@ -289,6 +291,25 @@ def test_image_runs_its_five_steps_in_order_and_prints_a_line_for_each(tree, tmp
     ]
     # The five lines close what the lane prints, so a runner that cuts keeps them.
     assert done.stdout.splitlines()[-5:] == lines
+
+
+def test_with_no_cache_named_the_image_gate_reads_the_default_one(tree, tmp_path):
+    env = _image_tree(tree, tmp_path)
+    del env["VALVUR_CACHE"]
+    home = tmp_path / "home"
+
+    for given, cache in (({"XDG_CACHE_HOME": str(tmp_path / "xdg")}, tmp_path / "xdg"),
+                         ({}, home / ".cache")):
+        (tmp_path / "record").unlink(missing_ok=True)
+        environ = {k: v for k, v in os.environ.items()
+                   if k not in ("VALVUR_CACHE", "XDG_CACHE_HOME")}
+        environ |= {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
+                    "HOME": str(home), **env, **given}
+        done = subprocess.run([str(tree / "scripts" / "lane.sh"), "image"], cwd=tree,
+                              env=environ, capture_output=True, text=True, check=False)
+        assert done.returncode == 0, done.stdout + done.stderr
+        ran = (tmp_path / "record").read_text(encoding="utf-8")
+        assert f"-v {cache}/valvur/trivy:/db:ro" in ran
 
 
 def test_the_image_lane_goes_to_the_remote_runner_as_one_command(tree, tmp_path):

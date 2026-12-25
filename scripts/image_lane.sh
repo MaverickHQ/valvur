@@ -16,13 +16,15 @@
 # refresh they are not run, and say which step they waited for. The lane ends 1 when
 # a step failed or was not run.
 #
-#   VALVUR_CACHE   the cache the data is kept in, if not the default
+#   VALVUR_CACHE   the folder whose `valvur` folder is the cache, if not the default
 set -uo pipefail
 
 cd "$(dirname "$0")/.."
 
 export VALVUR_IMAGE=valvur:dev PYTHONDONTWRITEBYTECODE=1
-cache="${VALVUR_CACHE:-$HOME/.cache/valvur}"
+# Where valvur itself keeps the data: `valvur` under VALVUR_CACHE, or under
+# XDG_CACHE_HOME, or under ~/.cache.
+cache="${VALVUR_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}}/valvur"
 work=$(mktemp -d) || exit 2
 trap 'rm -rf "$work"' EXIT
 
