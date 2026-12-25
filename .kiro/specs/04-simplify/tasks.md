@@ -249,7 +249,7 @@ It runs in three parts:
     - **Done when:** it has run once on Linux for this branch, and the five lines are in the hand-off.
     - _Requirements: R7.2, R7.3_
 
-- [ ] 8. Nothing a scan reports has changed
+- [x] 8. Nothing a scan reports has changed
   _Lane: pipeline · Depends: 7_
   - [x] 8.1 The comparison script [auto]
     - RED `test_a_fingerprint_missing_from_one_side_is_reported` (S16).
