@@ -515,10 +515,10 @@ jobs:
         # incomplete run, an active finding at N2.5's `any`, a lapsed suppression)
         # plus `inconclusive`, which passes by omission unless refused. `version: ""`
         # is the shim from this tree; VALVUR_IMAGE is the image just built from it.
-        # Pinned by SHA like every action here (12a.6): the commit `v0.1` tags and
+        # Pinned by SHA like every action here (12a.6): the commit `v0.3` tags and
         # `v0` follows (25.2) — a tag would be an active finding under valvur's own
         # mutable-action-ref rule, and this gate fails on `any`.
-        uses: MaverickHQ/valvur-action@16b19e275f843419887873ed536a71f872607e24 # v0.2
+        uses: MaverickHQ/valvur-action@dff10efc76901e264c186d4edfa4aebb0f343c1b # v0.3
         env:
           VALVUR_IMAGE: valvur:dev
         with:

@@ -19,7 +19,7 @@ installs the shim, fetches and caches what a scan needs, scans, uploads
 uses it on every commit:
 
 ```yaml
-- uses: MaverickHQ/valvur-action@16b19e275f843419887873ed536a71f872607e24 # v0.2
+- uses: MaverickHQ/valvur-action@dff10efc76901e264c186d4edfa4aebb0f343c1b # v0.3
   with: { fail-on: high, no-inconclusive: "true" }
 ```
 
