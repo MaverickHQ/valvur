@@ -267,3 +267,7 @@ valvur's output differs from 1.7.0's in these six places and no other. Each is i
 | 6 | `docs/CLI.md` lists all 16 settings; `docs/AIR-GAPPED.md` keeps its 11 rows and names the checks a fetch makes, not digests | 1.4, 3.4, 9.2 | `tests/test_generated_docs.py::test_the_cli_guide_lists_all_sixteen_settings`, `::test_the_air_gapped_table_names_what_it_named_with_its_own_text`, `::test_the_cli_guide_counts_the_commands_once_from_the_table`; `tests/test_what_a_fetch_checks.py::test_the_guide_names_those_checks_and_no_other` |
 
 **The contracts' files** (Requirement 8.5), 2026-12-25, at `c2d4434`: `git diff 986769f -- tests/eval/baseline.json docs/PROTOCOL.md tests/test_contract.py tests/test_reply_schema.py` prints nothing.
+
+## Phase 6: CI and the release run the container suites one way
+
+2026-12-25. Commit `401fcb3`. Gate `./scripts/verify.sh`: passed.
