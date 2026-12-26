@@ -3,9 +3,11 @@
 
     python3 scripts/ci_reuse.py key <arch> <version>    # the image's key, and its time
     python3 scripts/ci_reuse.py seed <arch> <key>       # a run on main that built it
+    python3 scripts/ci_reuse.py tested                  # did a pull request's run pass this tree?
+    python3 scripts/ci_reuse.py record                  # this run passed this tree: its record
 
-Standard library alone, so it runs before any install. `seed` reads GitHub's API with
-GITHUB_TOKEN, for GITHUB_REPOSITORY.
+Standard library alone, so it runs before any install. `seed` and `tested` read
+GitHub's API with GITHUB_TOKEN, for GITHUB_REPOSITORY.
 
 **The image's key** is one digest of everything the image's build reads: what the
 Dockerfile copies from the tree (the parts `valvur.tree_hash` names, hashed by that
@@ -30,6 +32,17 @@ alone. The run is read, not only the artifact's record of it, since a branch's n
 is anybody's. No such image, an expired one, an answer that cannot be read, or a
 re-run of a run: the image is built from nothing, as it always was. A re-run is the
 way to ask for that.
+
+**A tree already tested.** A phase lands by fast-forward, so the push to `main` is of
+a commit whose pull request's run has just passed every check. `tested` lets the run
+on `main` skip the work only on proof that it was this tree: a pull request's run
+tests GitHub's merge of the branch into `main`, and that tree is the head commit's
+only when the branch stood on `main`. The pull request's run names an artifact
+`tested-<tree>` after the tree it checked out, once every job it waits on has passed
+(`record`). The run on `main` looks for a record of its own tree, made for its own
+commit, by a pull request's run of this repository's `ci.yml` that ended in success.
+No record, another tree, another commit, a fork's run, a run that failed, an answer
+that cannot be read, or a re-run: every check runs, as it always did.
 """
 
 from __future__ import annotations
@@ -152,6 +165,44 @@ def seed(arch: str, key: str, fetch: Callable[[str], dict]) -> tuple[dict | None
     return None, refused
 
 
+def tested(repo: Path, fetch: Callable[[str], dict]) -> tuple[dict | None, str]:
+    """The pull request's run that passed every check on `repo`'s tree, for this
+    commit, and a line that says which or why there is none."""
+    if (os.environ.get("GITHUB_EVENT_NAME") != "push"
+            or os.environ.get("GITHUB_REF") != "refs/heads/main"):
+        return None, "this is not a push to main"
+    if os.environ.get("GITHUB_RUN_ATTEMPT", "1") != "1":
+        return None, "this is a re-run"
+    sha, tree = os.environ["GITHUB_SHA"], _git(repo, "rev-parse", "HEAD^{tree}")
+    refused = f"no pull request's run recorded tree {tree} for this commit"
+    for artifact in _kept(f"tested-{tree}", fetch):
+        record = artifact["workflow_run"]
+        if record["head_sha"] != sha:
+            continue
+        run = fetch(f"actions/runs/{record['id']}")
+        why = _not_ours(run, "pull_request")
+        if why is None and run["head_sha"] != sha:
+            why = "a run for another commit"
+        if why is None and (run["status"] != "completed" or run["conclusion"] != "success"):
+            why = f"a run that ended {run['conclusion'] or run['status']}"
+        if why is None:
+            return artifact, f"run {run['id']} passed every check on tree {tree}"
+        refused = f"run {run['id']} recorded this tree and is {why}"
+    return None, refused
+
+
+def passed(needs: str) -> list[str]:
+    """The jobs of `needs`, GitHub's `needs` context as JSON, that did not succeed;
+    `["no job"]` when it names none."""
+    try:
+        jobs = json.loads(needs)
+    except ValueError:
+        jobs = None
+    if not isinstance(jobs, dict) or not jobs:
+        return ["no job"]
+    return sorted(name for name, job in jobs.items() if job.get("result") != "success")
+
+
 def _output(**values: str) -> None:
     if path := os.environ.get("GITHUB_OUTPUT"):
         with open(path, "a", encoding="utf-8") as out:
@@ -182,6 +233,31 @@ def _seed(args: argparse.Namespace, fetch: Callable[[str], dict]) -> int:
     return 0
 
 
+def _tested(fetch: Callable[[str], dict]) -> int:
+    try:
+        artifact, why = tested(Path.cwd(), fetch)
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f"::warning::the pull request's runs could not be read: {error!r}")
+        artifact, why = None, "the pull request's runs could not be read"
+    if artifact is None:
+        print(f"tested: this run runs every check: {why}")
+        return 0
+    print(f"::notice::this tree is not tested again: {why}")
+    _output(tested="true", run=str(artifact["workflow_run"]["id"]))
+    return 0
+
+
+def _record() -> int:
+    failed = passed(os.environ.get("NEEDS", ""))
+    if failed:
+        print(f"::error::no record of this tree: {', '.join(failed)} did not pass")
+        return 1
+    tree = _git(Path.cwd(), "rev-parse", "HEAD^{tree}")
+    print(f"every job passed on tree {tree}")
+    _output(tree=tree)
+    return 0
+
+
 def main(argv: list[str] | None = None, *, fetch: Callable[[str], dict] = fetch) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -193,6 +269,10 @@ def main(argv: list[str] | None = None, *, fetch: Callable[[str], dict] = fetch)
     found.add_argument("arch")
     found.add_argument("key")
     found.set_defaults(run=lambda args: _seed(args, fetch))
+    commands.add_parser("tested", help="whether a pull request's run passed this tree"
+                        ).set_defaults(run=lambda args: _tested(fetch))
+    commands.add_parser("record", help="this run's record of the tree it passed"
+                        ).set_defaults(run=lambda args: _record())
     args = parser.parse_args(argv)
     return args.run(args)
 
