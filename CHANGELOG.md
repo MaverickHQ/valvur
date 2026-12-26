@@ -8,6 +8,12 @@ break things, and has.
 
 ## [Unreleased]
 
+### Changed
+
+- **Syft 1.58.0,** from 1.57.2, built from its release's source. On valvur's fixture its SBOM
+  names the same 4 components. `golang.org/x/net` stays raised to 0.64.0: 1.58.0 asks for
+  0.63.0.
+
 ## [1.8.0] — 2026-12-25
 
 A security correction, with a release that changes little else. In three places valvur

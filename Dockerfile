@@ -151,8 +151,8 @@ RUN set -eu; \
       -o /osv-scanner ./cmd/osv-scanner; \
     /osv-scanner --version
 FROM golang:1.27.5-alpine3.24@sha256:73ccbb50bd7aee45389a12248d61e76f144a841429551fd6208201b535b09868 AS syft
-ARG SYFT_VERSION=1.57.2
-ARG SYFT_SUM=h1:Vm+22QHzQfwy9WBlWeGOWBSByH6dt6SEjxrfOvQZsfM=
+ARG SYFT_VERSION=1.58.0
+ARG SYFT_SUM=h1:5kkSfVrbJLKl0KjjgPnGNVFN7JLdXM//ACTHuzucBjk=
 ARG SYFT_RAISE="golang.org/x/net@v0.64.0"
 RUN set -eu; \
     module="github.com/anchore/syft@v${SYFT_VERSION}"; \
