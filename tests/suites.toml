@@ -248,6 +248,7 @@ pipeline = [
     "test_codeql_corpus.py",
     "test_commit_message_hook.py",
     "test_constraint_suite.py",
+    "test_container_suite_parts.py",
     "test_container_suites.py",
     "test_constraints_supply_chain.py",
     "test_corpus_manifest.py",
@@ -398,6 +399,11 @@ documents = [
 file = "test_codeql_corpus.py"
 call = "rglob"
 reason = "the image takes every rule file in this folder, tracked or not, so the test reads what would ship"
+
+[[allowed]]
+file = "test_container_suite_parts.py"
+call = "glob"
+reason = "the script shares out every test file on the disk, tracked or not, so the test reads the same set"
 
 [[allowed]]
 file = "test_dataset_table.py"
