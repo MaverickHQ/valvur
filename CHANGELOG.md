@@ -18,6 +18,15 @@ break things, and has.
 - **Syft 1.58.0,** from 1.57.2, built from its release's source. On valvur's fixture its SBOM
   names the same 4 components. `golang.org/x/net` stays raised to 0.64.0: 1.58.0 asks for
   0.63.0.
+- Internal: CI repeats less, and checks what it checked. On 2026-12-26 a pull request's run
+  took 20 minutes and the run on `main` after it 19. A run now reuses the image a run on
+  `main` built when nothing the build reads has changed, and still builds it again from
+  nothing to compare the two. The end-to-end suites run as four parts side by side on each
+  architecture, under the one required check, which is red if any part failed or did not
+  run. A push to a pull request cancels the run of the commit before it; a run on `main`
+  is never cancelled. A push to `main` does not test again a tree its pull request's run
+  passed within the day, though it scans itself again on the day's data. Dependabot opens
+  its updates at 02:00 UTC.
 
 ## [1.8.0] — 2026-12-25
 

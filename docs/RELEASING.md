@@ -212,7 +212,11 @@ must match `pyproject.toml`, carry a known signature and sit on `main`; every ch
 on `1.4.0` the rerun was 10 of `verify`'s 14 minutes), naming each that did not. A
 check it cannot judge (skipped, never run on that commit, or the API silent) makes
 the verdict *unreadable*, and `verify` then reruns `verify.sh` and the whole suite,
-end-to-end included, and says so. Then: valvur must add no GPL component (F10.4);
+end-to-end included, and says so. On a commit that landed by fast-forward, the run on
+`main` reports those checks without repeating what its pull request's run passed on
+the same tree within the day (`scripts/ci_reuse.py`, the `proof` job of `ci.yml`); a
+check so reported has passed, and the self-scan is run again all the same. Then:
+valvur must add no GPL component (F10.4);
 valvur must scan itself clean on the day's data, with no unsuppressed finding, no
 expired suppression and no scanner that failed to complete (N2.5); and the Score
 must hold its baseline (N4.3, ADR-0026), which no required check measures. Every track runs, since all nine fit in a few minutes. A track more than
