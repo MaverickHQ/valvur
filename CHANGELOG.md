@@ -10,6 +10,8 @@ break things, and has.
 
 ### Changed
 
+- **Opengrep 2.2.0,** from 2.1.0. On valvur's fixture it reports the same 42 results on the
+  same 11 files. Its binaries are signed as 2.1.0's were.
 - **OSV-Scanner 2.8.0,** from 2.7.1, built from its release's source. It requires
   OpenTelemetry 1.47.0 and `golang.org/x/net` 0.64.0 itself, so nothing is raised in it any
   more. On valvur's fixture it reports every advisory 2.7.1 reported.

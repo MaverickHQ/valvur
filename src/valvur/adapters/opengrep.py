@@ -15,7 +15,7 @@ from ..findings import Finding, Severity
 from ..invocation import NOTHING_TO_SCAN, Invocation, ScannerOutput
 from .base import ScannerAdapter, container_relative
 
-VERSION = "2.1.0"
+VERSION = "2.2.0"
 
 
 #: A `.semgrepignore` that ignores nothing, so Opengrep's own default list is off.

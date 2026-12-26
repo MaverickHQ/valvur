@@ -39,9 +39,9 @@
 # digests of those artifacts. `scripts/verify-opengrep.sh` re-checks the signatures in CI;
 # the check below is the deterministic half — no network, and it fails the build
 # rather than baking in whatever was served.
-ARG OPENGREP_SHA256_AMD64=d6a68a84c01a3d8ee933f60847decf1b4d0fd7791a26833b32b95922baf28974
-ARG OPENGREP_SHA256_ARM64=3abfc87d66f208efd143a1b408d489af934cea7d9968ab1f37dca001f9886092
-ARG OPENGREP_URL=https://github.com/opengrep/opengrep/releases/download/v2.1.0
+ARG OPENGREP_SHA256_AMD64=c5c4eaa125fb86348107e90faedee4fb8dfcd69b02eede3d035a7dd798e73a74
+ARG OPENGREP_SHA256_ARM64=135a399a546e555f386dec49fd66ccd4a569245d0e304b0109974c98d97470ca
+ARG OPENGREP_URL=https://github.com/opengrep/opengrep/releases/download/v2.2.0
 
 FROM python:3.12-alpine3.24@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89 AS opengrep
 ARG TARGETARCH
