@@ -21,6 +21,7 @@ import pytest
 from test_container_suites import RECORDER, SCRIPT, _collected
 
 REPO = Path(__file__).resolve().parents[1]
+WORKFLOW = REPO / ".github" / "workflows" / "ci.yml"
 
 
 @pytest.fixture
@@ -47,6 +48,13 @@ def part(tmp_path):
         return runs, ended
 
     return run
+
+
+def _ci_parts() -> list[str]:
+    """The parts CI's end-to-end job runs, from its matrix."""
+    job = WORKFLOW.read_text(encoding="utf-8").split("\n  e2e:\n", 1)[1]
+    line = next(line for line in job.splitlines() if line.strip().startswith("part: ["))
+    return [name.strip() for name in line.split("[", 1)[1].rstrip("]").split(",")]
 
 
 def test_with_no_part_named_the_script_runs_every_suite_as_it_did(part):
@@ -97,6 +105,29 @@ def test_the_shares_run_every_e2e_test_once_by_pytests_own_selection(part):
 
     assert one and two and not one & two
     assert one | two == whole, sorted(whole ^ (one | two))[:10]
+
+
+def test_the_parts_ci_runs_are_the_whole_and_no_test_is_in_two(part):
+    """Against what pytest selects, for the parts `ci.yml` names: the union is every
+    test the whole script runs, and no test is in two parts."""
+    whole = set()
+    for run in part(None, "--timing")[0]:
+        selected = _collected(run)
+        assert selected and not whole & selected
+        whole |= selected
+
+    names = _ci_parts()
+    assert len(names) == len(set(names)) >= 3
+    seen: set[str] = set()
+    for name in names:
+        runs, ended = part(name, "--timing")
+        assert ended.returncode == 0 and len(runs) == 1, (name, ended.stderr)
+        selected = _collected(runs[0])
+        assert selected, f"{name} runs no test"
+        assert not seen & selected, f"{name} runs a test another part runs"
+        seen |= selected
+
+    assert seen == whole, sorted(whole ^ seen)[:10]
 
 
 def test_a_part_that_is_not_one_is_refused_before_anything_runs(part):

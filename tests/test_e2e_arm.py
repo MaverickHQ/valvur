@@ -4,6 +4,9 @@ The image is published for amd64 and arm64, and the Mac every phase is measured 
 is arm64, but CI's e2e job ran on x86 alone. It gains an arm leg (`ubuntu-26.04-arm`
 since R19), Docker only: podman and the parity guard stay the x86 leg's. The x86 leg keeps its name,
 since `main`'s protection requires a check by that name.
+
+Since the suites run as parts (`tests/test_ci_e2e_parts.py`), an architecture is several
+legs and its name is the verdict job's, which is green only when each of them passed.
 """
 
 from __future__ import annotations
@@ -37,7 +40,7 @@ def test_the_e2e_job_runs_on_x86_and_on_arm():
 
 
 def test_the_x86_leg_keeps_the_name_mains_protection_requires():
-    job = _job("e2e")
+    job = _job("e2e-verdict")
 
     assert "name: ${{ matrix.name }}" in job
     assert re.search(r"name: end-to-end \(real container\)\n", job)

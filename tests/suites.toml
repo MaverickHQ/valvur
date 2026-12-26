@@ -241,6 +241,7 @@ pipeline = [
     "test_checkov_lock_one_writer.py",
     "test_checkov_lock_recipe.py",
     "test_ci_builds_once.py",
+    "test_ci_e2e_parts.py",
     "test_ci_superseded.py",
     "test_ci_verdict.py",
     "test_attested.py",
