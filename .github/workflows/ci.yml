@@ -90,10 +90,17 @@ jobs:
         # that morning (19.A.1).
         run: ./scripts/verify.sh
 
-  # The image, built once per architecture per commit (D55d): the e2e jobs, the
-  # self-scan and the reproducibility comparison all use this build. Without
-  # cache, so the comparison is between two builds that inherit nothing; with the
-  # commit's timestamp, so the two are one image (28.4.5).
+  # The image, once per architecture per run (D55d): the e2e jobs, the self-scan, the
+  # image's own scan and the reproducibility comparison all use this one.
+  #
+  # Built from nothing, unless a run on `main` already built the image this tree
+  # builds. `scripts/ci_reuse.py` says what that means. The key is one digest of
+  # everything the build reads, the time stamped on every file included (28.4.5); the
+  # image is taken only from a run of this workflow on a push to `main`, never from a
+  # pull request's, whose workflow file is its author's; and what is loaded must carry
+  # this tree's own digest and version. Anything short of that builds, as before.
+  # The proof that the image used is the one this tree builds is `reproducible`,
+  # below, which builds it again from nothing in every run and compares.
   image:
     name: the image, built once (${{ matrix.arch }})
     strategy:
@@ -105,28 +112,110 @@ jobs:
           - arch: arm64
             runner: ubuntu-26.04-arm
     runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      actions: read         # find the run on `main` that built this key, and download from it
+    # The image's id, one output an architecture: a matrix's outputs are one map.
+    outputs:
+      id_amd64: ${{ steps.id.outputs.id_amd64 }}
+      id_arm64: ${{ steps.id.outputs.id_arm64 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+          # The whole history: the image's time is the newest commit's that changed
+          # what the image holds, and a checkout without history cannot say which.
+          fetch-depth: 0
       - id: version
         uses: ./.github/actions/version
-      - name: Build (the version label drives the F1.9 compatibility check)
+      - name: What this image is built from, as one key
+        id: key
+        env:
+          ARCH: ${{ matrix.arch }}
+          VER: ${{ steps.version.outputs.version }}
+        run: python3 scripts/ci_reuse.py key "$ARCH" "$VER"
+      - name: A run on main that already built this key's image
+        id: seed
+        # Never fails: an answer it cannot read is no image, and the build below runs.
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ARCH: ${{ matrix.arch }}
+          KEY: ${{ steps.key.outputs.key }}
+        run: python3 scripts/ci_reuse.py seed "$ARCH" "$KEY"
+      - name: Download that image
+        id: download
+        if: steps.seed.outputs.run != ''
+        continue-on-error: true     # an image that cannot be had is built instead
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image-${{ matrix.arch }}-${{ steps.key.outputs.key }}
+          run-id: ${{ steps.seed.outputs.run }}
+          github-token: ${{ github.token }}
+      - name: Load it, and hold it to this tree
+        id: reuse
+        if: steps.download.outcome == 'success'
+        continue-on-error: true     # an image that is not this tree's is built instead
+        # The image says what it was built from (22.C.1) and which version it is
+        # (F1.9); both must be this tree's before the run uses it.
         env:
           VER: ${{ steps.version.outputs.version }}
         run: |
-          SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" \
+          gunzip -c image.tar.gz | docker load
+          python3 scripts/check_image.py valvur:dev
+          label=$(docker image inspect valvur:dev \
+            --format '{{ index .Config.Labels "org.opencontainers.image.version" }}')
+          test "$label" = "$VER"
+          echo "reused=true" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        if: steps.reuse.outputs.reused != 'true'
+      - name: Build (the version label drives the F1.9 compatibility check)
+        if: steps.reuse.outputs.reused != 'true'
+        # Without cache, so the comparison is between two builds that inherit
+        # nothing; with the key's time, so the two are one image (28.4.5).
+        env:
+          VER: ${{ steps.version.outputs.version }}
+          EPOCH: ${{ steps.key.outputs.epoch }}
+        run: |
+          SOURCE_DATE_EPOCH="$EPOCH" \
             VALVUR_VERSION="$VER" docker buildx bake dev --no-cache
           docker image inspect valvur:dev --format '{{.Id}}'
       - name: Save it for the jobs that use it
+        if: steps.reuse.outputs.reused != 'true'
         run: docker save valvur:dev | gzip -1 > image.tar.gz
+      - name: The image this run uses, and how it came by it
+        id: id
+        env:
+          ARCH: ${{ matrix.arch }}
+          REUSED: ${{ steps.reuse.outputs.reused }}
+          SEED: ${{ steps.seed.outputs.run }}
+        run: |
+          id=$(docker image inspect valvur:dev --format '{{.Id}}')
+          if [ "$REUSED" = "true" ]; then
+            how="reused, built by run $SEED on main"
+          else
+            how="built from nothing in this run"
+          fi
+          echo "image ($ARCH): $how: $id"
+          echo "image ($ARCH): $how: \`$id\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "id_${ARCH}=$id" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: image-${{ matrix.arch }}
           path: image.tar.gz
           compression-level: 0      # already gzipped
           retention-days: 1
+      - name: Keep it for the runs that build the same image
+        # Only what a push to `main` built from nothing, under its key: the one
+        # place `scripts/ci_reuse.py seed` takes an image from. A week, so an image
+        # in use is never older than that.
+        if: github.event_name == 'push' && steps.reuse.outputs.reused != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-${{ matrix.arch }}-${{ steps.key.outputs.key }}
+          path: image.tar.gz
+          compression-level: 0      # already gzipped
+          retention-days: 7
+          overwrite: true           # a re-run builds again, and its image is the newer
 
   e2e:
     # R16.1 (D38): arm64 too, Docker only; podman and its parity guard stay with x86.
@@ -457,21 +546,52 @@ jobs:
         run: |
           git fetch -q origin "$BASE_REF"
           uv run --no-sync python scripts/mutation_check.py --base "origin/$BASE_REF"
-  # Two builds of one tree are one digest (28.4.5, B3): the commit's timestamp on
-  # every file in every layer, hash-mode bytecode with a fixed seed, and no cache
-  # for either build so nothing is inherited. Through the docker-container driver,
-  # which honours SOURCE_DATE_EPOCH and rewrite-timestamp; Docker Desktop's
-  # built-in worker does not, and a rebuild there differs in every built layer.
-  reproducible:
-    name: two builds of one tree are one image
-    needs: image
-    if: ${{ !cancelled() }}
+  # Two builds of one tree are one digest (28.4.5, B3): the key's time on every file
+  # in every layer, hash-mode bytecode with a fixed seed, and no cache for either
+  # build so nothing is inherited. Through the docker-container driver, which
+  # honours SOURCE_DATE_EPOCH and rewrite-timestamp; Docker Desktop's built-in
+  # worker does not, and a rebuild there differs in every built layer.
+  #
+  # `rebuild` is the second build, from nothing, in every run, started with the run
+  # and not after the first. `reproducible` compares it with the image the run used:
+  # the one `image` built beside it, or the one a run on `main` built days ago, which
+  # is then held to what this tree builds today.
+  rebuild:
+    name: the image, built again from nothing
     runs-on: ubuntu-26.04
+    outputs:
+      id: ${{ steps.build.outputs.id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0          # the image's time is read from the history
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - id: version
+        uses: ./.github/actions/version
+      - name: The time the image job stamps its build with
+        id: key
+        env:
+          VER: ${{ steps.version.outputs.version }}
+        run: python3 scripts/ci_reuse.py key amd64 "$VER"
+      - name: Build it, without cache
+        id: build
+        env:
+          VER: ${{ steps.version.outputs.version }}
+          EPOCH: ${{ steps.key.outputs.epoch }}
+        run: |
+          SOURCE_DATE_EPOCH="$EPOCH" \
+            VALVUR_VERSION="$VER" BAKE_TAG=second docker buildx bake dev --no-cache
+          id=$(docker image inspect valvur:second --format '{{.Id}}')
+          echo "second $id"
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+  reproducible:
+    name: two builds of one tree are one image
+    needs: [image, rebuild]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-26.04
+    steps:
       - name: The image this commit built
         # Its build job failed or was skipped: say so, rather than skip this one, since
         # a required check that is skipped counts as passed.
@@ -479,27 +599,23 @@ jobs:
         run: |
           echo "::error::the image job did not build this commit's image"
           exit 1
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: image-amd64
-      - name: Load it
-        run: gunzip -c image.tar.gz | docker load
-      - id: version
-        uses: ./.github/actions/version
-      - name: Build it again, without cache, and compare
-        # The first build is the image job's, which every other job here used; only
-        # the second is made again (D55d).
-        env:
-          VER: ${{ steps.version.outputs.version }}
+      - name: The image built again
+        if: needs.rebuild.result != 'success'
         run: |
-          SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" \
-            VALVUR_VERSION="$VER" BAKE_TAG=second docker buildx bake dev --no-cache
-          first=$(docker image inspect valvur:dev --format '{{.Id}}')
-          second=$(docker image inspect valvur:second --format '{{.Id}}')
-          echo "first  $first"
-          echo "second $second"
-          test "$first" = "$second"
-          echo "reproducible: one tree, two builds, one image $first" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::the second build, from nothing, did not end"
+          exit 1
+      - name: The image the run used and the one built from nothing are one image
+        # The first is the image job's, which every other job here used; only the
+        # second is made again (D55d).
+        env:
+          FIRST: ${{ needs.image.outputs.id_amd64 }}
+          SECOND: ${{ needs.rebuild.outputs.id }}
+        run: |
+          echo "first  $FIRST"
+          echo "second $SECOND"
+          test -n "$FIRST"
+          test "$FIRST" = "$SECOND"
+          echo "reproducible: one tree, two builds, one image $FIRST" >> "$GITHUB_STEP_SUMMARY"
 
   # The image that ships, judged (R43.4, D81t, N2.7): its own Trivy over its own root
   # filesystem, with no network and this run's database, on both architectures. The

@@ -243,6 +243,7 @@ pipeline = [
     "test_ci_builds_once.py",
     "test_ci_e2e_parts.py",
     "test_ci_image_key.py",
+    "test_ci_image_reuse.py",
     "test_ci_image_seed.py",
     "test_ci_superseded.py",
     "test_ci_verdict.py",

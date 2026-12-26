@@ -33,8 +33,10 @@ variable "BAKE_TAG" {
 # The one timestamp every file in every layer gets (28.4.5): the commit's, so two
 # builds of one tree are one digest and anyone can rebuild and compare. Every
 # caller passes it — `SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)` — and a test
-# holds the workflows to that. The default is the epoch, which is reproducible
-# and obviously not a real date, rather than "now", which is neither.
+# holds the workflows to that. `ci.yml` passes the time of the newest commit that
+# changed what the image holds, read by `scripts/ci_reuse.py`: the commit's just the
+# same, and one two runs of CI can share. The default is the epoch, which is
+# reproducible and obviously not a real date, rather than "now", which is neither.
 variable "SOURCE_DATE_EPOCH" {
   default = "0"
 }

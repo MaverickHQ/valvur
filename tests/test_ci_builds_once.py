@@ -83,18 +83,26 @@ def _builds(job: str) -> int:
 
 
 def test_a_pull_request_builds_the_image_at_most_three_times():
+    """Three when what the image is built from changed; one, the second build that is
+    compared, when a run on `main` already built it (`tests/test_ci_image_reuse.py`)."""
     builds = {name: _builds(job) for name, job in CI.items() if _builds(job)}
-    assert builds == {"image": 2, "reproducible": 1}, builds
+    assert builds == {"image": 2, "rebuild": 1}, builds
 
 
 def test_the_jobs_that_need_the_image_load_the_commits_build():
-    for name in ("e2e", "selfscan", "reproducible"):
+    for name in ("e2e", "selfscan"):
         job = CI[name]
         assert "\n    needs: image\n" in job, name
         # A job skipped because its build failed would count as a passed check.
         assert "\n    if: ${{ !cancelled() }}\n" in job, name
         assert "if: needs.image.result != 'success'" in job, name
         assert "uses: actions/download-artifact@" in job and "docker load" in job, name
+    # The comparison reads the id of the image those jobs loaded, and builds nothing.
+    job = CI["reproducible"]
+    assert "\n    needs: [image, rebuild]\n" in job
+    assert "\n    if: ${{ !cancelled() }}\n" in job
+    assert "if: needs.image.result != 'success'" in job
+    assert "FIRST: ${{ needs.image.outputs.id_amd64 }}" in job
 
 
 def test_one_action_reads_the_version_and_one_files_the_issue():

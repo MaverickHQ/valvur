@@ -40,19 +40,29 @@ def test_the_bake_file_dates_every_layer_from_one_timestamp():
 
 
 def test_every_workflow_build_passes_the_commits_timestamp():
-    """Four call sites in three workflows. `git log -1 --format=%ct` is the
-    commit's time, the same on every machine that checks the commit out — the
-    property the variable exists for."""
+    """`git log -1 --format=%ct` is the commit's time, the same on every machine that
+    checks the commit out — the property the variable exists for.
+
+    `ci.yml` reads it through `scripts/ci_reuse.py`, as the time of the newest commit
+    that changed what the image holds: a property of the commit just the same, and one
+    two runs can share, where a pull request's merge commit has a time of its own
+    (`tests/test_ci_image_key.py`)."""
     calls = []
     for path in files(REPO, ".github/workflows", "*.yml"):
         text = path.read_text(encoding="utf-8")
         for match in re.finditer(r"docker buildx bake", text):
             window = text[max(0, match.start() - 400):match.start()]
-            calls.append((path.name, "SOURCE_DATE_EPOCH" in window
-                          and "git log -1 --format=%ct" in window))
+            if path.name == "ci.yml":
+                passed = ('SOURCE_DATE_EPOCH="$EPOCH"' in window
+                          and "EPOCH: ${{ steps.key.outputs.epoch }}" in window)
+            else:
+                passed = "SOURCE_DATE_EPOCH" in window and "git log -1 --format=%ct" in window
+            calls.append((path.name, passed))
     assert len(calls) >= 4, calls
     assert all(passed for _, passed in calls), \
         f"a build without the commit's timestamp: {[n for n, ok in calls if not ok]}"
+    key = (REPO / "scripts" / "ci_reuse.py").read_text(encoding="utf-8")
+    assert '"log", "-1", "--format=%ct", "--", *paths' in key
 
 
 def test_the_contributor_command_passes_it_too():
@@ -64,17 +74,25 @@ def test_the_contributor_command_passes_it_too():
 def test_ci_builds_twice_without_cache_and_compares():
     """The test the task asks for, where it can run: two builds of the tree with no
     cache, and a job that fails unless they are one image. Since R24.4 the first is
-    the image job's, which the other jobs use too, and only the second is made again."""
+    the image job's, which the other jobs use too, and only the second is made again.
+
+    The second is `rebuild`'s, made from nothing in every run beside the first, and
+    `reproducible` compares their ids. When the image job loaded an image a run on
+    `main` had built, that image is the first."""
     ci = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
     image = ci.split("\n  image:", 1)[1].split("\n  e2e:", 1)[0]
     assert image.count("docker buildx bake dev --no-cache") == 1
-    assert 'SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"' in image
+    assert 'SOURCE_DATE_EPOCH="$EPOCH"' in image
+    second = ci.split("\n  rebuild:", 1)[1].split("\n  reproducible:", 1)[0]
+    assert second.count("BAKE_TAG=second docker buildx bake dev --no-cache") == 1
+    assert "\n    needs:" not in second and "download-artifact" not in second
     job = ci.split("\n  reproducible:", 1)
     assert len(job) == 2, "ci.yml has no reproducible job"
-    body = job[1].split("\n  selfscan:", 1)[0]
-    assert "name: image-amd64" in body and "docker load" in body
-    assert body.count("docker buildx bake dev --no-cache") == 1
-    assert 'test "$first" = "$second"' in body
+    body = job[1].split("\n  selfscan:", 1)[0].split("\n  imagegate:", 1)[0]
+    assert "FIRST: ${{ needs.image.outputs.id_amd64 }}" in body
+    assert "SECOND: ${{ needs.rebuild.outputs.id }}" in body
+    assert "docker buildx bake" not in body
+    assert 'test "$FIRST" = "$SECOND"' in body
 
 
 def test_the_bytecode_is_compiled_in_hash_mode_with_a_fixed_seed():

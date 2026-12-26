@@ -32,8 +32,9 @@ def _job(key: str) -> str:
 
 
 def _steps(job: str) -> list[str]:
-    return ["- " + step for step in ("\n" + job.split("\n    steps:\n", 1)[1]).split(
-        "\n      - ")[1:]]
+    """Each step's text, from its `- ` to the end of its last line."""
+    return ["- " + step.rstrip("\n") + "\n" for step in (
+        "\n" + job.split("\n    steps:\n", 1)[1]).split("\n      - ")[1:]]
 
 
 def _step(job: str, name: str) -> str:
@@ -43,8 +44,14 @@ def _step(job: str, name: str) -> str:
 
 
 def _shell(step: str) -> str:
-    """A step's `run: |` block, as the runner would hand it to bash."""
-    return textwrap.dedent(step.split("        run: |\n", 1)[1])
+    """A step's `run: |` block, as the runner would hand it to bash: its lines, up to
+    the first that is not indented as the block is."""
+    block = []
+    for line in step.split("        run: |\n", 1)[1].splitlines():
+        if line.strip() and not line.startswith(" " * 10):
+            break
+        block.append(line)
+    return textwrap.dedent("\n".join(block)) + "\n"
 
 
 def _run(step: str, env: dict[str, str], tmp_path: Path) -> tuple[int, str, str]:
