@@ -7,8 +7,8 @@ and only that: a pull request's run tests GitHub's merge of the branch into `mai
 whose tree is the head commit's only when the branch stood on `main`. So the pull
 request's run records the tree it tested, `git rev-parse HEAD^{tree}`, as the name of
 an artifact it writes after every job passed (`record`), and the run on `main` looks
-for a record of its own tree, made for its own commit by a run of this repository's
-`ci.yml` that passed.
+for a record of its own tree, made within the last day for its own commit by a run of
+this repository's `ci.yml` that passed.
 
 Anything else runs every check, as before. The API is faked here.
 """
@@ -18,6 +18,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -54,9 +55,15 @@ def checkout(tmp_path, monkeypatch):
     return _git(root, "rev-parse", "HEAD^{tree}")
 
 
+def _ago(hours: float) -> str:
+    """The time `hours` ago, as GitHub writes one."""
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - hours * 3600))
+
+
 def _record(run: int, tree: str, *, sha: str = SHA, head_repository: int = OURS,
-            expired: bool = False, at: str = "2026-12-26T10:00:00Z") -> dict:
-    return {"id": run * 10, "name": f"tested-{tree}", "expired": expired, "created_at": at,
+            expired: bool = False, hours: float = 1) -> dict:
+    return {"id": run * 10, "name": f"tested-{tree}", "expired": expired,
+            "created_at": _ago(hours),
             "workflow_run": {"id": run, "repository_id": OURS,
                              "head_repository_id": head_repository,
                              "head_branch": "feature", "head_sha": sha}}
@@ -159,11 +166,23 @@ def test_an_expired_record_is_not_there(checkout, tmp_path, capsys):
 
 
 def test_a_later_run_that_passed_counts_when_an_earlier_one_did_not(checkout, tmp_path, capsys):
-    api = Api([_record(48, checkout, at="2026-12-25T10:00:00Z"),
-               _record(49, checkout, at="2026-12-26T10:00:00Z")],
+    api = Api([_record(48, checkout, hours=5), _record(49, checkout, hours=1)],
               [_run(48), _run(49, conclusion="failure")])
 
     assert _ask(api, tmp_path, capsys)[0] == {"tested": "true", "run": "48"}
+
+
+def test_a_record_is_proof_for_a_day(checkout, tmp_path, capsys):
+    """The suites that scan read the day's data: a tree that passed last week has not
+    passed today's. The run is not even read."""
+    assert _ask(Api([_record(50, checkout, hours=23)], [_run(50)]), tmp_path, capsys)[0] == {
+        "tested": "true", "run": "50"}
+
+    old = Api([_record(51, checkout, hours=25)], [_run(51)])
+    wrote, printed = _ask(old, tmp_path, capsys)
+    assert wrote == {} and len(old.asked) == 1
+    assert "run 51" in printed and "more than a day ago" in printed
+    assert _script().FRESH == 24 * 60 * 60
 
 
 @pytest.mark.parametrize(("variable", "value"), [

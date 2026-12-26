@@ -37,7 +37,8 @@ def _trivy_rootfs_without_network(block: str) -> None:
 def test_ci_scans_the_image_it_built_on_both_architectures():
     job = _jobs((WORKFLOWS / "ci.yml").read_text())["imagegate"]
 
-    assert "\n    needs: image\n" in job and "\n    if: ${{ !cancelled() }}\n" in job
+    # It waits on `proof` as well as on the image (`tests/test_ci_tested_jobs.py`).
+    assert "\n    needs: [proof, image]\n" in job and "\n    if: ${{ !cancelled() }}\n" in job
     assert "- arch: amd64" in job and "- arch: arm64" in job
     assert "name: image-${{ matrix.arch }}" in job and "docker load" in job
     assert "docker buildx bake" not in job

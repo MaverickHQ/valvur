@@ -90,9 +90,10 @@ def test_a_pull_request_builds_the_image_at_most_three_times():
 
 
 def test_the_jobs_that_need_the_image_load_the_commits_build():
-    for name in ("e2e", "selfscan"):
+    # The end-to-end legs wait on `proof` too (`tests/test_ci_tested_jobs.py`).
+    for name, needs in (("e2e", "[proof, image]"), ("selfscan", "image")):
         job = CI[name]
-        assert "\n    needs: image\n" in job, name
+        assert f"\n    needs: {needs}\n" in job, name
         # A job skipped because its build failed would count as a passed check.
         assert "\n    if: ${{ !cancelled() }}\n" in job, name
         assert "if: needs.image.result != 'success'" in job, name

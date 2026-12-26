@@ -96,7 +96,10 @@ def test_a_leg_runs_its_own_part_through_the_one_script():
     assert "        id: suites\n" in step
     assert "          VALVUR_SUITE_PART: ${{ matrix.part }}\n" in step
     assert "        run: scripts/container_suites.sh .venv/bin/python --timing\n" in step
-    assert not re.search(r"(?m)^        if:", step)
+    # One condition, and not a part's: a tree a pull request's run already passed
+    # (`tests/test_ci_tested_jobs.py`).
+    assert re.findall(r"(?m)^        if: (.+)$", step) == [
+        "needs.proof.outputs.tested != 'true'"]
 
 
 def test_a_leg_says_it_passed_as_its_last_step_and_only_if_its_suites_ran(tmp_path):
@@ -210,4 +213,4 @@ def test_what_is_an_architectures_runs_once_in_one_part():
     assert headers[3] == "- name: valvur adds no GPL component (F10.4)"
     # Podman is every x86 leg's: the tests over both runtimes are in the shared-out run.
     podman = _step(job, "Make the image visible to podman")
-    assert "        if: matrix.podman\n" in podman
+    assert "        if: matrix.podman && needs.proof.outputs.tested != 'true'\n" in podman

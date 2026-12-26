@@ -246,6 +246,7 @@ pipeline = [
     "test_ci_image_reuse.py",
     "test_ci_image_seed.py",
     "test_ci_superseded.py",
+    "test_ci_tested_jobs.py",
     "test_ci_tested_tree.py",
     "test_ci_verdict.py",
     "test_attested.py",

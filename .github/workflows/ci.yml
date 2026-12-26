@@ -21,16 +21,66 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # A phase lands by fast-forward: `main` moves to the head commit of a pull request
+  # whose run has just passed every check, and the push then started all of it again,
+  # 19 minutes on 2026-12-26. This job lets the run on `main` not repeat it, on proof
+  # and on nothing less. `scripts/ci_reuse.py` holds the rule: a record of this very
+  # tree, made within the last day for this very commit, by a pull request's run of
+  # this workflow in this repository that ended in success. A pull request's run
+  # tests GitHub's merge of the branch into `main`, so the commit alone does not say
+  # the tree was this one.
+  #
+  # With the proof, the jobs that wait on this one still run and report under their
+  # own names, since `main`'s protection and the release read the checks by name;
+  # each says which run tested the tree and does nothing more. Without it, for
+  # whatever reason, and on every pull request, each runs whole, as it always did. A
+  # re-run of the run on `main` runs everything too. They wait with `!cancelled()`,
+  # so that if this job fails they run, and are not skipped.
+  #
+  # Four jobs do not wait on it and run whole in every run. The self-scan reads the
+  # day's vulnerability data and writes `main`'s record in code scanning, so a tree
+  # that passed yesterday has not passed it today. It needs the image, and wherever
+  # an image is used the run builds it again from nothing and compares.
+  proof:
+    name: this tree, tested already?
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      actions: read         # find the pull request's run for this commit, and its record
+    outputs:
+      tested: ${{ steps.tested.outputs.tested }}
+      run: ${{ steps.tested.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'push'
+        with:
+          persist-credentials: false
+      - name: Did a pull request's run pass every check on this tree?
+        id: tested
+        # Never fails: an answer it cannot read is no proof, and every check runs.
+        if: github.event_name == 'push'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci_reuse.py tested
+
   guard:
     # A pre-commit hook lives on one machine and dies to --no-verify. CI cannot be
     # bypassed, so this is the real enforcement of ADR-0011.
     name: no scan output in tree
+    needs: proof
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-26.04
     steps:
+      - name: This tree passed every check in a pull request's run
+        if: needs.proof.outputs.tested == 'true'
+        env:
+          RUN: ${{ needs.proof.outputs.run }}
+        run: echo "this tree passed every check in run $RUN, and is not tested again here"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Refuse any committed scan output
+        if: needs.proof.outputs.tested != 'true'
         run: |
           if git ls-files | grep -E '(^|/)\.security-scan/'; then
             echo "::error::Scan output is committed. See docs/adr/0011-scan-output-never-enters-git.md"
@@ -45,12 +95,19 @@ jobs:
   # required checks, so a new version is added beside them, never in their place.
   floor:
     name: the tests on Python ${{ matrix.python }}
+    needs: proof
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
       matrix:
         python: ["3.11", "3.13", "3.14"]
     steps:
+      - name: This tree passed every check in a pull request's run
+        if: needs.proof.outputs.tested == 'true'
+        env:
+          RUN: ${{ needs.proof.outputs.run }}
+        run: echo "this tree passed every check in run $RUN, and is not tested again here"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -59,15 +116,27 @@ jobs:
           # `main`'s tip verifies with no key the file names (run 51547045687).
           fetch-depth: 0
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: needs.proof.outputs.tested != 'true'
       - run: uv venv --python "${{ matrix.python }}"
+        if: needs.proof.outputs.tested != 'true'
       - run: uv sync --extra dev --locked
+        if: needs.proof.outputs.tested != 'true'
       - run: uv run --no-sync python -c "import sys; assert sys.version_info[:2] == tuple(int(p) for p in '${{ matrix.python }}'.split('.')), sys.version"
+        if: needs.proof.outputs.tested != 'true'
       - run: uv run --no-sync pytest -q -p no:cacheprovider -m "not e2e and not timing"
+        if: needs.proof.outputs.tested != 'true'
 
   test:
     name: lint, types, tests
+    needs: proof
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-26.04
     steps:
+      - name: This tree passed every check in a pull request's run
+        if: needs.proof.outputs.tested == 'true'
+        env:
+          RUN: ${{ needs.proof.outputs.run }}
+        run: echo "this tree passed every check in run $RUN, and is not tested again here"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -76,9 +145,12 @@ jobs:
           # 2 reached only the merge's parents, and failed #259 when both were neither.
           fetch-depth: 0
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: needs.proof.outputs.tested != 'true'
       - run: uv venv --python 3.12
+        if: needs.proof.outputs.tested != 'true'
 
       - name: Lint, types, traceability, unit tests, package build
+        if: needs.proof.outputs.tested != 'true'
         # The same script a contributor runs locally (19.A.3). It is called rather
         # than duplicated on purpose: this job and release.yml previously carried
         # their own copies and drifted — CI linted `src tests`, release linted
@@ -225,7 +297,7 @@ jobs:
     # and a test holds that the parts named here are the whole, no test in two. The
     # checks `main`'s protection requires are `e2e-verdict`'s, below.
     name: end-to-end (real container, ${{ matrix.arch }}), ${{ matrix.part }}
-    needs: image
+    needs: [proof, image]
     if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
@@ -252,24 +324,32 @@ jobs:
       arm64_e2e_2of2: ${{ steps.ran.outputs.arm64_e2e_2of2 }}
       arm64_timing: ${{ steps.ran.outputs.arm64_timing }}
     steps:
+      - name: This tree passed every check in a pull request's run
+        if: needs.proof.outputs.tested == 'true'
+        env:
+          RUN: ${{ needs.proof.outputs.run }}
+        run: echo "this tree passed every check in run $RUN, and is not tested again here"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: needs.proof.outputs.tested != 'true'
       - name: The image this commit built
         # Its build job failed or was skipped: say so, rather than skip this one, since
         # a required check that is skipped counts as passed.
-        if: needs.image.result != 'success'
+        if: needs.image.result != 'success' && needs.proof.outputs.tested != 'true'
         run: |
           echo "::error::the image job did not build this commit's image"
           exit 1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.proof.outputs.tested != 'true'
         with:
           name: image-${{ matrix.arch }}
       - name: Load it
+        if: needs.proof.outputs.tested != 'true'
         run: gunzip -c image.tar.gz | docker load
       - name: Make the image visible to podman
-        if: matrix.podman
+        if: matrix.podman && needs.proof.outputs.tested != 'true'
         # Podman keeps its own image store, so a docker build is invisible to it.
         # Transferring is far cheaper than building twice, and without it the podman
         # tests would silently degrade to "scanner failed, zero findings".
@@ -277,8 +357,11 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq podman
           docker save valvur:dev | podman load
       - run: uv venv --python 3.12
+        if: needs.proof.outputs.tested != 'true'
       - run: uv sync --extra dev --locked
+        if: needs.proof.outputs.tested != 'true'
       - name: Restore the package-name index between runs
+        if: needs.proof.outputs.tested != 'true'
         # ADR-0018: the first `valvur update` walks all of npm — 439 requests and
         # about five minutes, measured. Restored from the last run it is seconds.
         # Saved under a fresh key every run so the newest state is what the next
@@ -291,6 +374,7 @@ jobs:
           key: valvur-name-index-${{ github.job }}-${{ matrix.runner }}-${{ matrix.part }}-${{ github.run_id }}
           restore-keys: valvur-name-index-
       - name: Fetch the vulnerability database and the name index
+        if: needs.proof.outputs.tested != 'true'
         # The e2e canary asserts a COMPLETE run on `full`, which needs the database;
         # and since ADR-0018 the dependency-reality Check refuses to run offline
         # without the index. Neither was fetched here before 22.B.1 — this job had
@@ -299,6 +383,7 @@ jobs:
           VALVUR_IMAGE: valvur:dev
         run: uv run valvur update
       - name: End-to-end, against the image just built
+        if: needs.proof.outputs.tested != 'true'
         id: suites
         # Without VALVUR_IMAGE the tests run against the published GHCR tag, which
         # this job did not build and cannot pull while the package is private
@@ -318,7 +403,7 @@ jobs:
       # The three checks below are an architecture's, not a part's: they run once, in
       # the leg whose suites are the shortest.
       - name: Runtime parity actually ran on both runtimes
-        if: matrix.podman && matrix.part == 'timing'
+        if: matrix.podman && matrix.part == 'timing' && needs.proof.outputs.tested != 'true'
         # The parity tests skip when a runtime has no local image. That is right
         # locally and wrong here: docker and podman both have it, so a skip means
         # the F1 dual-runtime claim went unverified while CI stayed green.
@@ -334,9 +419,9 @@ jobs:
             exit 1
           fi
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
-        if: matrix.part == 'timing'
+        if: matrix.part == 'timing' && needs.proof.outputs.tested != 'true'
       - name: The Opengrep binaries are signed by Opengrep (15.2)
-        if: matrix.part == 'timing'
+        if: matrix.part == 'timing' && needs.proof.outputs.tested != 'true'
         # The Dockerfile pins their SHA256, which makes the build deterministic. That
         # is not the same as knowing where they came from — a pinned digest is only
         # as trustworthy as the download that produced it. This checks provenance,
@@ -344,10 +429,11 @@ jobs:
         run: sh scripts/verify-opengrep.sh
 
       - name: valvur adds no GPL component (F10.4)
-        if: matrix.part == 'timing'
+        if: matrix.part == 'timing' && needs.proof.outputs.tested != 'true'
         run: uv run python scripts/check_image_licences.py valvur:dev
 
       - name: This part ran its suites and passed, said to the job that judges them
+        if: needs.proof.outputs.tested != 'true'
         id: ran
         # The last step, so every step above passed; and it reads how the suites'
         # step ended, so a part whose suites were skipped says nothing.
@@ -365,10 +451,11 @@ jobs:
   # required check (GitHub's "Handling skipped but required checks", read 2026-12-26):
   # this one runs whatever happened, a cancelled run included, and judges. It reads
   # what each part wrote as it ended, not the matrix's result, which is one for both
-  # architectures.
+  # architectures. On `main`, for a tree a pull request's run passed, no part ran
+  # and `proof` says so, which is the one other way to green.
   e2e-verdict:
     name: ${{ matrix.name }}
-    needs: e2e
+    needs: [proof, e2e]
     if: always()
     strategy:
       fail-fast: false
@@ -382,12 +469,18 @@ jobs:
     steps:
       - name: Every part of this architecture ran its suites and passed
         env:
+          TESTED: ${{ needs.proof.outputs.tested }}
+          RUN: ${{ needs.proof.outputs.run }}
           ARCH: ${{ matrix.arch }}
           CONSTRAINTS: ${{ needs.e2e.outputs[format('{0}_constraints', matrix.arch)] }}
           E2E_1OF2: ${{ needs.e2e.outputs[format('{0}_e2e_1of2', matrix.arch)] }}
           E2E_2OF2: ${{ needs.e2e.outputs[format('{0}_e2e_2of2', matrix.arch)] }}
           TIMING: ${{ needs.e2e.outputs[format('{0}_timing', matrix.arch)] }}
         run: |
+          if [ "$TESTED" = "true" ]; then
+            echo "this tree passed every check in run $RUN, and is not tested again here"
+            exit 0
+          fi
           failed=0
           for part in "constraints=$CONSTRAINTS" "e2e-1of2=$E2E_1OF2" \
                       "e2e-2of2=$E2E_2OF2" "timing=$TIMING"; do
@@ -402,6 +495,8 @@ jobs:
 
   published:
     name: the published image, on ${{ matrix.arch }}
+    needs: proof
+    if: ${{ !cancelled() }}
     # Both architectures, natively (26.1.2, F10.7). Every other job builds the
     # image locally, which always matches the machine that made it — the reason
     # nobody noticed the published one was arm64-only. This job is the only thing
@@ -419,14 +514,22 @@ jobs:
     env:
       ARCH: ${{ matrix.arch }}
     steps:
+      - name: This tree passed every check in a pull request's run
+        if: needs.proof.outputs.tested == 'true'
+        env:
+          RUN: ${{ needs.proof.outputs.run }}
+        run: echo "this tree passed every check in run $RUN, and is not tested again here"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: needs.proof.outputs.tested != 'true'
       - id: version
+        if: needs.proof.outputs.tested != 'true'
         uses: ./.github/actions/version
 
       - name: Is it published yet?
+        if: needs.proof.outputs.tested != 'true'
         id: reachable
         # The package has been public since 2026-09-13 (12a.1); an anonymous pull
         # token that cannot be had is an error now, not the expected skip it was
@@ -462,7 +565,7 @@ jobs:
           fi
 
       - name: The published index must carry both architectures
-        if: steps.reachable.outputs.reachable == 'true'
+        if: steps.reachable.outputs.reachable == 'true' && needs.proof.outputs.tested != 'true'
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
@@ -485,14 +588,14 @@ jobs:
         # about five minutes, measured. Restored from the last run it is seconds.
         # Saved under a fresh key every run so the newest state is what the next
         # run restores; the cache has no way to update an existing key.
-        if: steps.reachable.outputs.reachable == 'true'
+        if: steps.reachable.outputs.reachable == 'true' && needs.proof.outputs.tested != 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/valvur/names
           key: valvur-name-index-${{ github.job }}-${{ github.run_id }}
           restore-keys: valvur-name-index-
       - name: Scan a real repository with the PUBLISHED image
-        if: steps.reachable.outputs.reachable == 'true'
+        if: steps.reachable.outputs.reachable == 'true' && needs.proof.outputs.tested != 'true'
         # With the shim published beside it, the pair a user installs (R23). The
         # tree's own shim is ahead of the last release's image whenever the image
         # side changes, as R23.8's unpacked Opengrep did; that pair is no one's, and
@@ -546,6 +649,7 @@ jobs:
         run: |
           git fetch -q origin "$BASE_REF"
           uv run --no-sync python scripts/mutation_check.py --base "origin/$BASE_REF"
+
   # Two builds of one tree are one digest (28.4.5, B3): the key's time on every file
   # in every layer, hash-mode bytecode with a fixed seed, and no cache for either
   # build so nothing is inherited. Through the docker-container driver, which
@@ -625,7 +729,7 @@ jobs:
   # expiry. Not a required check until the owner makes it one.
   imagegate:
     name: the image, scanned as it ships (${{ matrix.arch }})
-    needs: image
+    needs: [proof, image]
     if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
@@ -637,23 +741,34 @@ jobs:
             runner: ubuntu-26.04-arm
     runs-on: ${{ matrix.runner }}
     steps:
+      - name: This tree passed every check in a pull request's run
+        if: needs.proof.outputs.tested == 'true'
+        env:
+          RUN: ${{ needs.proof.outputs.run }}
+        run: echo "this tree passed every check in run $RUN, and is not tested again here"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: needs.proof.outputs.tested != 'true'
       - name: The image this commit built
-        if: needs.image.result != 'success'
+        if: needs.image.result != 'success' && needs.proof.outputs.tested != 'true'
         run: |
           echo "::error::the image job did not build this commit's image"
           exit 1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.proof.outputs.tested != 'true'
         with:
           name: image-${{ matrix.arch }}
       - name: Load it
+        if: needs.proof.outputs.tested != 'true'
         run: gunzip -c image.tar.gz | docker load
       - run: uv venv --python 3.12
+        if: needs.proof.outputs.tested != 'true'
       - run: uv sync --extra dev --locked
+        if: needs.proof.outputs.tested != 'true'
       - name: Restore the package-name index between runs
+        if: needs.proof.outputs.tested != 'true'
         # `valvur update` fetches the index with the database; restored, it is seconds.
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -661,19 +776,22 @@ jobs:
           key: valvur-name-index-${{ github.job }}-${{ matrix.runner }}-${{ github.run_id }}
           restore-keys: valvur-name-index-
       - name: This run's vulnerability database
+        if: needs.proof.outputs.tested != 'true'
         env:
           VALVUR_IMAGE: valvur:dev
         run: uv run valvur update
       - name: The image's own Trivy over its root filesystem, with no network
+        if: needs.proof.outputs.tested != 'true'
         run: |
           docker run --rm --network none -v "$HOME/.cache/valvur/trivy:/db:ro" \
             --entrypoint trivy valvur:dev rootfs --cache-dir /db --cache-backend memory \
             --skip-db-update --skip-java-db-update --offline-scan --format json \
             --scanners vuln --quiet / > image-scan.json
       - name: Judged against the owner's acceptances
+        if: needs.proof.outputs.tested != 'true'
         run: python3 scripts/image_gate.py image-scan.json --out image-gate.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
+        if: always() && needs.proof.outputs.tested != 'true'
         with:
           # The heal's second input (R44.6), beside the tree's findings.
           name: image-gate-${{ matrix.arch }}
@@ -749,3 +867,45 @@ jobs:
             echo "::error::Scan output is visible to git. The self-ignoring folder failed."
             exit 1
           fi
+
+  # What lets the run on `main` not repeat this one: the tree this run checked out,
+  # as the name of an artifact, once every job above has passed. It waits on each of
+  # them and has no condition that lets it run past a failure, and the script reads
+  # each one's result besides, a skipped one included. `mutation` is not among them:
+  # it never ran on `main`. A pull request's run alone makes a record, and a record
+  # is proof for a day.
+  tested:
+    name: every check passed on this tree, recorded
+    needs:
+      - proof
+      - guard
+      - floor
+      - test
+      - image
+      - e2e
+      - e2e-verdict
+      - published
+      - rebuild
+      - reproducible
+      - imagegate
+      - selfscan
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Every job passed, on this tree
+        id: record
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          python3 scripts/ci_reuse.py record
+          git rev-parse 'HEAD^{tree}' > tested-tree.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tested-${{ steps.record.outputs.tree }}
+          path: tested-tree.txt
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true           # a re-run that passes records again

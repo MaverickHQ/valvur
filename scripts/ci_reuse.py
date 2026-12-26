@@ -43,6 +43,9 @@ only when the branch stood on `main`. The pull request's run names an artifact
 commit, by a pull request's run of this repository's `ci.yml` that ended in success.
 No record, another tree, another commit, a fork's run, a run that failed, an answer
 that cannot be read, or a re-run: every check runs, as it always did.
+
+A record is proof for a day. The suites that scan read the day's vulnerability data
+and the published image, so a tree that passed last week has not passed today's.
 """
 
 from __future__ import annotations
@@ -53,8 +56,10 @@ import importlib.util
 import json
 import os
 import subprocess
+import time
 import urllib.request
 from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -165,9 +170,20 @@ def seed(arch: str, key: str, fetch: Callable[[str], dict]) -> tuple[dict | None
     return None, refused
 
 
-def tested(repo: Path, fetch: Callable[[str], dict]) -> tuple[dict | None, str]:
+#: How long a record is proof, in seconds: the data the suites read is a day's.
+FRESH = 24 * 60 * 60
+
+
+def _age(artifact: dict, now: float) -> float:
+    """Seconds since `artifact` was made, by GitHub's clock and this machine's."""
+    made = datetime.strptime(artifact["created_at"], "%Y-%m-%dT%H:%M:%SZ")
+    return now - made.replace(tzinfo=UTC).timestamp()
+
+
+def tested(repo: Path, fetch: Callable[[str], dict], *,
+           now: float | None = None) -> tuple[dict | None, str]:
     """The pull request's run that passed every check on `repo`'s tree, for this
-    commit, and a line that says which or why there is none."""
+    commit, within the last day, and a line that says which or why there is none."""
     if (os.environ.get("GITHUB_EVENT_NAME") != "push"
             or os.environ.get("GITHUB_REF") != "refs/heads/main"):
         return None, "this is not a push to main"
@@ -178,6 +194,9 @@ def tested(repo: Path, fetch: Callable[[str], dict]) -> tuple[dict | None, str]:
     for artifact in _kept(f"tested-{tree}", fetch):
         record = artifact["workflow_run"]
         if record["head_sha"] != sha:
+            continue
+        if _age(artifact, time.time() if now is None else now) > FRESH:
+            refused = f"run {record['id']} recorded this tree more than a day ago"
             continue
         run = fetch(f"actions/runs/{record['id']}")
         why = _not_ours(run, "pull_request")
