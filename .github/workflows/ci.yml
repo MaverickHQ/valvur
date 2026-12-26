@@ -11,6 +11,15 @@ on:
 permissions:
   contents: read
 
+# A push to a pull request cancels the run of the commit before it: nobody reads that
+# verdict. A run that is not a pull request's is alone in its group, so a landing on
+# `main` is neither cancelled nor made to wait: `cancel-in-progress: false` would
+# still let a second landing take the place of a first one that was waiting. The group
+# is built from what GitHub assigns, never from a branch's name.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   guard:
     # A pre-commit hook lives on one machine and dies to --no-verify. CI cannot be
