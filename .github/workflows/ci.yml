@@ -25,10 +25,10 @@ jobs:
   # whose run has just passed every check, and the push then started all of it again,
   # 19 minutes on 2026-12-26. This job lets the run on `main` not repeat it, on proof
   # and on nothing less. `scripts/ci_reuse.py` holds the rule: a record of this very
-  # tree, made within the last day for this very commit, by a pull request's run of
-  # this workflow in this repository that ended in success. A pull request's run
-  # tests GitHub's merge of the branch into `main`, so the commit alone does not say
-  # the tree was this one.
+  # tree, made for this very commit by a pull request's run of this workflow in this
+  # repository that ended in success, in one attempt begun within the last day. A
+  # pull request's run tests GitHub's merge of the branch into `main`, so the commit
+  # alone does not say the tree was this one.
   #
   # With the proof, the jobs that wait on this one still run and report under their
   # own names, since `main`'s protection and the release read the checks by name;
@@ -882,8 +882,9 @@ jobs:
   # as the name of an artifact, once every job above has passed. It waits on each of
   # them and has no condition that lets it run past a failure, and the script reads
   # each one's result besides, a skipped one included. `mutation` is not among them:
-  # it never ran on `main`. A pull request's run alone makes a record, and a record
-  # is proof for a day.
+  # it never ran on `main`. A pull request's run alone makes a record, in its first
+  # attempt alone: a re-run keeps the results of the jobs it does not repeat, which
+  # may be weeks old. A run is proof for a day.
   tested:
     name: every check passed on this tree, recorded
     needs:
@@ -899,7 +900,7 @@ jobs:
       - reproducible
       - imagegate
       - selfscan
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && github.run_attempt == '1'
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -918,4 +919,3 @@ jobs:
           path: tested-tree.txt
           if-no-files-found: error
           retention-days: 1
-          overwrite: true           # a re-run that passes records again

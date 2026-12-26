@@ -71,9 +71,14 @@ def _record(run: int, tree: str, *, sha: str = SHA, head_repository: int = OURS,
 
 def _run(run: int, *, event: str = "pull_request", sha: str = SHA,
          status: str = "completed", conclusion: str | None = "success",
-         path: str = ".github/workflows/ci.yml", head: str = "owner/valvur") -> dict:
+         path: str = ".github/workflows/ci.yml", head: str = "owner/valvur",
+         attempt: int = 1, hours: float = 1.5, started: float | None = None) -> dict:
+    """A run as the API gives it: created `hours` ago, and its newest attempt started
+    then too unless `started` says otherwise."""
     return {"id": run, "event": event, "head_branch": "feature", "path": path,
             "status": status, "conclusion": conclusion, "head_sha": sha,
+            "run_attempt": attempt, "created_at": _ago(hours),
+            "run_started_at": _ago(hours if started is None else started),
             "repository": {"full_name": "owner/valvur"},
             "head_repository": {"full_name": head}}
 
@@ -172,22 +177,67 @@ def test_a_later_run_that_passed_counts_when_an_earlier_one_did_not(checkout, tm
     assert _ask(api, tmp_path, capsys)[0] == {"tested": "true", "run": "48"}
 
 
-def test_a_record_is_proof_for_a_day(checkout, tmp_path, capsys):
+def test_a_run_is_proof_for_a_day(checkout, tmp_path, capsys):
     """The suites that scan read the day's data: a tree that passed last week has not
-    passed today's. The run is not even read."""
-    assert _ask(Api([_record(50, checkout, hours=23)], [_run(50)]), tmp_path, capsys)[0] == {
-        "tested": "true", "run": "50"}
+    passed today's. The day is counted from the run's beginning, which no result of
+    its own is older than, and not from the record, which is written last."""
+    fresh = Api([_record(50, checkout, hours=22)], [_run(50, hours=23)])
+    assert _ask(fresh, tmp_path, capsys)[0] == {"tested": "true", "run": "50"}
 
-    old = Api([_record(51, checkout, hours=25)], [_run(51)])
+    old = Api([_record(51, checkout, hours=22)], [_run(51, hours=25)])
     wrote, printed = _ask(old, tmp_path, capsys)
-    assert wrote == {} and len(old.asked) == 1
+    assert wrote == {}
     assert "run 51" in printed and "more than a day ago" in printed
     assert _script().FRESH == 24 * 60 * 60
+
+
+def test_a_record_a_re_run_wrote_over_old_results_is_no_proof(checkout, tmp_path, capsys):
+    """*Re-run failed jobs* repeats the failed jobs and the ones that wait on them, the
+    record's among them, and leaves every other job's result as it was. A run first
+    made twenty days ago then writes a record that is minutes old."""
+    re_run = Api([_record(52, checkout, hours=0.1)],
+                 [_run(52, attempt=2, hours=20 * 24, started=0.2)])
+
+    wrote, printed = _ask(re_run, tmp_path, capsys)
+
+    assert wrote == {}
+    assert "run 52" in printed and "a run that was run again" in printed
+
+
+def test_only_a_runs_first_attempt_is_proof_however_new(checkout, tmp_path, capsys):
+    """One rule, with no reading of which results a later attempt kept."""
+    for attempt in (2, 3):
+        api = Api([_record(53, checkout, hours=0.1)], [_run(53, attempt=attempt, hours=1)])
+        wrote, printed = _ask(api, tmp_path, capsys)
+        assert wrote == {}, attempt
+        assert "a run that was run again" in printed
+
+
+def test_a_first_attempt_that_began_over_a_day_ago_is_no_proof_whatever_its_record_says(
+        checkout, tmp_path, capsys):
+    """Neither time alone: the run was created then, or its attempt started then."""
+    for run in (_run(54, hours=20 * 24, started=1), _run(54, hours=1, started=20 * 24)):
+        wrote, printed = _ask(Api([_record(54, checkout, hours=0.1)], [run]), tmp_path, capsys)
+        assert wrote == {}
+        assert "more than a day ago" in printed
+
+
+@pytest.mark.parametrize("field", ["run_attempt", "created_at", "run_started_at"])
+def test_a_run_that_does_not_say_when_or_which_attempt_is_no_proof(checkout, tmp_path,
+                                                                 capsys, field):
+    run = _run(55)
+    del run[field]
+
+    wrote, printed = _ask(Api([_record(55, checkout)], [run]), tmp_path, capsys)
+
+    assert wrote == {}
+    assert "::warning::" in printed and "runs every check" in printed
 
 
 @pytest.mark.parametrize(("variable", "value"), [
     ("GITHUB_EVENT_NAME", "pull_request"), ("GITHUB_EVENT_NAME", "schedule"),
     ("GITHUB_REF", "refs/heads/feature"), ("GITHUB_REF", "refs/tags/v1.0.0"),
+    ("GITHUB_REF", "refs/tags/main"), ("GITHUB_REF", "main"),
     ("GITHUB_RUN_ATTEMPT", "2"),
 ])
 def test_only_the_first_run_of_a_push_to_main_looks_at_all(checkout, tmp_path, capsys,

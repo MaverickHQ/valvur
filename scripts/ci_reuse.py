@@ -44,8 +44,14 @@ commit, by a pull request's run of this repository's `ci.yml` that ended in succ
 No record, another tree, another commit, a fork's run, a run that failed, an answer
 that cannot be read, or a re-run: every check runs, as it always did.
 
-A record is proof for a day. The suites that scan read the day's vulnerability data
-and the published image, so a tree that passed last week has not passed today's.
+A run is proof for a day, counted from its beginning: the suites that scan read the
+day's vulnerability data and the published image, so a tree that passed last week has
+not passed today's. And only a run's first attempt is proof. *Re-run failed jobs*
+repeats the failed jobs and those that wait on them, the record's among them, and
+keeps every other result, so a run of three weeks ago can write a record today. The
+API says which attempt a run is on (`run_attempt`, 1 for the first) and when its
+newest attempt started (`run_started_at`, which a re-run resets); it does not say
+what `created_at` is, so both times must be within the day.
 """
 
 from __future__ import annotations
@@ -170,20 +176,23 @@ def seed(arch: str, key: str, fetch: Callable[[str], dict]) -> tuple[dict | None
     return None, refused
 
 
-#: How long a record is proof, in seconds: the data the suites read is a day's.
+#: How long a run is proof, in seconds: the data the suites read is a day's.
 FRESH = 24 * 60 * 60
 
 
-def _age(artifact: dict, now: float) -> float:
-    """Seconds since `artifact` was made, by GitHub's clock and this machine's."""
-    made = datetime.strptime(artifact["created_at"], "%Y-%m-%dT%H:%M:%SZ")
-    return now - made.replace(tzinfo=UTC).timestamp()
+def _age(run: dict, now: float) -> float:
+    """Seconds since `run` began, by GitHub's clock and this machine's: since it was
+    created or its newest attempt started, whichever is longer ago."""
+    began = min(datetime.strptime(run[field], "%Y-%m-%dT%H:%M:%SZ")
+                for field in ("created_at", "run_started_at"))
+    return now - began.replace(tzinfo=UTC).timestamp()
 
 
 def tested(repo: Path, fetch: Callable[[str], dict], *,
            now: float | None = None) -> tuple[dict | None, str]:
     """The pull request's run that passed every check on `repo`'s tree, for this
-    commit, within the last day, and a line that says which or why there is none."""
+    commit, in one attempt begun within the last day, and a line that says which or
+    why there is none."""
     if (os.environ.get("GITHUB_EVENT_NAME") != "push"
             or os.environ.get("GITHUB_REF") != "refs/heads/main"):
         return None, "this is not a push to main"
@@ -195,15 +204,16 @@ def tested(repo: Path, fetch: Callable[[str], dict], *,
         record = artifact["workflow_run"]
         if record["head_sha"] != sha:
             continue
-        if _age(artifact, time.time() if now is None else now) > FRESH:
-            refused = f"run {record['id']} recorded this tree more than a day ago"
-            continue
         run = fetch(f"actions/runs/{record['id']}")
         why = _not_ours(run, "pull_request")
         if why is None and run["head_sha"] != sha:
             why = "a run for another commit"
         if why is None and (run["status"] != "completed" or run["conclusion"] != "success"):
             why = f"a run that ended {run['conclusion'] or run['status']}"
+        if why is None and run["run_attempt"] != 1:
+            why = "a run that was run again, which keeps results from before"
+        if why is None and _age(run, time.time() if now is None else now) > FRESH:
+            why = "a run that began more than a day ago"
         if why is None:
             return artifact, f"run {run['id']} passed every check on tree {tree}"
         refused = f"run {run['id']} recorded this tree and is {why}"

@@ -144,7 +144,7 @@ def test_no_job_that_stands_for_a_check_can_be_skipped():
     assert {key: found for key, found in conditions.items()
             if found not in (None, "${{ !cancelled() }}", "always()")} == {
         "mutation": "github.event_name == 'pull_request'",
-        "tested": "github.event_name == 'pull_request'"}
+        "tested": "github.event_name == 'pull_request' && github.run_attempt == '1'"}
     # And every required check is still a job's name.
     names = set()
     for key in _keys():
@@ -184,9 +184,11 @@ def test_the_record_is_written_by_a_job_that_waits_on_every_other():
     job = _job("tested")
 
     assert sorted(_needs(job)) == sorted(set(_keys()) - {"tested", "mutation"})
-    # No status function: the job runs only if every job it waits on succeeded.
-    assert _condition(job) == "github.event_name == 'pull_request'"
-    for word in ("always()", "cancelled()", "failure()", "continue-on-error"):
+    # No status function: the job runs only if every job it waits on succeeded. And
+    # only in a run's first attempt: a re-run keeps the results of the jobs it does
+    # not repeat, and `scripts/ci_reuse.py tested` takes no record from one.
+    assert _condition(job) == "github.event_name == 'pull_request' && github.run_attempt == '1'"
+    for word in ("always()", "cancelled()", "failure()", "continue-on-error", "overwrite"):
         assert word not in job, word
 
 
