@@ -2,8 +2,10 @@
 """What a run of CI need not do again, and what proves it.
 
     python3 scripts/ci_reuse.py key <arch> <version>    # the image's key, and its time
+    python3 scripts/ci_reuse.py seed <arch> <key>       # a run on main that built it
 
-Standard library alone, so it runs before any install.
+Standard library alone, so it runs before any install. `seed` reads GitHub's API with
+GITHUB_TOKEN, for GITHUB_REPOSITORY.
 
 **The image's key** is one digest of everything the image's build reads: what the
 Dockerfile copies from the tree (the parts `valvur.tree_hash` names, hashed by that
@@ -18,6 +20,16 @@ holds. A run's own commit has another time in every run, a pull request's merge 
 most of all, and with it no two runs would share a key. This one is still read from the
 commit and is the same wherever the commit is checked out with its history. A checkout
 without its history cannot answer, and takes its own commit's time.
+
+**Where an image may come from.** A run loads an image in place of building it only
+when a run of `ci.yml` on a push to `main` of this repository built one for the same
+key, and kept it as the artifact `image-<arch>-<key>`. A pull request's run executes
+the workflow file the pull request carries, a fork's most of all, so an artifact of
+its making proves nothing, whatever it is called; `main` moves by the owner's landing
+alone. The run is read, not only the artifact's record of it, since a branch's name
+is anybody's. No such image, an expired one, an answer that cannot be read, or a
+re-run of a run: the image is built from nothing, as it always was. A re-run is the
+way to ask for that.
 """
 
 from __future__ import annotations
@@ -25,8 +37,11 @@ from __future__ import annotations
 import argparse
 import hashlib
 import importlib.util
+import json
 import os
 import subprocess
+import urllib.request
+from collections.abc import Callable
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -82,6 +97,61 @@ def image_key(repo: Path, arch: str, version: str) -> str:
     return hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()
 
 
+def fetch(path: str) -> dict:
+    """One read of this repository through the REST API."""
+    request = urllib.request.Request(
+        f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/{path}",
+        headers={"Accept": "application/vnd.github+json",
+                 "Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}",
+                 "X-GitHub-Api-Version": "2022-11-28"})
+    with urllib.request.urlopen(request, timeout=30) as reply:  # noqa: S310 — a fixed https URL
+        return json.load(reply)
+
+
+def _not_ours(run: dict, event: str) -> str | None:
+    """Why `run` is not a run of this repository's `ci.yml` for `event`, or None when
+    it is one."""
+    repository = os.environ["GITHUB_REPOSITORY"]
+    if run["path"] != WORKFLOW:
+        return f"a run of {run['path']}"
+    if run["event"] != event:
+        return f"a run for a {run['event']}"
+    if run["repository"]["full_name"] != repository:
+        return "another repository's run"
+    if run["head_repository"]["full_name"] != repository:
+        return "a fork's run"
+    return None
+
+
+def _kept(name: str, fetch: Callable[[str], dict]) -> list[dict]:
+    """The artifacts called `name` that are still there and whose run is this
+    repository's own, by their own record, newest first."""
+    listed = fetch(f"actions/artifacts?name={name}&per_page=100")["artifacts"]
+    kept = [a for a in listed
+            if a["name"] == name and not a["expired"] and a.get("workflow_run")
+            and a["workflow_run"]["repository_id"] == a["workflow_run"]["head_repository_id"]]
+    return sorted(kept, key=lambda a: a["created_at"], reverse=True)
+
+
+def seed(arch: str, key: str, fetch: Callable[[str], dict]) -> tuple[dict | None, str]:
+    """The newest image a run on `main` built for `key`, as its artifact, and a line
+    that says which run or why there is none."""
+    if os.environ.get("GITHUB_RUN_ATTEMPT", "1") != "1":
+        return None, "this is a re-run"
+    refused = "no run on main has built an image for this key"
+    for artifact in _kept(f"image-{arch}-{key}", fetch):
+        record = artifact["workflow_run"]
+        if record["head_branch"] != "main" or str(record["id"]) == os.environ.get("GITHUB_RUN_ID"):
+            continue
+        run = fetch(f"actions/runs/{record['id']}")
+        why = _not_ours(run, "push") or (
+            None if run["head_branch"] == "main" else f"a push to {run['head_branch']}")
+        if why is None:
+            return artifact, f"run {run['id']} on main built it"
+        refused = f"run {run['id']} holds one and is {why}"
+    return None, refused
+
+
 def _output(**values: str) -> None:
     if path := os.environ.get("GITHUB_OUTPUT"):
         with open(path, "a", encoding="utf-8") as out:
@@ -97,13 +167,32 @@ def _key(args: argparse.Namespace) -> int:
     return 0
 
 
-def main(argv: list[str] | None = None) -> int:
+def _seed(args: argparse.Namespace, fetch: Callable[[str], dict]) -> int:
+    what = f"the {args.arch} image for key {args.key}"
+    try:
+        artifact, why = seed(args.arch, args.key, fetch)
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f"::warning::the runs on main could not be read: {error!r}")
+        artifact, why = None, "the runs on main could not be read"
+    if artifact is None:
+        print(f"image: {what} builds from nothing: {why}")
+        return 0
+    print(f"image: {what} is reused: {why}")
+    _output(run=str(artifact["workflow_run"]["id"]), artifact=str(artifact["id"]))
+    return 0
+
+
+def main(argv: list[str] | None = None, *, fetch: Callable[[str], dict] = fetch) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
     key = commands.add_parser("key", help="the image's key and the time it is stamped with")
     key.add_argument("arch")
     key.add_argument("version")
     key.set_defaults(run=_key)
+    found = commands.add_parser("seed", help="a run on main that built the image for a key")
+    found.add_argument("arch")
+    found.add_argument("key")
+    found.set_defaults(run=lambda args: _seed(args, fetch))
     args = parser.parse_args(argv)
     return args.run(args)
 
