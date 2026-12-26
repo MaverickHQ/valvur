@@ -129,9 +129,9 @@ RUN set -eu; \
       -o /trivy ./cmd/trivy; \
     /trivy --version
 FROM golang:1.27.5-alpine3.24@sha256:73ccbb50bd7aee45389a12248d61e76f144a841429551fd6208201b535b09868 AS osv
-ARG OSV_SCANNER_VERSION=2.7.1
-ARG OSV_SCANNER_SUM=h1:U7tpL4Gjajxb/laKd9Is1YswSZVu/mbLhReVlUpi57g=
-ARG OSV_SCANNER_RAISE="go.opentelemetry.io/otel@v1.47.0 go.opentelemetry.io/otel/trace@v1.47.0 golang.org/x/net@v0.64.0"
+ARG OSV_SCANNER_VERSION=2.8.0
+ARG OSV_SCANNER_SUM=h1:pTf2UOEaGxrw+CZ4+WYr2E4DcHDUFKHOcczDS8aiAww=
+ARG OSV_SCANNER_RAISE=""
 RUN set -eu; \
     module="github.com/google/osv-scanner/v2@v${OSV_SCANNER_VERSION}"; \
     go mod download -json "$module" > /module.json; \

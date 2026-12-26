@@ -10,6 +10,9 @@ break things, and has.
 
 ### Changed
 
+- **OSV-Scanner 2.8.0,** from 2.7.1, built from its release's source. It requires
+  OpenTelemetry 1.47.0 and `golang.org/x/net` 0.64.0 itself, so nothing is raised in it any
+  more. On valvur's fixture it reports every advisory 2.7.1 reported.
 - **Syft 1.58.0,** from 1.57.2, built from its release's source. On valvur's fixture its SBOM
   names the same 4 components. `golang.org/x/net` stays raised to 0.64.0: 1.58.0 asks for
   0.63.0.
