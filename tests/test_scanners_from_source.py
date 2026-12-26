@@ -153,6 +153,24 @@ def test_each_raise_is_an_exact_version_and_the_build_refuses_a_stale_or_lower_o
     assert "if grep -q downgraded /raise.log; then" in stage
 
 
+@pytest.mark.parametrize("tool", sorted(GO_SCANNERS))
+def test_a_stage_with_nothing_to_raise_builds_its_release_as_it_is(tool):
+    """`go get` with no module named stops: "no package to get in current directory"
+    (measured 2026-12-26 on OSV-Scanner 2.8.0, which requires every module its stage had
+    raised). So a stage raises, and reads the raise's log, only when its list is not empty."""
+    prefix = GO_SCANNERS[tool][0]
+    stage = _stage(_stage_of(tool))
+
+    guard = stage.find(f'if [ -n "${{{prefix}_RAISE}}" ]; then \\\n')
+    assert guard != -1, "the raise is not guarded"
+    get = stage.index(f"go get ${{{prefix}_RAISE}} > /raise.log 2>&1")
+    lowered = stage.index("if grep -q downgraded /raise.log; then")
+    closed = stage.index("\n    fi; \\\n", lowered)
+    assert guard < get < lowered < closed < stage.index("go build -trimpath")
+    # The stale check is a loop over the list, so an empty one passes it untouched.
+    assert stage.index(f"for raise in ${{{prefix}_RAISE}}; do") < guard
+
+
 #: What the gate blocked on in `ghcr.io/maverickhq/valvur:latest` on 2026-12-09 (run
 #: 48359845206), with that day's database: the Go standard library every Go Scanner links
 #: (v1.27.4), and `golang.org/x/net` v0.62.0 in the three that link it. Each, its fix.

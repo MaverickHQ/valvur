@@ -87,9 +87,11 @@ RUN set -eu; \
       test "$(go list -m -f '{{.Version}}' "${raise%@*}")" != "${raise#*@}" \
         || { echo "Gitleaks ${GITLEAKS_VERSION} already requires $raise: drop it from GITLEAKS_RAISE" >&2; exit 1; }; \
     done; \
-    go get ${GITLEAKS_RAISE} > /raise.log 2>&1 || { cat /raise.log >&2; exit 1; }; \
-    cat /raise.log; \
-    if grep -q downgraded /raise.log; then echo "GITLEAKS_RAISE lowers a module" >&2; exit 1; fi; \
+    if [ -n "${GITLEAKS_RAISE}" ]; then \
+      go get ${GITLEAKS_RAISE} > /raise.log 2>&1 || { cat /raise.log >&2; exit 1; }; \
+      cat /raise.log; \
+      if grep -q downgraded /raise.log; then echo "GITLEAKS_RAISE lowers a module" >&2; exit 1; fi; \
+    fi; \
     CGO_ENABLED=0 GOTOOLCHAIN=local GOFLAGS=-mod=readonly go build -trimpath -buildvcs=false \
       -ldflags="-X=github.com/zricethezav/gitleaks/v8/version.Version=v${GITLEAKS_VERSION}" \
       -o /gitleaks .; \
@@ -117,9 +119,11 @@ RUN set -eu; \
       test "$(go list -m -f '{{.Version}}' "${raise%@*}")" != "${raise#*@}" \
         || { echo "Trivy ${TRIVY_VERSION} already requires $raise: drop it from TRIVY_RAISE" >&2; exit 1; }; \
     done; \
-    go get ${TRIVY_RAISE} > /raise.log 2>&1 || { cat /raise.log >&2; exit 1; }; \
-    cat /raise.log; \
-    if grep -q downgraded /raise.log; then echo "TRIVY_RAISE lowers a module" >&2; exit 1; fi; \
+    if [ -n "${TRIVY_RAISE}" ]; then \
+      go get ${TRIVY_RAISE} > /raise.log 2>&1 || { cat /raise.log >&2; exit 1; }; \
+      cat /raise.log; \
+      if grep -q downgraded /raise.log; then echo "TRIVY_RAISE lowers a module" >&2; exit 1; fi; \
+    fi; \
     CGO_ENABLED=0 GOTOOLCHAIN=local GOFLAGS=-mod=readonly go build -trimpath -buildvcs=false \
       -ldflags="-s -w -X=github.com/aquasecurity/trivy/pkg/version/app.ver=${TRIVY_VERSION}" \
       -o /trivy ./cmd/trivy; \
@@ -137,9 +141,11 @@ RUN set -eu; \
       test "$(go list -m -f '{{.Version}}' "${raise%@*}")" != "${raise#*@}" \
         || { echo "OSV-Scanner ${OSV_SCANNER_VERSION} already requires $raise: drop it from OSV_SCANNER_RAISE" >&2; exit 1; }; \
     done; \
-    go get ${OSV_SCANNER_RAISE} > /raise.log 2>&1 || { cat /raise.log >&2; exit 1; }; \
-    cat /raise.log; \
-    if grep -q downgraded /raise.log; then echo "OSV_SCANNER_RAISE lowers a module" >&2; exit 1; fi; \
+    if [ -n "${OSV_SCANNER_RAISE}" ]; then \
+      go get ${OSV_SCANNER_RAISE} > /raise.log 2>&1 || { cat /raise.log >&2; exit 1; }; \
+      cat /raise.log; \
+      if grep -q downgraded /raise.log; then echo "OSV_SCANNER_RAISE lowers a module" >&2; exit 1; fi; \
+    fi; \
     CGO_ENABLED=0 GOTOOLCHAIN=local GOFLAGS=-mod=readonly go build -trimpath -buildvcs=false \
       -ldflags="-s -w -X=github.com/google/osv-scanner/v2/internal/version.OSVVersion=${OSV_SCANNER_VERSION}" \
       -o /osv-scanner ./cmd/osv-scanner; \
@@ -157,9 +163,11 @@ RUN set -eu; \
       test "$(go list -m -f '{{.Version}}' "${raise%@*}")" != "${raise#*@}" \
         || { echo "Syft ${SYFT_VERSION} already requires $raise: drop it from SYFT_RAISE" >&2; exit 1; }; \
     done; \
-    go get ${SYFT_RAISE} > /raise.log 2>&1 || { cat /raise.log >&2; exit 1; }; \
-    cat /raise.log; \
-    if grep -q downgraded /raise.log; then echo "SYFT_RAISE lowers a module" >&2; exit 1; fi; \
+    if [ -n "${SYFT_RAISE}" ]; then \
+      go get ${SYFT_RAISE} > /raise.log 2>&1 || { cat /raise.log >&2; exit 1; }; \
+      cat /raise.log; \
+      if grep -q downgraded /raise.log; then echo "SYFT_RAISE lowers a module" >&2; exit 1; fi; \
+    fi; \
     CGO_ENABLED=0 GOTOOLCHAIN=local GOFLAGS=-mod=readonly go build -trimpath -buildvcs=false -tags=containers_image_openpgp,exclude_graphdriver_btrfs \
       -ldflags="-s -w -X=main.version=${SYFT_VERSION}" \
       -o /syft ./cmd/syft; \
