@@ -10,6 +10,11 @@
 # A week's cooldown on version updates: a release withdrawn within days, the usual
 # shape of a compromised one, never reaches a pull request here. Security updates
 # are not delayed by it.
+#
+# Every ecosystem opens its updates at 02:00 UTC on its day. An update that passes the
+# required checks merges itself, which moves `main`; at an hour Dependabot picked it
+# could move under a branch in the working day, and that branch's pull request would
+# then have tested another tree than the one that lands.
 version: 2
 
 updates:
@@ -17,6 +22,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+      time: "02:00"
     cooldown:
       default-days: 7
     commit-message:
@@ -43,6 +49,7 @@ updates:
       - "requirements-checkov.txt"
     schedule:
       interval: weekly
+      time: "02:00"
     cooldown:
       default-days: 7
     commit-message:
@@ -68,6 +75,7 @@ updates:
       - "requirements-checkov.txt"
     schedule:
       interval: weekly
+      time: "02:00"
     cooldown:
       default-days: 7
     commit-message:
@@ -80,6 +88,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+      time: "02:00"
     cooldown:
       default-days: 7
     commit-message:
@@ -97,6 +106,7 @@ updates:
     directory: /.clusterfuzzlite
     schedule:
       interval: weekly
+      time: "02:00"
     cooldown:
       default-days: 7
     commit-message:

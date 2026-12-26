@@ -251,6 +251,7 @@ pipeline = [
     "test_constraints_supply_chain.py",
     "test_corpus_manifest.py",
     "test_dependabot_auto_merge.py",
+    "test_dependabot_overnight.py",
     "test_dockerfile_pins.py",
     "test_e2e_arm.py",
     "test_eval_by_rule.py",
