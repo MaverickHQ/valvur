@@ -361,17 +361,23 @@ jobs:
       - run: uv sync --extra dev --locked
         if: needs.proof.outputs.tested != 'true'
       - name: Restore the package-name index between runs
-        if: needs.proof.outputs.tested != 'true'
+        if: matrix.part == 'timing' && needs.proof.outputs.tested != 'true'
         # ADR-0018: the first `valvur update` walks all of npm — 439 requests and
         # about five minutes, measured. Restored from the last run it is seconds.
         # Saved under a fresh key every run so the newest state is what the next
-        # run restores; the cache has no way to update an existing key. A key a leg,
-        # since the parts of one architecture end at different times and one key
-        # could be saved by the first of them alone.
+        # run restores; the cache has no way to update an existing key. One part of
+        # an architecture saves it, as one job did; the others only restore.
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/valvur/names
-          key: valvur-name-index-${{ github.job }}-${{ matrix.runner }}-${{ matrix.part }}-${{ github.run_id }}
+          key: valvur-name-index-${{ github.job }}-${{ matrix.runner }}-${{ github.run_id }}
+          restore-keys: valvur-name-index-
+      - name: Restore it, in the parts that do not save it
+        if: matrix.part != 'timing' && needs.proof.outputs.tested != 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/valvur/names
+          key: valvur-name-index-${{ github.job }}-${{ matrix.runner }}-${{ github.run_id }}
           restore-keys: valvur-name-index-
       - name: Fetch the vulnerability database and the name index
         if: needs.proof.outputs.tested != 'true'

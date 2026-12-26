@@ -226,13 +226,35 @@ def test_what_is_an_architectures_runs_once_in_one_part():
     once = [step for step in _steps(job) if "matrix.part == " in step]
 
     assert [re.search(r"matrix\.part == '([\w-]+)'", step)[1] for step in once] \
-        == ["timing"] * 4
+        == ["timing"] * 5
     assert "timing" in _parts()
     headers = [step.splitlines()[0] for step in once]
-    assert headers[0] == "- name: Runtime parity actually ran on both runtimes"
-    assert headers[1].startswith("- uses: sigstore/cosign-installer@")
-    assert headers[2] == "- name: The Opengrep binaries are signed by Opengrep (15.2)"
-    assert headers[3] == "- name: valvur adds no GPL component (F10.4)"
+    assert headers[0] == "- name: Restore the package-name index between runs"
+    assert headers[1] == "- name: Runtime parity actually ran on both runtimes"
+    assert headers[2].startswith("- uses: sigstore/cosign-installer@")
+    assert headers[3] == "- name: The Opengrep binaries are signed by Opengrep (15.2)"
+    assert headers[4] == "- name: valvur adds no GPL component (F10.4)"
     # Podman is every x86 leg's: the tests over both runtimes are in the shared-out run.
     podman = _step(job, "Make the image visible to podman")
     assert "        if: matrix.podman && needs.proof.outputs.tested != 'true'\n" in podman
+
+
+def test_one_leg_of_an_architecture_saves_the_name_index_and_the_others_only_restore_it():
+    """As before the suites ran as parts, a run saves the index once an architecture:
+    43 MB an entry, in a cache that stood at 10.8 GB of its 10 on 2026-12-26."""
+    job = _job("e2e")
+    saves = _step(job, "Restore the package-name index between runs")
+    restores = _step(job, "Restore it, in the parts that do not save it")
+    key = ("          key: valvur-name-index-${{ github.job }}-${{ matrix.runner }}"
+           "-${{ github.run_id }}\n")
+
+    assert re.search(r"(?m)^        uses: actions/cache@[0-9a-f]{40} ", saves)
+    assert "        if: matrix.part == 'timing' && " in saves
+    pin = re.search(r"actions/cache@([0-9a-f]{40})", saves)[1]
+    assert f"        uses: actions/cache/restore@{pin} " in restores
+    assert "        if: matrix.part != 'timing' && " in restores
+    for step in (saves, restores):
+        assert key in step
+        assert "          path: ~/.cache/valvur/names\n" in step
+        assert "          restore-keys: valvur-name-index-\n" in step
+    assert job.count("uses: actions/cache") == 2
