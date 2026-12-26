@@ -472,22 +472,26 @@ jobs:
           TESTED: ${{ needs.proof.outputs.tested }}
           RUN: ${{ needs.proof.outputs.run }}
           ARCH: ${{ matrix.arch }}
-          CONSTRAINTS: ${{ needs.e2e.outputs[format('{0}_constraints', matrix.arch)] }}
-          E2E_1OF2: ${{ needs.e2e.outputs[format('{0}_e2e_1of2', matrix.arch)] }}
-          E2E_2OF2: ${{ needs.e2e.outputs[format('{0}_e2e_2of2', matrix.arch)] }}
-          TIMING: ${{ needs.e2e.outputs[format('{0}_timing', matrix.arch)] }}
+          amd64_constraints: ${{ needs.e2e.outputs.amd64_constraints }}
+          amd64_e2e_1of2: ${{ needs.e2e.outputs.amd64_e2e_1of2 }}
+          amd64_e2e_2of2: ${{ needs.e2e.outputs.amd64_e2e_2of2 }}
+          amd64_timing: ${{ needs.e2e.outputs.amd64_timing }}
+          arm64_constraints: ${{ needs.e2e.outputs.arm64_constraints }}
+          arm64_e2e_1of2: ${{ needs.e2e.outputs.arm64_e2e_1of2 }}
+          arm64_e2e_2of2: ${{ needs.e2e.outputs.arm64_e2e_2of2 }}
+          arm64_timing: ${{ needs.e2e.outputs.arm64_timing }}
         run: |
           if [ "$TESTED" = "true" ]; then
             echo "this tree passed every check in run $RUN, and is not tested again here"
             exit 0
           fi
           failed=0
-          for part in "constraints=$CONSTRAINTS" "e2e-1of2=$E2E_1OF2" \
-                      "e2e-2of2=$E2E_2OF2" "timing=$TIMING"; do
-            if [ "${part#*=}" = passed ]; then
-              echo "passed on $ARCH: ${part%%=*}"
+          for part in constraints e2e-1of2 e2e-2of2 timing; do
+            said="${ARCH}_${part//-/_}"       # the output's name, as the leg wrote it
+            if [ "${!said}" = passed ]; then
+              echo "passed on $ARCH: $part"
             else
-              echo "::error::end-to-end on $ARCH: the part '${part%%=*}' did not run its suites and pass"
+              echo "::error::end-to-end on $ARCH: the part '$part' did not run its suites and pass"
               failed=1
             fi
           done

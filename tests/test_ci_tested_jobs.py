@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import re
 
-from test_ci_e2e_parts import CI, _job, _required, _run, _step, _steps
+from test_ci_e2e_parts import CI, _job, _outputs, _required, _run, _step, _steps
 
 #: The one condition under which a step's work is not done.
 UNTESTED = "needs.proof.outputs.tested != 'true'"
@@ -166,8 +166,7 @@ def test_no_job_that_stands_for_a_check_can_be_skipped():
 def test_the_end_to_end_verdict_passes_on_the_proof_or_on_every_part(tmp_path):
     job = _job("e2e-verdict")
     step = _steps(job)[-1]
-    nothing_ran = {"ARCH": "amd64", "CONSTRAINTS": "", "E2E_1OF2": "", "E2E_2OF2": "",
-                   "TIMING": ""}
+    nothing_ran = {"ARCH": "amd64", **dict.fromkeys(_outputs(), "")}
 
     assert _needs(job) == ["proof", "e2e"] and _condition(job) == "always()"
     assert "          TESTED: ${{ needs.proof.outputs.tested }}\n" in step

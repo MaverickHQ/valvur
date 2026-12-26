@@ -151,39 +151,49 @@ def test_the_required_check_is_a_verdict_job_that_always_runs():
     assert "end-to-end (real container)" in _required()
 
 
-def test_the_verdict_reads_every_part_of_its_own_architecture():
+def _outputs() -> list[str]:
+    """Every output the legs give: an architecture's part, as `amd64_e2e_1of2`."""
+    return [f"{arch}_{part.replace('-', '_')}" for arch in ARCHITECTURES for part in _parts()]
+
+
+def test_the_verdict_is_given_every_part_by_name_and_reads_its_own_architectures():
+    """Each output by its own name, with no computed index for GitHub to resolve; the
+    step's shell picks its architecture's."""
     step = _steps(_job("e2e-verdict"))[-1]
 
-    read = re.findall(r"needs\.e2e\.outputs\[format\('\{0\}_(\w+)', matrix\.arch\)\]", step)
-    assert read == [part.replace("-", "_") for part in _parts()]
+    given = re.findall(r"(?m)^          (\w+): \$\{\{ needs\.e2e\.outputs\.(\w+) \}\}$", step)
+    assert given == [(name, name) for name in _outputs()]
+    assert "outputs[" not in _job("e2e-verdict")
     assert "needs.e2e.result" not in _job("e2e-verdict")
+    loop = re.search(r"(?m)^          for part in (.+); do$", step)[1]
+    assert loop.split() == _parts()
 
 
-def _verdict_env(**outcomes: str) -> dict[str, str]:
-    env = {"ARCH": "amd64", "CONSTRAINTS": "passed", "E2E_1OF2": "passed",
-           "E2E_2OF2": "passed", "TIMING": "passed"}
-    return {**env, **outcomes}
+def _verdict_env(arch: str = "amd64", **outcomes: str) -> dict[str, str]:
+    """What the verdict's step is given: `arch`'s parts passed, the other's did not
+    end, and `outcomes` over that."""
+    env = {name: "passed" if name.startswith(arch) else "" for name in _outputs()}
+    return {"ARCH": arch, **env, **outcomes}
 
 
 def test_the_verdict_is_green_when_every_part_passed(tmp_path):
     step = _steps(_job("e2e-verdict"))[-1]
 
-    code, printed, _ = _run(step, _verdict_env(), tmp_path)
-    assert code == 0, printed
-    for part in _parts():
-        assert f"passed on amd64: {part}" in printed
+    for arch in ARCHITECTURES:
+        code, printed, _ = _run(step, _verdict_env(arch), tmp_path)
+        assert code == 0, printed
+        for part in _parts():
+            assert f"passed on {arch}: {part}" in printed
 
 
 def test_the_verdict_is_red_when_any_part_did_not_pass_and_names_it(tmp_path):
     step = _steps(_job("e2e-verdict"))[-1]
-    variables = {"CONSTRAINTS": "constraints", "E2E_1OF2": "e2e-1of2",
-                 "E2E_2OF2": "e2e-2of2", "TIMING": "timing"}
 
-    assert sorted(variables.values()) == sorted(_parts())
-    for variable, part in variables.items():
+    for part in _parts():
         # Nothing written: the part failed, was skipped or was cancelled.
         for said in ("", "skipped", "failed"):
-            code, printed, _ = _run(step, _verdict_env(**{variable: said}), tmp_path)
+            env = _verdict_env(**{f"amd64_{part.replace('-', '_')}": said})
+            code, printed, _ = _run(step, env, tmp_path)
             assert code == 1, (part, said)
             assert f"::error::end-to-end on amd64: the part '{part}'" in printed
 
@@ -191,10 +201,22 @@ def test_the_verdict_is_red_when_any_part_did_not_pass_and_names_it(tmp_path):
 def test_the_verdict_is_red_when_the_run_was_cancelled_before_any_part_ended(tmp_path):
     step = _steps(_job("e2e-verdict"))[-1]
 
-    code, printed, _ = _run(step, {"ARCH": "arm64", "CONSTRAINTS": "", "E2E_1OF2": "",
-                                   "E2E_2OF2": "", "TIMING": ""}, tmp_path)
+    code, printed, _ = _run(step, {"ARCH": "arm64", **dict.fromkeys(_outputs(), "")}, tmp_path)
     assert code == 1
     assert printed.count("::error::end-to-end on arm64") == len(_parts())
+
+
+def test_one_architectures_parts_do_not_stand_for_the_others(tmp_path):
+    """`end-to-end (real container)` is amd64's: arm64's parts neither pass it nor fail it."""
+    step = _steps(_job("e2e-verdict"))[-1]
+    arm_passed = {"ARCH": "amd64", **{name: "passed" if name.startswith("arm64") else ""
+                                      for name in _outputs()}}
+
+    code, printed, _ = _run(step, arm_passed, tmp_path)
+    assert code == 1
+    assert printed.count("::error::end-to-end on amd64") == len(_parts())
+    code, _, _ = _run(step, _verdict_env("amd64", arm64_timing="failed"), tmp_path)
+    assert code == 0
 
 
 def test_what_is_an_architectures_runs_once_in_one_part():
