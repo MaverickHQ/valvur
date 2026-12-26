@@ -11,12 +11,12 @@
 #   sh scripts/verify-opengrep.sh
 set -eu
 
-VERSION="${OPENGREP_VERSION:-v2.1.0}"
+VERSION="${OPENGREP_VERSION:-v2.2.0}"
 BASE="https://github.com/opengrep/opengrep/releases/download/${VERSION}"
 # The one identity this version's binaries can carry, read from each release's
 # certificate. 1.30.2 to 1.33.1 were signed by the release workflow on a branch named for
-# the release (read 2026-10-25). 2.0.0 and 2.1.0 are signed by it on `main` again (read
-# 2026-11-24 and 2026-12-10).
+# the release (read 2026-10-25). 2.0.0, 2.1.0 and 2.2.0 are signed by it on `main` again
+# (read 2026-11-24, 2026-12-10 and 2026-12-26).
 IDENTITY="https://github.com/opengrep/opengrep/.github/workflows/rolling-release.yml@refs/heads/main"
 ISSUER="https://token.actions.githubusercontent.com"
 

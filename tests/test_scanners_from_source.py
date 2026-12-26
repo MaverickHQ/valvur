@@ -36,15 +36,15 @@ GO_SCANNERS = {
                     "-s -w -X=github.com/google/osv-scanner/v2/internal/version.OSVVersion="
                     "${OSV_SCANNER_VERSION}"),
 }
-#: `sum.golang.org/lookup/<module>@v<version>`, read 2026-10-31 (Syft's and Trivy's
-#: 2026-12-10 and 2026-12-11).
+#: `sum.golang.org/lookup/<module>@v<version>`, read 2026-10-31 (Trivy's 2026-12-11, Syft's
+#: and OSV-Scanner's 2026-12-26).
 SUMS = {
     ("github.com/aquasecurity/trivy", "0.77.0"): "h1:B3EW+sy125g++U1Qp6L4WUd1Yw4JKMM1KI7hQxH+oIA=",
     ("github.com/zricethezav/gitleaks/v8", "8.30.1"):
         "h1:PmEvCfVI7ti9dV3s5aMZUY7sS2GxRvG3yzih7E+cS3w=",
-    ("github.com/anchore/syft", "1.57.2"): "h1:Vm+22QHzQfwy9WBlWeGOWBSByH6dt6SEjxrfOvQZsfM=",
-    ("github.com/google/osv-scanner/v2", "2.7.1"):
-        "h1:U7tpL4Gjajxb/laKd9Is1YswSZVu/mbLhReVlUpi57g=",
+    ("github.com/anchore/syft", "1.58.0"): "h1:5kkSfVrbJLKl0KjjgPnGNVFN7JLdXM//ACTHuzucBjk=",
+    ("github.com/google/osv-scanner/v2", "2.8.0"):
+        "h1:pTf2UOEaGxrw+CZ4+WYr2E4DcHDUFKHOcczDS8aiAww=",
 }
 #: The binary each stage writes, and where the image installs it.
 INSTALLED = {"trivy": ("/trivy", "/usr/local/bin/trivy"),
@@ -153,6 +153,24 @@ def test_each_raise_is_an_exact_version_and_the_build_refuses_a_stale_or_lower_o
     assert "if grep -q downgraded /raise.log; then" in stage
 
 
+@pytest.mark.parametrize("tool", sorted(GO_SCANNERS))
+def test_a_stage_with_nothing_to_raise_builds_its_release_as_it_is(tool):
+    """`go get` with no module named stops: "no package to get in current directory"
+    (measured 2026-12-26 on OSV-Scanner 2.8.0, which requires every module its stage had
+    raised). So a stage raises, and reads the raise's log, only when its list is not empty."""
+    prefix = GO_SCANNERS[tool][0]
+    stage = _stage(_stage_of(tool))
+
+    guard = stage.find(f'if [ -n "${{{prefix}_RAISE}}" ]; then \\\n')
+    assert guard != -1, "the raise is not guarded"
+    get = stage.index(f"go get ${{{prefix}_RAISE}} > /raise.log 2>&1")
+    lowered = stage.index("if grep -q downgraded /raise.log; then")
+    closed = stage.index("\n    fi; \\\n", lowered)
+    assert guard < get < lowered < closed < stage.index("go build -trimpath")
+    # The stale check is a loop over the list, so an empty one passes it untouched.
+    assert stage.index(f"for raise in ${{{prefix}_RAISE}}; do") < guard
+
+
 #: What the gate blocked on in `ghcr.io/maverickhq/valvur:latest` on 2026-12-09 (run
 #: 48359845206), with that day's database: the Go standard library every Go Scanner links
 #: (v1.27.4), and `golang.org/x/net` v0.62.0 in the three that link it. Each, its fix.
@@ -160,6 +178,9 @@ GO_BLOCKED = {"CVE-2026-97044": "1.27.5", "CVE-2026-97047": "1.27.5", "CVE-2026-
               "CVE-2026-97049": "1.27.5", "CVE-2026-97050": "1.27.5", "CVE-2026-97053": "1.27.5"}
 NET_BLOCKED = {"CVE-2026-97044": "v0.64.0", "CVE-2026-97047": "v0.64.0"}
 LINK_NET = ("trivy", "osv-scanner", "syft")
+#: What a release requires by itself, read from its `go.mod` at proxy.golang.org (2026-12-26).
+#: Such a module needs no raise, and the stage refuses one as stale.
+REQUIRES = {("osv-scanner", "2.8.0"): {"golang.org/x/net": "v0.64.0"}}
 
 
 def _semver(version: str) -> tuple[int, ...]:
@@ -172,11 +193,13 @@ def test_each_go_advisory_the_gate_blocked_on_in_december_is_raised_to_its_fix()
     for advisory, fixed in GO_BLOCKED.items():
         assert _semver(go[1]) >= _semver(fixed), (advisory, go[1])
     for tool in LINK_NET:
-        raises = dict(r.split("@") for r in
-                      _arg(_stage(_stage_of(tool)), f"{GO_SCANNERS[tool][0]}_RAISE").split())
+        prefix = GO_SCANNERS[tool][0]
+        stage = _stage(_stage_of(tool))
+        raises = dict(r.split("@") for r in _arg(stage, f"{prefix}_RAISE").split())
+        required = REQUIRES.get((tool, _arg(stage, f"{prefix}_VERSION")), {})
+        held = raises.get("golang.org/x/net") or required.get("golang.org/x/net", "v0")
         for advisory, fixed in NET_BLOCKED.items():
-            assert _semver(raises.get("golang.org/x/net", "v0")) >= _semver(fixed), \
-                (tool, advisory)
+            assert _semver(held) >= _semver(fixed), (tool, advisory)
 
 
 def test_every_go_stage_builds_with_one_go_and_no_upstream_image_is_copied():

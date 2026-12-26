@@ -114,7 +114,7 @@ def test_every_fingerprint_is_the_same_with_or_without_the_dates(workspace, tmp_
     undated = {f.fingerprint for f in _scan(other, trivy=undated_trivy,
                                             osv=undated_osv).findings}
 
-    assert len(dated) == 77 and dated == undated
+    assert len(dated) == 78 and dated == undated
 
 
 def test_findings_json_carries_the_field_and_stays_schema_1(workspace):

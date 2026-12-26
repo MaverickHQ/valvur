@@ -2,8 +2,9 @@
 
 Opengrep signs each release keylessly with sigstore, from its `rolling-release.yml`. Up to
 1.30.0 the workflow ran on `main`; from 1.30.2 to 1.33.1 it ran on a branch named for the
-release, `release-v<version>` (read from each release's certificate, 2026-10-25); 2.0.0 and
-2.1.0 are signed on `main` again (read 2026-11-24 and 2026-12-10). The check accepts the
+release, `release-v<version>` (read from each release's certificate, 2026-10-25); 2.0.0,
+2.1.0 and 2.2.0 are signed on `main` again (read 2026-11-24, 2026-12-10 and 2026-12-26).
+The check accepts the
 one identity the pinned release has: the same repository, the same workflow, and that one
 ref, exactly. A release signed from anywhere else fails the build and is read by a person.
 """

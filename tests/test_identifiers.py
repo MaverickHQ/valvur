@@ -163,7 +163,8 @@ def test_each_rule_mapped_by_cwe_sits_in_the_category_whose_list_holds_it():
 
 def test_a_dependency_finding_takes_the_cwe_its_advisory_gives():
     """R51.1 measured that both dependency Scanners carry one: 75 of 75 advisories in
-    Trivy's golden, 88 of 149 in OSV-Scanner's. Read from the committed goldens."""
+    Trivy's golden, 88 of 149 in OSV-Scanner's. Read from the committed goldens: 89 of 150
+    since OSV-Scanner 2.8.0's, captured 2026-12-26 on data that holds one advisory more."""
     from conftest import PINNED_VERSIONS, golden
 
     from valvur.adapters.osv import OsvAdapter
@@ -177,7 +178,7 @@ def test_a_dependency_finding_takes_the_cwe_its_advisory_gives():
 
     assert len(trivy) == 75 and all(f.cwe for f in trivy)
     assert all(re.fullmatch(r"CWE-\d+", c) for f in [*trivy, *osv] for c in f.cwe)
-    assert (len(osv), sum(bool(f.cwe) for f in osv)) == (149, 88)
+    assert (len(osv), sum(bool(f.cwe) for f in osv)) == (150, 89)
     by_rule = {f.rule: f.cwe for f in trivy}
     assert by_rule["CVE-2022-46175"] == ("CWE-1321",)
 
