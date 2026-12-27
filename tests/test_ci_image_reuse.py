@@ -198,16 +198,55 @@ def test_the_job_says_which_image_it_used_and_how_it_came_by_it(tmp_path):
         ("id_amd64", "id_amd64"), ("id_arm64", "id_arm64")]
 
 
-def test_the_second_build_is_made_in_every_run_and_takes_nothing_from_another():
+def _matrix(job: str) -> list[tuple[str, str]]:
+    """A job's legs, as (architecture, runner)."""
+    return re.findall(r"(?m)^          - arch: (\w+)\n            runner: (\S+)$", job)
+
+
+def test_the_second_build_is_made_in_every_run_and_takes_nothing_from_another(tmp_path):
     job = _job("rebuild")
 
     assert "\n    needs:" not in job and "\n    if:" not in job
     assert not [step for step in _steps(job) if re.search(r"(?m)^        if:", step)]
     assert "download-artifact" not in job and "ci_reuse.py seed" not in job
     assert "docker load" not in job
-    assert "        run: python3 scripts/ci_reuse.py key amd64 \"$VER\"\n" in job
+    assert "        run: python3 scripts/ci_reuse.py key \"$ARCH\" \"$VER\"\n" in job
     assert "BAKE_TAG=second docker buildx bake dev --no-cache" in job
-    assert "    outputs:\n      id: ${{ steps.build.outputs.id }}\n" in job
+    assert "      fail-fast: false\n" in job
+
+
+def test_every_architecture_whose_image_a_run_may_reuse_is_built_again(tmp_path):
+    """The image job reuses arm64's image as it reuses amd64's, so each is built from
+    nothing beside it, on the runner the image job uses for it. Before the image was
+    reused, every run built arm64 from nothing, and a run still does."""
+    job = _job("rebuild")
+    build = _step(job, "Build it, without cache")
+
+    assert _matrix(job) == _matrix(_job("image")) == [
+        ("amd64", "ubuntu-26.04"), ("arm64", "ubuntu-26.04-arm")]
+    assert "    runs-on: ${{ matrix.runner }}\n" in job
+    declared = job.split("\n    outputs:\n", 1)[1].split("\n    steps:\n", 1)[0]
+    assert re.findall(r"(?m)^      (\w+): \$\{\{ steps\.build\.outputs\.(\w+) \}\}$", declared) == [
+        ("id_amd64", "id_amd64"), ("id_arm64", "id_arm64")]
+    assert "          ARCH: ${{ matrix.arch }}\n" in build
+    bin_ = tmp_path / "bin"
+    bin_.mkdir()
+    (bin_ / "docker").write_text("#!/bin/sh\n[ \"$1\" = buildx ] && exit 0\necho sha256:abc\n")
+    (bin_ / "docker").chmod(0o755)
+    env = {"PATH": f"{bin_}{os.pathsep}/usr/bin{os.pathsep}/bin", "VER": "1.2.3",
+           "EPOCH": "1000000"}
+    for arch in ("amd64", "arm64"):
+        code, printed, wrote = _run(build, {**env, "ARCH": arch}, tmp_path)
+        assert code == 0, printed
+        assert wrote == f"id_{arch}=sha256:abc\n"
+
+
+def _ids(**changed: str) -> dict[str, str]:
+    """What the comparison is given: on each architecture, the id of the image the run
+    used and of the one built again, the same unless `changed` says otherwise."""
+    ids = {"first_amd64": "sha256:a", "second_amd64": "sha256:a",
+           "first_arm64": "sha256:b", "second_arm64": "sha256:b"}
+    return {**ids, **changed}
 
 
 def test_the_comparison_is_between_the_image_the_run_used_and_the_second_build(tmp_path):
@@ -218,15 +257,35 @@ def test_the_comparison_is_between_the_image_the_run_used_and_the_second_build(t
     assert "\n    if: ${{ !cancelled() }}\n" in job
     for needed in ("image", "rebuild"):
         assert f"        if: needs.{needed}.result != 'success'\n" in job, needed
-    assert "          FIRST: ${{ needs.image.outputs.id_amd64 }}\n" in step
-    assert "          SECOND: ${{ needs.rebuild.outputs.id }}\n" in step
+    assert re.findall(r"(?m)^          (\w+): \$\{\{ needs\.(\w+)\.outputs\.(\w+) \}\}$", step) == [
+        ("first_amd64", "image", "id_amd64"), ("second_amd64", "rebuild", "id_amd64"),
+        ("first_arm64", "image", "id_arm64"), ("second_arm64", "rebuild", "id_arm64")]
+    assert re.search(r"(?m)^          for arch in (.+); do$", step)[1].split() == ["amd64", "arm64"]
     env = {"GITHUB_STEP_SUMMARY": str(tmp_path / "summary")}
 
-    code, printed, _ = _run(step, {**env, "FIRST": "sha256:a", "SECOND": "sha256:a"}, tmp_path)
-    assert code == 0 and "first  sha256:a" in printed and "second sha256:a" in printed
-    for first, second in (("sha256:a", "sha256:b"), ("", ""), ("sha256:a", ""), ("", "sha256:b")):
-        code, _, _ = _run(step, {**env, "FIRST": first, "SECOND": second}, tmp_path)
-        assert code != 0, (first, second)
+    code, printed, _ = _run(step, {**env, **_ids()}, tmp_path)
+    assert code == 0, printed
+    for line in ("amd64 first  sha256:a", "amd64 second sha256:a",
+                 "arm64 first  sha256:b", "arm64 second sha256:b"):
+        assert line in printed
+
+
+def test_two_images_on_either_architecture_fail_the_comparison_and_it_says_which(tmp_path):
+    """A green amd64 does not hide a red arm64, nor the other way: both are compared
+    and printed before the step ends."""
+    step = _steps(_job("reproducible"))[-1]
+    env = {"GITHUB_STEP_SUMMARY": str(tmp_path / "summary")}
+
+    for arch, other in (("amd64", "arm64"), ("arm64", "amd64")):
+        for changed in ({f"second_{arch}": "sha256:other"}, {f"second_{arch}": ""},
+                        {f"first_{arch}": ""}, {f"first_{arch}": "", f"second_{arch}": ""}):
+            code, printed, _ = _run(step, {**env, **_ids(**changed)}, tmp_path)
+            assert code == 1, changed
+            assert f"::error::two builds of one tree on {arch}" in printed, changed
+            assert f"::error::two builds of one tree on {other}" not in printed, changed
+            assert f"{other} first " in printed and f"{other} second " in printed
+    code, printed, _ = _run(step, {**env, **_ids(second_amd64="x", second_arm64="y")}, tmp_path)
+    assert code == 1 and printed.count("::error::two builds of one tree on") == 2
 
 
 def test_no_step_of_these_jobs_puts_an_expression_in_a_scripts_text():

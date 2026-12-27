@@ -78,7 +78,8 @@ def test_ci_builds_twice_without_cache_and_compares():
 
     The second is `rebuild`'s, made from nothing in every run beside the first, and
     `reproducible` compares their ids. When the image job loaded an image a run on
-    `main` had built, that image is the first."""
+    `main` had built, that image is the first. On both architectures, since both
+    images may be reused."""
     ci = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
     image = ci.split("\n  image:", 1)[1].split("\n  e2e:", 1)[0]
     assert image.count("docker buildx bake dev --no-cache") == 1
@@ -89,10 +90,11 @@ def test_ci_builds_twice_without_cache_and_compares():
     job = ci.split("\n  reproducible:", 1)
     assert len(job) == 2, "ci.yml has no reproducible job"
     body = job[1].split("\n  selfscan:", 1)[0].split("\n  imagegate:", 1)[0]
-    assert "FIRST: ${{ needs.image.outputs.id_amd64 }}" in body
-    assert "SECOND: ${{ needs.rebuild.outputs.id }}" in body
+    for arch in ("amd64", "arm64"):
+        assert f"first_{arch}: ${{{{ needs.image.outputs.id_{arch} }}}}" in body
+        assert f"second_{arch}: ${{{{ needs.rebuild.outputs.id_{arch} }}}}" in body
     assert "docker buildx bake" not in body
-    assert 'test "$FIRST" = "$SECOND"' in body
+    assert '[ "${!first}" = "${!second}" ]' in body
 
 
 def test_the_bytecode_is_compiled_in_hash_mode_with_a_fixed_seed():

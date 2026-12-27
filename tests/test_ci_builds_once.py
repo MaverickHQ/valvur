@@ -82,11 +82,14 @@ def _builds(job: str) -> int:
     return job.count("docker buildx bake") * len(_legs(job))
 
 
-def test_a_pull_request_builds_the_image_at_most_three_times():
-    """Three when what the image is built from changed; one, the second build that is
-    compared, when a run on `main` already built it (`tests/test_ci_image_reuse.py`)."""
+def test_a_pull_request_builds_the_image_at_most_twice_an_architecture():
+    """Twice each when what the image is built from changed: the build the jobs use and
+    the second it is compared with. Once each, the second, when a run on `main` already
+    built it (`tests/test_ci_image_reuse.py`). It was three in all while arm64's image
+    was built in every run and never compared; arm64's may be reused now, so it is
+    built again and compared as amd64's is."""
     builds = {name: _builds(job) for name, job in CI.items() if _builds(job)}
-    assert builds == {"image": 2, "rebuild": 1}, builds
+    assert builds == {"image": 2, "rebuild": 2}, builds
 
 
 def test_the_jobs_that_need_the_image_load_the_commits_build():
@@ -103,7 +106,9 @@ def test_the_jobs_that_need_the_image_load_the_commits_build():
     assert "\n    needs: [image, rebuild]\n" in job
     assert "\n    if: ${{ !cancelled() }}\n" in job
     assert "if: needs.image.result != 'success'" in job
-    assert "FIRST: ${{ needs.image.outputs.id_amd64 }}" in job
+    for arch in ("amd64", "arm64"):
+        assert f"first_{arch}: ${{{{ needs.image.outputs.id_{arch} }}}}" in job
+        assert f"second_{arch}: ${{{{ needs.rebuild.outputs.id_{arch} }}}}" in job
 
 
 def test_one_action_reads_the_version_and_one_files_the_issue():

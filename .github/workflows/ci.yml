@@ -173,7 +173,8 @@ jobs:
   # nor from a tag's that is called `main`; and what is loaded must carry
   # this tree's own digest and version. Anything short of that builds, as before.
   # The proof that the image used is the one this tree builds is `reproducible`,
-  # below, which builds it again from nothing in every run and compares.
+  # below: each architecture's image is built again from nothing in every run and
+  # compared with the one the run used.
   image:
     name: the image, built once (${{ matrix.arch }})
     strategy:
@@ -669,14 +670,26 @@ jobs:
   # worker does not, and a rebuild there differs in every built layer.
   #
   # `rebuild` is the second build, from nothing, in every run, started with the run
-  # and not after the first. `reproducible` compares it with the image the run used:
+  # and not after the first, on each architecture: the image job may reuse arm64's
+  # image as it may amd64's, and before it could, every run built both from nothing.
+  # `reproducible` compares each with the image the run used on that architecture:
   # the one `image` built beside it, or the one a run on `main` built days ago, which
-  # is then held to what this tree builds today.
+  # is then held to what this tree builds today. Either pair apart fails it.
   rebuild:
-    name: the image, built again from nothing
-    runs-on: ubuntu-26.04
+    name: the image, built again from nothing (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-26.04
+          - arch: arm64
+            runner: ubuntu-26.04-arm
+    runs-on: ${{ matrix.runner }}
+    # The image's id, one output an architecture: a matrix's outputs are one map.
     outputs:
-      id: ${{ steps.build.outputs.id }}
+      id_amd64: ${{ steps.build.outputs.id_amd64 }}
+      id_arm64: ${{ steps.build.outputs.id_arm64 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -688,19 +701,21 @@ jobs:
       - name: The time the image job stamps its build with
         id: key
         env:
+          ARCH: ${{ matrix.arch }}
           VER: ${{ steps.version.outputs.version }}
-        run: python3 scripts/ci_reuse.py key amd64 "$VER"
+        run: python3 scripts/ci_reuse.py key "$ARCH" "$VER"
       - name: Build it, without cache
         id: build
         env:
+          ARCH: ${{ matrix.arch }}
           VER: ${{ steps.version.outputs.version }}
           EPOCH: ${{ steps.key.outputs.epoch }}
         run: |
           SOURCE_DATE_EPOCH="$EPOCH" \
             VALVUR_VERSION="$VER" BAKE_TAG=second docker buildx bake dev --no-cache
           id=$(docker image inspect valvur:second --format '{{.Id}}')
-          echo "second $id"
-          echo "id=$id" >> "$GITHUB_OUTPUT"
+          echo "second ($ARCH) $id"
+          echo "id_${ARCH}=$id" >> "$GITHUB_OUTPUT"
 
   reproducible:
     name: two builds of one tree are one image
@@ -718,20 +733,31 @@ jobs:
       - name: The image built again
         if: needs.rebuild.result != 'success'
         run: |
-          echo "::error::the second build, from nothing, did not end"
+          echo "::error::the second build, from nothing, did not end on both architectures"
           exit 1
       - name: The image the run used and the one built from nothing are one image
         # The first is the image job's, which every other job here used; only the
-        # second is made again (D55d).
+        # second is made again (D55d). Both architectures are compared and printed
+        # before the step ends, so neither hides the other.
         env:
-          FIRST: ${{ needs.image.outputs.id_amd64 }}
-          SECOND: ${{ needs.rebuild.outputs.id }}
+          first_amd64: ${{ needs.image.outputs.id_amd64 }}
+          second_amd64: ${{ needs.rebuild.outputs.id_amd64 }}
+          first_arm64: ${{ needs.image.outputs.id_arm64 }}
+          second_arm64: ${{ needs.rebuild.outputs.id_arm64 }}
         run: |
-          echo "first  $FIRST"
-          echo "second $SECOND"
-          test -n "$FIRST"
-          test "$FIRST" = "$SECOND"
-          echo "reproducible: one tree, two builds, one image $FIRST" >> "$GITHUB_STEP_SUMMARY"
+          failed=0
+          for arch in amd64 arm64; do
+            first="first_$arch"; second="second_$arch"
+            echo "$arch first  ${!first}"
+            echo "$arch second ${!second}"
+            if [ -n "${!first}" ] && [ "${!first}" = "${!second}" ]; then
+              echo "reproducible on $arch: one tree, two builds, one image ${!first}" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::error::two builds of one tree on $arch are not one image, or one of them was not made"
+              failed=1
+            fi
+          done
+          exit "$failed"
 
   # The image that ships, judged (R43.4, D81t, N2.7): its own Trivy over its own root
   # filesystem, with no network and this run's database, on both architectures. The

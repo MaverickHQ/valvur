@@ -15,7 +15,7 @@ module), the bake file, `.dockerignore`, the version label, the architecture, th
 every file in every layer is stamped with, and how the build is run (`ci.yml`, the
 action that reads the version, and this file). Two runs with one key build one image,
 which CI's check *two builds of one tree are one image* holds by building it from
-nothing in every run.
+nothing in every run, on each architecture, and comparing.
 
 **The time** is the commit time of the newest commit that changed a file the image
 holds. A run's own commit has another time in every run, a pull request's merge commit
