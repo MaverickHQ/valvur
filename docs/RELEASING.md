@@ -341,6 +341,33 @@ built from the same tree. Re-running the whole workflow on a tag that already ha
 wheel on PyPI fails at the PyPI step — correctly. Never `git tag -f` a version that
 reached PyPI.
 
+## What CI reuses, and how to make it build or test again
+
+`ci.yml` does two things once that it used to do in every run (`scripts/ci_reuse.py` holds
+both rules, and each job prints which path it took).
+
+**The image.** A run loads the image a push to `main` built, when nothing the build reads
+has changed since, in place of building it. That image is kept a week under its key. Each
+run still builds the image from nothing on both architectures, and *two builds of one tree
+are one image* compares each with the image the run used. When that check is red in a run
+that reused an image, the image `main` holds and today's build have come apart:
+
+- *Re-run failed jobs* repeats the comparison with the same two ids, and stays red.
+- *Re-run all jobs* on that run builds its own image from nothing, since a re-run never
+  reuses one. Green then, the tree still builds to one image and the kept one is stale.
+  Red then, two builds of the tree differ, which is a defect to fix.
+- *Re-run all jobs* on the newest run of `ci` on `main` builds a new image and keeps it
+  under the same key; the runs after it take the newest. Otherwise the kept image is gone
+  after its week, or sooner, when anything the build reads changes.
+
+**The tree.** A push to `main` does not test again a tree its pull request's run passed:
+that run's first attempt, begun within the last day, on the same commit and tree. The
+self-scan, the image, its second build and their comparison run all the same. *Re-run all
+jobs* on the run on `main` runs every check. On a tree so proven the run on `main` does not
+judge its image again (the job *the image, scanned as it ships*) and uploads no
+`image-gate-<arch>`: that tree's verdict is in its pull request's run, kept 30 days, and
+the published image's is in each night's `image-gate-published`.
+
 ## The daily index (23.2.1)
 
 `.github/workflows/index.yml` runs at 03:23 UTC every day and on dispatch. It walks
