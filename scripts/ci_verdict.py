@@ -10,6 +10,13 @@ fallback): one with no completed run here, or skipped, or the API not answering.
 job then reruns `verify.sh` and the e2e suite itself, as before R26, and says so. A
 run still in progress, as the push to `main` starts one, is waited for up to `--wait`
 seconds. Standard library alone, so it runs before any install.
+
+A check is also waited for while a run of `ci.yml` has not reached it. GitHub makes a
+job's check run when the jobs it waits on have ended, and every required check waits
+on one: until then the commit shows nothing of that name from that run, and what an
+older run on the same commit said, the pull request's, would be read in its place. A
+run of `ci.yml` is known by its first jobs (`STARTS`), there from its start, and each
+check run names the run it is of (`check_suite.id`).
 """
 
 from __future__ import annotations
@@ -32,6 +39,14 @@ REQUIRED = (
     "the published image, on arm64",
     "the tests on Python 3.11",
     "the tests on Python 3.13",
+)
+#: The jobs every run of `ci.yml` starts with, which wait on nothing: every required
+#: check's job waits on one of them. `tests/test_ci_verdict_pending.py` holds `ci.yml`
+#: to that.
+STARTS = (
+    "this tree, tested already?",
+    "the image, built once (amd64)",
+    "the image, built once (arm64)",
 )
 
 
@@ -60,13 +75,20 @@ _SILENT = {"skipped", "neutral", "stale", "missing"}
 POLL_S = 30
 
 
+def _of(run: dict) -> int | None:
+    """The workflow run a check run is of, as its check suite's id; None when the
+    answer does not say."""
+    return (run.get("check_suite") or {}).get("id")
+
+
 def judge(runs: list[dict]) -> dict[str, str]:
     """Each required check's conclusion: its newest completed run's, `pending` while
-    one is running, or `missing`."""
+    one is running or a run of `ci.yml` has not reached it, or `missing`."""
+    started = {_of(r) for r in runs if r["name"] in STARTS} - {None}
     verdicts = {}
     for name in REQUIRED:
         mine = [r for r in runs if r["name"] == name]
-        if any(r["status"] != "completed" for r in mine):
+        if any(r["status"] != "completed" for r in mine) or started - {_of(r) for r in mine}:
             verdicts[name] = "pending"
             continue
         newest = max(mine, key=lambda r: r["completed_at"] or "", default=None)

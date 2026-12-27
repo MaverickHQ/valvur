@@ -249,6 +249,7 @@ pipeline = [
     "test_ci_tested_jobs.py",
     "test_ci_tested_tree.py",
     "test_ci_verdict.py",
+    "test_ci_verdict_pending.py",
     "test_attested.py",
     "test_cloud_image.py",
     "test_codeql_corpus.py",

@@ -215,7 +215,12 @@ the verdict *unreadable*, and `verify` then reruns `verify.sh` and the whole sui
 end-to-end included, and says so. On a commit that landed by fast-forward, the run on
 `main` reports those checks without repeating what its pull request's run passed on
 the same tree within the day (`scripts/ci_reuse.py`, the `proof` job of `ci.yml`); a
-check so reported has passed, and the self-scan is run again all the same. Then:
+check so reported has passed, and the self-scan is run again all the same. A check the
+run on `main` has not reached yet is waited for as one still running: its check run
+exists only once the jobs it waits on have ended, and what the pull request's run said
+on the same commit is not read in its place. The limit: until that run's first check
+runs exist, seconds after the push, only the pull request's run is there to read.
+Then:
 valvur must add no GPL component (F10.4);
 valvur must scan itself clean on the day's data, with no unsuppressed finding, no
 expired suppression and no scanner that failed to complete (N2.5); and the Score
