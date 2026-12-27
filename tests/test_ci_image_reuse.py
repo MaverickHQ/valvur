@@ -141,7 +141,8 @@ def test_only_a_push_to_main_keeps_an_image_for_other_runs_and_only_one_it_built
     job = _job("image")
     keep = _step(job, "Keep it for the runs that build the same image")
 
-    assert f"        if: github.event_name == 'push' && {BUILT_HERE}\n" in keep
+    assert (f"        if: github.event_name == 'push' && github.ref == 'refs/heads/main'"
+            f" && {BUILT_HERE}\n") in keep
     assert f"          name: {KEYED}\n" in keep
     assert "          retention-days: 7\n" in keep
     # A push that starts this workflow is a push to `main`, and nothing else is.
@@ -151,6 +152,28 @@ def test_only_a_push_to_main_keeps_an_image_for_other_runs_and_only_one_it_built
     own = [step for step in _steps(job) if "          name: image-${{ matrix.arch }}\n" in step]
     assert len(own) == 1 and "\n        if:" not in own[0]
     assert "          retention-days: 1\n" in own[0]
+
+
+def test_the_image_kept_under_a_key_is_the_build_of_the_job_that_keeps_it():
+    """A re-run repeats some jobs and keeps the others' results. The image under a key
+    is never one of those: the step that keeps it follows the build and the save in
+    one job, runs only if that job built, and nothing between them writes the file."""
+    steps = _steps(_job("image"))
+    names = [step.splitlines()[0] for step in steps]
+    build = names.index("- name: Build (the version label drives the F1.9 compatibility check)")
+    save = names.index("- name: Save it for the jobs that use it")
+    keep = names.index("- name: Keep it for the runs that build the same image")
+
+    assert build < save < keep == len(steps) - 1
+    assert "        run: docker save valvur:dev | gzip -1 > image.tar.gz\n" in steps[save]
+    assert "          path: image.tar.gz\n" in steps[keep]
+    for step in steps[build:]:
+        assert "download-artifact" not in step and "docker load" not in step
+    for step in (steps[build], steps[save], steps[keep]):
+        assert BUILT_HERE in re.search(r"(?m)^        if: (.+)$", step)[1]
+    # The key is this job's own reading of this checkout, too.
+    assert f"          name: {KEYED}\n" in steps[keep]
+    assert "needs." not in _job("image").split("\n  # ", 1)[0]
 
 
 def test_the_job_says_which_image_it_used_and_how_it_came_by_it(tmp_path):

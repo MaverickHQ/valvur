@@ -168,8 +168,9 @@ jobs:
   # Built from nothing, unless a run on `main` already built the image this tree
   # builds. `scripts/ci_reuse.py` says what that means. The key is one digest of
   # everything the build reads, the time stamped on every file included (28.4.5); the
-  # image is taken only from a run of this workflow on a push to `main`, never from a
-  # pull request's, whose workflow file is its author's; and what is loaded must carry
+  # image is taken only from a run of this workflow on a push to `main`, of a commit
+  # `main` holds, never from a pull request's, whose workflow file is its author's,
+  # nor from a tag's that is called `main`; and what is loaded must carry
   # this tree's own digest and version. Anything short of that builds, as before.
   # The proof that the image used is the one this tree builds is `reproducible`,
   # below, which builds it again from nothing in every run and compares.
@@ -279,8 +280,9 @@ jobs:
       - name: Keep it for the runs that build the same image
         # Only what a push to `main` built from nothing, under its key: the one
         # place `scripts/ci_reuse.py seed` takes an image from. A week, so an image
-        # in use is never older than that.
-        if: github.event_name == 'push' && steps.reuse.outputs.reused != 'true'
+        # in use is never older than that. This job built what it keeps, in this
+        # attempt: a re-run keeps its own build and no other attempt's.
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.reuse.outputs.reused != 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: image-${{ matrix.arch }}-${{ steps.key.outputs.key }}

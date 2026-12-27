@@ -29,9 +29,12 @@ key, and kept it as the artifact `image-<arch>-<key>`. A pull request's run exec
 the workflow file the pull request carries, a fork's most of all, so an artifact of
 its making proves nothing, whatever it is called; `main` moves by the owner's landing
 alone. The run is read, not only the artifact's record of it, since a branch's name
-is anybody's. No such image, an expired one, an answer that cannot be read, or a
+is anybody's. And a run gives its ref's short name alone, which for a tag's push is
+the tag's: so the run's commit must be one `main` holds, as this checkout has `main`
+from the remote. No such image, an expired one, an answer that cannot be read, or a
 re-run of a run: the image is built from nothing, as it always was. A re-run is the
-way to ask for that.
+way to ask for that, and the image a re-run keeps is its own build: the job that
+keeps an image is the job that built it, in the same attempt.
 
 **A tree already tested.** A phase lands by fast-forward, so the push to `main` is of
 a commit whose pull request's run has just passed every check. `tested` lets the run
@@ -61,6 +64,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import time
 import urllib.request
@@ -157,9 +161,20 @@ def _kept(name: str, fetch: Callable[[str], dict]) -> list[dict]:
     return sorted(kept, key=lambda a: a["created_at"], reverse=True)
 
 
-def seed(arch: str, key: str, fetch: Callable[[str], dict]) -> tuple[dict | None, str]:
+def _on_main(repo: Path, sha: str) -> bool:
+    """Whether `sha` is a commit `main` holds, as `repo` has `main` from its remote."""
+    if not re.fullmatch(r"[0-9a-f]{40}", sha):
+        return False
+    return subprocess.run(  # noqa: S603 — an argv list; `sha` is forty hex digits
+        ["git", "-C", str(repo), "merge-base", "--is-ancestor", sha,
+         "refs/remotes/origin/main"], capture_output=True, check=False).returncode == 0
+
+
+def seed(repo: Path, arch: str, key: str,
+         fetch: Callable[[str], dict]) -> tuple[dict | None, str]:
     """The newest image a run on `main` built for `key`, as its artifact, and a line
-    that says which run or why there is none."""
+    that says which run or why there is none. `repo` is the checkout that knows what
+    `main` holds."""
     if os.environ.get("GITHUB_RUN_ATTEMPT", "1") != "1":
         return None, "this is a re-run"
     refused = "no run on main has built an image for this key"
@@ -170,6 +185,8 @@ def seed(arch: str, key: str, fetch: Callable[[str], dict]) -> tuple[dict | None
         run = fetch(f"actions/runs/{record['id']}")
         why = _not_ours(run, "push") or (
             None if run["head_branch"] == "main" else f"a push to {run['head_branch']}")
+        if why is None and not _on_main(repo, run["head_sha"]):
+            why = "a push of a commit that is not on main, as this checkout has it"
         if why is None:
             return artifact, f"run {run['id']} on main built it"
         refused = f"run {run['id']} holds one and is {why}"
@@ -250,7 +267,7 @@ def _key(args: argparse.Namespace) -> int:
 def _seed(args: argparse.Namespace, fetch: Callable[[str], dict]) -> int:
     what = f"the {args.arch} image for key {args.key}"
     try:
-        artifact, why = seed(args.arch, args.key, fetch)
+        artifact, why = seed(Path.cwd(), args.arch, args.key, fetch)
     except (OSError, ValueError, KeyError, TypeError) as error:
         print(f"::warning::the runs on main could not be read: {error!r}")
         artifact, why = None, "the runs on main could not be read"

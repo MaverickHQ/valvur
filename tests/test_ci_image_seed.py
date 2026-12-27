@@ -7,7 +7,9 @@ request carries, so an artifact from one proves nothing about its content, whate
 name. `main` moves only by the owner's landing, and a push to it runs the workflow as
 it stands on `main`. So `scripts/ci_reuse.py seed` takes an image only from such a
 run, and reads the run itself to know it is one: an artifact's own record names a
-branch, and a fork has a `main` too.
+branch, and a fork has a `main` too. A run names its ref by its short name only, and a
+tag can be called `main`; so the run's commit must also be one of `main`'s, as this
+checkout has `main` from the remote.
 
 Anything else builds from nothing, as before: no such image, one that expired, an
 answer that cannot be read. The API is faked here, as every test fakes the network.
@@ -20,11 +22,16 @@ import sys
 from pathlib import Path
 
 import pytest
+from test_ci_image_key import _commit, _git
 
 REPO = Path(__file__).resolve().parent.parent
 KEY = "k" * 64
 NAME = f"image-amd64-{KEY}"
 OURS, FORK = 1351, 9999
+#: Stand-ins a test writes, which the fixture turns into commits of its checkout: an
+#: older commit of `main`, `main`'s tip, a commit of another branch, and one the
+#: checkout has never seen.
+ON_MAIN, TIP, ELSEWHERE, UNKNOWN = "a" * 40, "f" * 40, "b" * 40, "c" * 40
 
 
 def _script():
@@ -44,9 +51,10 @@ def _artifact(run: int, *, at: str = "2026-12-26T10:00:00Z", name: str = NAME,
 
 
 def _run(run: int, *, event: str = "push", branch: str = "main",
-         path: str = ".github/workflows/ci.yml", head: str = "owner/valvur") -> dict:
+         path: str = ".github/workflows/ci.yml", head: str = "owner/valvur",
+         sha: str = ON_MAIN) -> dict:
     return {"id": run, "event": event, "head_branch": branch, "path": path,
-            "status": "completed", "conclusion": "success", "head_sha": "a" * 40,
+            "status": "completed", "conclusion": "success", "head_sha": sha,
             "repository": {"full_name": "owner/valvur"},
             "head_repository": {"full_name": head}}
 
@@ -66,7 +74,21 @@ class Api:
 
 @pytest.fixture
 def seed(tmp_path, monkeypatch, capsys):
-    """Ask for the amd64 image of `KEY`; returns the outputs written and what was printed."""
+    """Ask for the amd64 image of `KEY`, from a checkout that has `main` from its
+    remote; returns the outputs written and what was printed."""
+    root = tmp_path / "checkout"
+    root.mkdir()
+    _git(root, "init", "-q", "-b", "work")
+    _commit(root, {"a.txt": "one\n"}, at=1_000_000)
+    commits = {ON_MAIN: _git(root, "rev-parse", "HEAD")}
+    _commit(root, {"a.txt": "two\n"}, at=1_000_100)
+    commits[TIP] = _git(root, "rev-parse", "HEAD")
+    _git(root, "update-ref", "refs/remotes/origin/main", commits[TIP])
+    # A commit `main` does not hold, as a tag or another branch would point at.
+    _git(root, "checkout", "-q", "-b", "side", commits[ON_MAIN])
+    _commit(root, {"b.txt": "side\n"}, at=1_000_200)
+    commits[ELSEWHERE] = _git(root, "rev-parse", "HEAD")
+    monkeypatch.chdir(root)
     output = tmp_path / "output"
     monkeypatch.setenv("GITHUB_OUTPUT", str(output))
     monkeypatch.setenv("GITHUB_REPOSITORY", "owner/valvur")
@@ -74,6 +96,8 @@ def seed(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("GITHUB_RUN_ID", "777")
 
     def ask(api) -> tuple[dict[str, str], str]:
+        for run in getattr(api, "runs", {}).values():
+            run["head_sha"] = commits.get(run["head_sha"], run["head_sha"])
         output.write_text("")
         assert _script().main(["seed", "amd64", KEY], fetch=api) == 0
         wrote = dict(line.split("=", 1) for line in output.read_text().splitlines())
@@ -132,6 +156,27 @@ def test_the_run_is_read_whatever_the_artifacts_record_says(seed):
 
     assert seed(api)[0] == {}
     assert "actions/runs/47" in api.asked
+
+
+def test_the_runs_commit_must_be_one_of_mains(seed):
+    """For a tag's push GitHub names the tag where it names a branch: a tag called
+    `main`, on a commit whose workflow is its author's, is `a push to main` by name."""
+    for sha in (ON_MAIN, TIP):
+        assert seed(Api([_artifact(60)], [_run(60, sha=sha)]))[0] == {
+            "run": "60", "artifact": "600"}, sha
+    for sha in (ELSEWHERE, UNKNOWN, "", "--help", "main"):
+        wrote, printed = seed(Api([_artifact(61)], [_run(61, sha=sha)]))
+        assert wrote == {}, sha
+        assert "run 61" in printed and "not on main" in printed
+
+
+def test_a_checkout_that_does_not_have_main_from_its_remote_takes_no_image(seed):
+    _git(Path.cwd(), "update-ref", "-d", "refs/remotes/origin/main")
+
+    wrote, printed = seed(Api([_artifact(62)], [_run(62)]))
+
+    assert wrote == {}
+    assert "builds from nothing" in printed and "not on main" in printed
 
 
 def test_an_expired_image_is_not_there(seed):
