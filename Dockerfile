@@ -77,7 +77,7 @@ RUN set -eu; \
 FROM golang:1.27.5-alpine3.24@sha256:73ccbb50bd7aee45389a12248d61e76f144a841429551fd6208201b535b09868 AS gitleaks
 ARG GITLEAKS_VERSION=8.30.1
 ARG GITLEAKS_SUM=h1:PmEvCfVI7ti9dV3s5aMZUY7sS2GxRvG3yzih7E+cS3w=
-ARG GITLEAKS_RAISE="github.com/klauspost/compress@v1.20.2 github.com/mholt/archives@v0.1.5 github.com/nwaples/rardecode/v2@v2.4.1 github.com/ulikunitz/xz@v0.5.17 golang.org/x/crypto@v0.58.1-0.20261009181718-2f1f834330b2 golang.org/x/sys@v0.49.0 golang.org/x/text@v0.43.0"
+ARG GITLEAKS_RAISE="github.com/andybalholm/brotli@v1.2.7 github.com/klauspost/compress@v1.20.2 github.com/mholt/archives@v0.1.5 github.com/nwaples/rardecode/v2@v2.4.1 github.com/ulikunitz/xz@v0.5.17 golang.org/x/crypto@v0.58.1-0.20261009181718-2f1f834330b2 golang.org/x/sys@v0.49.0 golang.org/x/text@v0.43.0"
 RUN set -eu; \
     module="github.com/zricethezav/gitleaks/v8@v${GITLEAKS_VERSION}"; \
     go mod download -json "$module" > /module.json; \
@@ -109,7 +109,7 @@ RUN set -eu; \
 FROM golang:1.27.5-alpine3.24@sha256:73ccbb50bd7aee45389a12248d61e76f144a841429551fd6208201b535b09868 AS trivy
 ARG TRIVY_VERSION=0.77.0
 ARG TRIVY_SUM=h1:B3EW+sy125g++U1Qp6L4WUd1Yw4JKMM1KI7hQxH+oIA=
-ARG TRIVY_RAISE="golang.org/x/net@v0.64.0"
+ARG TRIVY_RAISE="go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc@v1.48.0 golang.org/x/net@v0.64.0"
 RUN set -eu; \
     module="github.com/aquasecurity/trivy@v${TRIVY_VERSION}"; \
     go mod download -json "$module" > /module.json; \

@@ -202,6 +202,31 @@ def test_each_go_advisory_the_gate_blocked_on_in_december_is_raised_to_its_fix()
             assert _semver(held) >= _semver(fixed), (tool, advisory)
 
 
+#: The published image's gate on 2026-12-30 (run 52737996826, issue #361), with that day's
+#: database: modules no release of Trivy or Gitleaks past the cooldown links at their fix
+#: yet (Trivy 0.77.0 and Gitleaks 8.30.1 are the latest). Each, its advisories and its fix.
+LATE_BLOCKED = {
+    ("trivy", "go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc"):
+        ({"CVE-2026-162186", "CVE-2026-162188", "CVE-2026-162195"}, "v1.48.0"),
+    ("trivy", "go.opentelemetry.io/otel/exporters/otlp/otlptrace"):
+        ({"CVE-2026-162188"}, "v1.48.0"),
+    ("trivy", "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc"):
+        ({"CVE-2026-162186", "CVE-2026-162188", "CVE-2026-162195"}, "v1.48.0"),
+    ("gitleaks", "github.com/andybalholm/brotli"): ({"GHSA-c9gr-gmg4-2vqv"}, "v1.2.7"),
+}
+
+
+def test_each_module_the_published_image_s_gate_blocked_on_late_in_december_is_raised():
+    assert sum(len(advisories) for advisories, _ in LATE_BLOCKED.values()) == 8
+    for (tool, module), (advisories, fixed) in LATE_BLOCKED.items():
+        prefix = GO_SCANNERS[tool][0]
+        stage = _stage(_stage_of(tool))
+        raises = dict(r.split("@") for r in _arg(stage, f"{prefix}_RAISE").split())
+        required = REQUIRES.get((tool, _arg(stage, f"{prefix}_VERSION")), {})
+        held = raises.get(module) or required.get(module, "v0")
+        assert _semver(held) >= _semver(fixed), (tool, module, sorted(advisories))
+
+
 def test_every_go_stage_builds_with_one_go_and_no_upstream_image_is_copied():
     text = _dockerfile()
     gos = set(re.findall(r"^FROM (golang:\S+) AS \S+$", text, re.M))
