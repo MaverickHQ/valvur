@@ -31,6 +31,10 @@ By 2026-12-23 Alpine had replaced BusyBox 1.37.0-r34 with 1.37.0-r35, and the pu
 image's gate (run 51313594593) blocked on five more advisories in BusyBox 1.37.0-r32, in
 busybox, busybox-binsh and ssl_client, fixed in 1.37.0-r33 to -r35, and one in sqlite-libs
 3.54.1-r0, fixed in 3.54.1-r1. BusyBox's three raises move to 1.37.0-r35.
+
+By 2026-12-31 Alpine had replaced sqlite-libs 3.54.1-r1 with 3.54.1-r2, so the image no
+longer built (`apk add`: sqlite-libs-3.53.4-r0 breaks world[sqlite-libs=3.54.1-r1], measured
+in the weekly maintenance's cloud build). The raise moves to the version the repository holds.
 """
 
 from __future__ import annotations

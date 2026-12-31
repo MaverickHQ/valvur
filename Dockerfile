@@ -77,7 +77,7 @@ RUN set -eu; \
 FROM golang:1.27.5-alpine3.24@sha256:73ccbb50bd7aee45389a12248d61e76f144a841429551fd6208201b535b09868 AS gitleaks
 ARG GITLEAKS_VERSION=8.30.1
 ARG GITLEAKS_SUM=h1:PmEvCfVI7ti9dV3s5aMZUY7sS2GxRvG3yzih7E+cS3w=
-ARG GITLEAKS_RAISE="github.com/klauspost/compress@v1.20.2 github.com/mholt/archives@v0.1.5 github.com/nwaples/rardecode/v2@v2.4.1 github.com/ulikunitz/xz@v0.5.17 golang.org/x/crypto@v0.58.1-0.20261009181718-2f1f834330b2 golang.org/x/sys@v0.49.0 golang.org/x/text@v0.43.0"
+ARG GITLEAKS_RAISE="github.com/andybalholm/brotli@v1.2.7 github.com/klauspost/compress@v1.20.2 github.com/mholt/archives@v0.1.5 github.com/nwaples/rardecode/v2@v2.4.1 github.com/ulikunitz/xz@v0.5.17 golang.org/x/crypto@v0.58.1-0.20261009181718-2f1f834330b2 golang.org/x/sys@v0.49.0 golang.org/x/text@v0.43.0"
 RUN set -eu; \
     module="github.com/zricethezav/gitleaks/v8@v${GITLEAKS_VERSION}"; \
     go mod download -json "$module" > /module.json; \
@@ -109,7 +109,7 @@ RUN set -eu; \
 FROM golang:1.27.5-alpine3.24@sha256:73ccbb50bd7aee45389a12248d61e76f144a841429551fd6208201b535b09868 AS trivy
 ARG TRIVY_VERSION=0.77.0
 ARG TRIVY_SUM=h1:B3EW+sy125g++U1Qp6L4WUd1Yw4JKMM1KI7hQxH+oIA=
-ARG TRIVY_RAISE="golang.org/x/net@v0.64.0"
+ARG TRIVY_RAISE="go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace@v1.48.0 go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc@v1.48.0 golang.org/x/net@v0.64.0"
 RUN set -eu; \
     module="github.com/aquasecurity/trivy@v${TRIVY_VERSION}"; \
     go mod download -json "$module" > /module.json; \
@@ -129,8 +129,8 @@ RUN set -eu; \
       -o /trivy ./cmd/trivy; \
     /trivy --version
 FROM golang:1.27.5-alpine3.24@sha256:73ccbb50bd7aee45389a12248d61e76f144a841429551fd6208201b535b09868 AS osv
-ARG OSV_SCANNER_VERSION=2.8.0
-ARG OSV_SCANNER_SUM=h1:pTf2UOEaGxrw+CZ4+WYr2E4DcHDUFKHOcczDS8aiAww=
+ARG OSV_SCANNER_VERSION=2.8.1
+ARG OSV_SCANNER_SUM=h1:sojTzmROdJ3yz5ryUFW2We/xNa+NnEKE7HgrN6xIAaA=
 ARG OSV_SCANNER_RAISE=""
 RUN set -eu; \
     module="github.com/google/osv-scanner/v2@v${OSV_SCANNER_VERSION}"; \
@@ -200,7 +200,9 @@ LABEL org.valvur.protocol="2"
 # On 2026-12-10 the gate blocked on ten more in sqlite-libs 3.53.4-r0, raised to 3.54.1-r0.
 # By 2026-12-16 Alpine had replaced both, with 3.54.1-r1 and BusyBox 1.37.0-r34, and the
 # build stopped (run 49824276435): the four raises moved with them. By 2026-12-23 BusyBox
-# was 1.37.0-r35 (run 51313594593), and its three raises moved again.
+# was 1.37.0-r35 (run 51313594593), and its three raises moved again. By 2026-12-31 Alpine
+# had replaced sqlite-libs 3.54.1-r1 with 3.54.1-r2, and the build stopped at `apk add`:
+# its raise moved with it.
 # `ALPINE_RAISE` raises a
 # package of the base to an advisory's fixed version, each at an exact version, and nothing
 # else, as `<SCANNER>_RAISE` raises a Go module: the build refuses a raise the base already
@@ -209,7 +211,7 @@ LABEL org.valvur.protocol="2"
 # it. Before any other package is installed. `tests/test_alpine_raise.py` runs this step.
 # `--no-logfile`: Alpine 3.24's apk-tools 3 appends each call, with the time it ran, to
 # the base's `/var/log/apk.log`, the one file two builds of one tree then differed in.
-ARG ALPINE_RAISE="busybox=1.37.0-r35 busybox-binsh=1.37.0-r35 libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 sqlite-libs=3.54.1-r1 ssl_client=1.37.0-r35 zlib=1.4-r0"
+ARG ALPINE_RAISE="busybox=1.37.0-r35 busybox-binsh=1.37.0-r35 libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 sqlite-libs=3.54.1-r2 ssl_client=1.37.0-r35 zlib=1.4-r0"
 RUN set -eu; \
     for raise in ${ALPINE_RAISE}; do \
       name="${raise%%=*}"; \

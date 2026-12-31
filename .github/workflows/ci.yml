@@ -422,6 +422,7 @@ jobs:
         # Only the tests parametrised over runtimes are parity tests; a skip
         # elsewhere in the file is not what this guard is about (22.B.1).
         run: |
+          set -o pipefail
           uv run pytest -q tests/test_runtimes.py -k "docker or podman" -rs | tee parity.txt
           if grep -qE '[0-9]+ skipped' parity.txt; then
             echo "::error::Runtime parity tests were skipped. Dual-runtime support (F1) is unverified."

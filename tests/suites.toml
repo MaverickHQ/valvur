@@ -370,6 +370,7 @@ pipeline = [
     "test_watchdog_maintenance.py",
     "test_watchdog_scanners.py",
     "test_watchdog_workflow.py",
+    "test_workflow_pipes.py",
 ]
 
 documents = [

@@ -12,6 +12,17 @@ break things, and has.
 
 - **Opengrep 2.2.0,** from 2.1.0. On valvur's fixture it reports the same 42 results on the
   same 11 files. Its binaries are signed as 2.1.0's were.
+- **OSV-Scanner 2.8.1,** from 2.8.0, built from its release's source. On valvur's fixture
+  it reports exactly what 2.8.0 reported. It still requires `golang.org/x/net` 0.64.0
+  itself, so nothing is raised in it.
+- **The image's Trivy and Gitleaks link fixed modules.** The published image's gate blocked
+  on 8 advisories on 2026-12-30: three in Trivy 0.77.0's OpenTelemetry OTLP exporters,
+  fixed in 1.48.0, and one in Gitleaks 8.30.1's `andybalholm/brotli`, fixed in 1.2.7. No
+  release of either links the fix yet, so each module is raised to it. Alpine's
+  `sqlite-libs` raise moves to 3.54.1-r2, the version Alpine now holds, since the image no
+  longer built with 3.54.1-r1.
+- Internal: a workflow step that pipes a command into `tee` fails when the command does.
+  The weekly corpus run had reported *CORPUS FAILED* under a green step.
 - **OSV-Scanner 2.8.0,** from 2.7.1, built from its release's source. It requires
   OpenTelemetry 1.47.0 and `golang.org/x/net` 0.64.0 itself, so nothing is raised in it any
   more. On valvur's fixture it reports every advisory 2.7.1 reported.
