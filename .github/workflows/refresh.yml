@@ -61,6 +61,7 @@ jobs:
         # The parser test_scanner_pins.py holds the image to, reading the release's
         # files from its tag.
         run: |
+          set -o pipefail
           since=$(git describe --tags --abbrev=0 --match 'v[0-9]*')
           echo "since=$since" >> "$GITHUB_OUTPUT"
           python3 scripts/scanner_pins.py --since "$since" --github-output "$GITHUB_OUTPUT" \
