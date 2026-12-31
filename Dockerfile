@@ -129,8 +129,8 @@ RUN set -eu; \
       -o /trivy ./cmd/trivy; \
     /trivy --version
 FROM golang:1.27.5-alpine3.24@sha256:73ccbb50bd7aee45389a12248d61e76f144a841429551fd6208201b535b09868 AS osv
-ARG OSV_SCANNER_VERSION=2.8.0
-ARG OSV_SCANNER_SUM=h1:pTf2UOEaGxrw+CZ4+WYr2E4DcHDUFKHOcczDS8aiAww=
+ARG OSV_SCANNER_VERSION=2.8.1
+ARG OSV_SCANNER_SUM=h1:sojTzmROdJ3yz5ryUFW2We/xNa+NnEKE7HgrN6xIAaA=
 ARG OSV_SCANNER_RAISE=""
 RUN set -eu; \
     module="github.com/google/osv-scanner/v2@v${OSV_SCANNER_VERSION}"; \
